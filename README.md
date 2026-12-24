@@ -3,14 +3,67 @@
 What [susynth](https://github.com/CurtisD4q/susynth) has that comes from Sonic Pi, as a
 module you add to susynth and take away again.
 
-**Where this is.** Nothing is here yet but this page and the licence. This repository was
-made on 24 December 2026 to hold two things, in this order:
+**Where this is.** Version 0.1.0 holds the **effects**: reverb, echo, distortion, the
+filters and the rest, 40 of them, ported from Sonic Pi's. Sonic Pi the language is to
+follow, into this same repository.
 
-1. **The built-in effects** (reverb, echo, distortion, the filters and the rest: 44 of them).
-   They were ported from Sonic Pi's effects and are compiled into susynth today. They move
-   here, to run as a small program of their own beside susynth, the way susynth's plug-in
-   host does, so that they sound exactly as they do now and cost no more to run.
-2. **Sonic Pi the language**, as a module, after that.
+The effects are still compiled into susynth as well, for now, and susynth uses its own
+first. They leave susynth once this module is what its tests run with.
+
+## How it works
+
+The effects run in a small program of their own, `susynth-sonicpi-fx`, which susynth starts
+beside itself the first time a set asks for an effect, the way it runs its plug-in host.
+susynth hands it each block of sound and waits for the answer, so the effects sound exactly
+as they did compiled in, and are never late.
+
+That program is a program like any other: it is **not** shut in, and runs with your rights.
+susynth says so when you add the module, and will not run a helper whose file is not the one
+`module.json` names by its SHA-256.
+
+Linux only for now (amd64 and arm64).
+
+## Add it
+
+Ready-built, from this repository's releases page: download and unpack `sonicpi`, then
+
+```sh
+susynth modules add sonicpi
+susynth modules check sonicpi      # lists its 40 effects
+susynth modules remove sonicpi     # takes it away
+```
+
+Or build it yourself, with Go 1.26:
+
+```sh
+git clone https://github.com/CurtisD4q/susynth-sonicpi-module
+cd susynth-sonicpi-module
+./build.sh
+susynth modules add dist/sonicpi
+```
+
+## What is in it
+
+| Path | What it is |
+| --- | --- |
+| `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
+| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` |
+| `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
+| `effects/testdata/sound.txt` | a hash of every effect's sound |
+
+## The sound must not change
+
+`effects/testdata/sound.txt` holds a hash of what each effect gives for a fixed input, every
+sample to the bit. It was taken from this code after it had been held, block for block and
+bit for bit, to the effects compiled into susynth at the time. A change that alters it
+changes how sets that exist sound, and it is not recorded again without its owner's word.
+
+```sh
+go test ./...
+```
+
+Not brought along yet: susynth's tests that measure each effect against what it claims to
+do (`honest_test.go`), which lean on a measuring package that is not in susynth's kit.
 
 ## Licence
 
@@ -20,4 +73,5 @@ Why GPL-3.0: Sonic Pi itself is under the MIT licence, but it makes its sound wi
 SuperCollider, which is under GPL-3.0, and the filters the effects share follow
 SuperCollider's closely. Their owner chose GPL-3.0 to be safe. This is not legal advice.
 
-susynth itself is under Apache 2.0 and holds none of this once the effects have moved.
+susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
+and holds none of this code once the effects have left it.
