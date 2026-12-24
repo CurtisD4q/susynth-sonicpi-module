@@ -63,9 +63,10 @@ changes how sets that exist sound, and it is not recorded again without its owne
 go test ./...
 ```
 
-Not brought along yet: susynth's tests that measure each effect against what it claims to
-do (`honest_test.go`), which lean on a measuring package that is not in susynth's kit. They
-are in susynth's history, at `internal/synth/honest_test.go` before the effects left.
+`effects/honest_test.go` measures effects against what they claim to do: that whammy
+transposes by its interval, that ring_mod is ring modulation, and that pitch_shift keeps its
+level and its pitch. They are susynth's own tests from before the effects left it, and
+measure with susynth's `kit/audiotest`.
 
 ## Licence
 
