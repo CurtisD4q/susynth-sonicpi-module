@@ -1,0 +1,29 @@
+name: release
+
+# Pushing a tag such as v0.1.0 builds the module and publishes a release for
+# that tag with one file: sonicpi-0.1.0.tar.gz, which unpacks to the folder
+# sonicpi that `susynth modules add sonicpi` takes. The version in its
+# module.json is the tag's, without the v.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: build.sh
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+      - name: One archive
+        run: tar -C dist -czf "sonicpi-${GITHUB_REF_NAME#v}.tar.gz" sonicpi
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "sonicpi-${GITHUB_REF_NAME#v}.tar.gz" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
