@@ -7,8 +7,8 @@ module you add to susynth and take away again.
 filters and the rest, 40 of them, ported from Sonic Pi's. Sonic Pi the language is to
 follow, into this same repository.
 
-The effects are still compiled into susynth as well, for now, and susynth uses its own
-first. They leave susynth once this module is what its tests run with.
+susynth holds none of these effects itself: a set that asks for one is played only with
+this module added, and susynth's own tests run with it.
 
 ## How it works
 
@@ -54,8 +54,9 @@ susynth modules add dist/sonicpi
 ## The sound must not change
 
 `effects/testdata/sound.txt` holds a hash of what each effect gives for a fixed input, every
-sample to the bit. It was taken from this code after it had been held, block for block and
-bit for bit, to the effects compiled into susynth at the time. A change that alters it
+sample to the bit, with the processor set as susynth's render threads set it (numbers too
+small to matter are zero). It was taken from this code after it had been held, block for
+block and bit for bit, to the effects compiled into susynth at the time. A change that alters it
 changes how sets that exist sound, and it is not recorded again without its owner's word.
 
 ```sh
@@ -63,7 +64,8 @@ go test ./...
 ```
 
 Not brought along yet: susynth's tests that measure each effect against what it claims to
-do (`honest_test.go`), which lean on a measuring package that is not in susynth's kit.
+do (`honest_test.go`), which lean on a measuring package that is not in susynth's kit. They
+are in susynth's history, at `internal/synth/honest_test.go` before the effects left.
 
 ## Licence
 

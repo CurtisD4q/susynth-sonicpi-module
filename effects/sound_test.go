@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/CurtisD4q/susynth/kit/fpu"
 )
 
 var record = flag.Bool("record-sound", false, "write testdata/sound.txt anew: only with the owner's word")
@@ -17,9 +19,13 @@ var record = flag.Bool("record-sound", false, "write testdata/sound.txt anew: on
 // input, the same options changed on the way, and every sample that comes
 // out, to the bit. testdata/sound.txt holds a hash for each, taken on
 // linux/amd64 from code that gave, sample for sample, what the effects
-// compiled into susynth gave. It is not recorded again without its
+// compiled into susynth gave, with the processor set as susynth's render
+// threads set it (kit/fpu). It is not recorded again without its
 // owner's word: a change here changes how sets that exist sound.
 func TestTheSoundOfEveryEffectIsAsItWas(t *testing.T) {
+	// as susynth's render threads run, and as the helper runs each effect:
+	// numbers too small to matter are zero
+	defer fpu.NoDenormals()()
 	const sr, frames, blocks = 48000, 256, 400
 	var got []string
 	for _, name := range Source.Names() {
