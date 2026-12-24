@@ -25,7 +25,8 @@ Linux only for now (amd64 and arm64).
 
 ## Add it
 
-Ready-built, from this repository's releases page: download and unpack `sonicpi`, then
+Ready-built, from this repository's releases page, once a release is there (none is yet:
+until then, build it as below): download and unpack `sonicpi`, then
 
 ```sh
 susynth modules add sonicpi
@@ -33,7 +34,7 @@ susynth modules check sonicpi      # lists its 40 effects
 susynth modules remove sonicpi     # takes it away
 ```
 
-Or build it yourself, with Go 1.26:
+Or build it yourself, with Go 1.26 and the internet (the build fetches susynth's kit):
 
 ```sh
 git clone https://github.com/CurtisD4q/susynth-sonicpi-module
