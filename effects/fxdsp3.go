@@ -59,9 +59,7 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 	case 0: // -1 * LFSaw
 		v = -w.phase
 		w.phase += 2 * rate * dt
-		for w.phase >= 1 {
-			w.phase -= 2
-		}
+		w.phase = under(w.phase, 1)
 	case 1: // LFPulse
 		if w.phase < o.width {
 			v = 1
@@ -89,9 +87,7 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 		}
 		v = 3*q - 4*q*q*q
 		w.phase += 2 * rate * dt
-		for w.phase >= 2 {
-			w.phase -= 2
-		}
+		w.phase = under(w.phase, 2)
 	default: // SinOsc
 		v = math.Sin(w.phase)
 		w.phase += 2 * math.Pi * rate * dt
@@ -111,6 +107,21 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 		}
 	}
 	return v
+}
+
+// under is a phase of a cycle of 2 brought under top, a whole number of
+// cycles taken from it. One far out of any cycle, as an option can put it,
+// is brought near first: 2 at a time it would not come.
+func under(phase, top float64) float64 {
+	if math.Abs(phase) > 1e6 {
+		if phase = math.Mod(phase, 2); math.IsNaN(phase) {
+			return 0
+		}
+	}
+	for phase >= top {
+		phase -= 2
+	}
+	return phase
 }
 
 func (w *ctlWave) tickTime(n int) float64 {

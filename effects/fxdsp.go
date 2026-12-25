@@ -98,10 +98,14 @@ func FXDefaultMix(name string) float64 {
 
 // upd sets *p to o[k] when the option is there.
 func upd(o map[string]float64, k string, p *float64) {
-	if v, ok := o[k]; ok {
-		*p = v
+	if v, ok := o[k]; ok && !math.IsNaN(v) {
+		*p = clamp(v, -mostOption, mostOption)
 	}
 }
+
+// mostOption is the most an option is, up or down: more than any means
+// anything at, and still a number that a whole one can be made of.
+const mostOption = 1e12
 
 // ---- shared pieces ----
 
@@ -306,6 +310,17 @@ func (r *reverbFX) Process(out, in []float32) {
 
 // ---- echo and ping_pong ----
 
+// longestDelay is the most seconds a delay holds, whatever its options ask.
+const longestDelay = 60
+
+// delaySeconds is how long a delay line is made for a max_phase and a phase.
+func delaySeconds(most, phase float64) float64 {
+	if s := math.Max(most, phase); s > 0 { // and so no NaN
+		return math.Min(s, longestDelay)
+	}
+	return 0
+}
+
 type echoFX struct {
 	sr                float64
 	phase, decay, max float64
@@ -319,11 +334,9 @@ func init() {
 func (e *echoFX) Set(o map[string]float64) {
 	upd(o, "phase", &e.phase)
 	upd(o, "decay", &e.decay)
-	if v, ok := o["max_phase"]; ok {
-		e.max = v
-	}
+	upd(o, "max_phase", &e.max)
 	if e.comb[0] == nil {
-		e.max = math.Max(e.max, e.phase)
+		e.max = delaySeconds(e.max, e.phase)
 		e.comb = [2]*combN{newCombN(e.max, e.sr), newCombN(e.max, e.sr)}
 	}
 }
@@ -354,7 +367,7 @@ func (p *pingPongFX) Set(o map[string]float64) {
 	upd(o, "pan_start", &p.start)
 	upd(o, "max_phase", &p.max)
 	if p.bufL == nil {
-		p.max = math.Max(p.max, p.phase)
+		p.max = delaySeconds(p.max, p.phase)
 		n := int(p.sr*p.max) + 2
 		p.bufL, p.bufR = make([]float32, n), make([]float32, n)
 	}
