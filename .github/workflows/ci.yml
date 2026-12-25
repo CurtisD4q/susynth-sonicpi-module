@@ -27,5 +27,7 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test ./...
+      - name: LICENSE-TEXTS.txt is what license-texts.sh writes
+        run: ./license-texts.sh && git diff --exit-code -- LICENSE-TEXTS.txt
       - name: build.sh
         run: ./build.sh

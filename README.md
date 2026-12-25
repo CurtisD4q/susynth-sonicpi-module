@@ -52,6 +52,7 @@ susynth modules add dist/sonicpi
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
+| `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
 
 ## The sound must not change

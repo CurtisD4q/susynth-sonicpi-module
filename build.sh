@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the module as susynth takes it: a folder, dist/sonicpi, holding the
 # effects helper for each kind of computer and a module.json that names each
-# with its SHA-256.
+# with its SHA-256. The licences go with them.
 #
 #   ./build.sh            # then: susynth modules add dist/sonicpi
 set -eu
@@ -33,5 +33,6 @@ cat > "$out/module.json" <<JSON
   }
 }
 JSON
+cp LICENSE THIRD-PARTY.md LICENSE-TEXTS.txt "$out/"
 echo "built $out:"
 ls -l "$out"
