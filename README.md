@@ -94,7 +94,7 @@ own closely. Their owner chose GPL-3.0 to be safe. This is not legal advice.
 By Sonic Pi's licence page, as read on 25 December 2026, most of the designs the effects come
 from are under the Eclipse Public License 2.0, or GPL 2.0 or later with an exception. Sonic Pi
 as a whole is under AGPL-3.0 or later. `THIRD-PARTY.md` lists each effect, the file its design
-is in and that file's licence, and says which could not be traced.
+is in and that file's licence, and when they came in.
 
 susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
 and holds none of this code once the effects have left it.
