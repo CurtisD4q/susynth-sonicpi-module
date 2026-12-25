@@ -163,9 +163,10 @@ var gverbEarlyPos = [300]float32{
 }
 
 const (
-	gvExp = 0.829 // how the delay lengths grow with the room size
-	gvDA  = 0.3557
-	gvDB  = 1.1844 // the damping filter's pole from damp:
+	gvRoom = 1000  // the largest room, a hundred times the usual one
+	gvExp  = 0.829 // how the delay lengths grow with the room size
+	gvDA   = 0.3557
+	gvDB   = 1.1844 // the damping filter's pole from damp:
 )
 
 func init() {
@@ -178,8 +179,9 @@ func init() {
 		func(float64) any { return &gv{} },
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*gv)
-			if s.c[0] == nil || s.room != f.g("room") || s.rel != f.g("release") || s.damp != f.g("damp") {
-				s.room, s.rel, s.damp = f.g("room"), f.g("release"), f.g("damp")
+			room := math.Min(f.g("room"), gvRoom)
+			if s.c[0] == nil || s.room != room || s.rel != f.g("release") || s.damp != f.g("damp") {
+				s.room, s.rel, s.damp = room, f.g("release"), f.g("damp")
 				if s.c[0] == nil {
 					for i := range s.c {
 						s.c[i] = newGverbCore(f.sr, s.room, s.rel, s.damp)

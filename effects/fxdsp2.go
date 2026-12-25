@@ -69,7 +69,9 @@ func (s *shaperSt) run(ch int, x float64) float64 { return s.os[ch].run(x, s.fn[
 func (p osPair) latency() int { return p[0].latency() }
 
 func (f *simpleFX) Set(o map[string]float64) {
-	for k, v := range o {
+	for k := range o {
+		v := f.o[k]
+		upd(o, k, &v)
 		f.o[k] = v
 	}
 }

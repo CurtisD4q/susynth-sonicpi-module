@@ -188,7 +188,7 @@ func init() {
 			// (ratio - 1) / grainsize for the interval asked for. Sonic
 			// Pi's ratio / grainsize gave 1 + ratio: transpose: 12 three
 			// times the pitch, an octave and a fifth.
-			ratio := math.Pow(2, f.g("transpose")/12)
+			ratio := math.Pow(2, clamp(f.g("transpose"), -120, 120)/12) // ten octaves are more than are heard
 			gf := (ratio - 1) / gs
 			for i := 0; i+1 < len(in); i += 2 {
 				// LFSaw(gf, 1.0) for the left, LFSaw(gf, 0.0) for the right; SinOsc windows at -pi/2 and +pi/2
