@@ -121,4 +121,7 @@ Public License 2.0; it did not name a Secondary License yet.
 - Freeverb, whose comb and all-pass `effects/dsp.go` names: no licence was looked up.
 - **Which version of Sonic Pi the effects were ported from is not recorded**, only that it was
   later than 4.6.0 for `krush`, and not later than 28 November 2026.
-- Whether `Decimator` may be used under a later version of the GPL than 2: its own files do not say.
+- Whether `Decimator` may be used under a later version of the GPL than 2, as this module's GPL-3.0
+  is. Its own files name no version, and the text of the GPL's version 2 says of that, in its section
+  9, that any version ever published may then be chosen. Sonic Pi's page reads it so too ("or later").
+  Nobody was asked.
