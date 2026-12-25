@@ -13,9 +13,10 @@ this module added, and susynth's own tests run with it.
 ## How it works
 
 The effects run in a small program of their own, `susynth-sonicpi-fx`, which susynth starts
-beside itself the first time a set asks for an effect, the way it runs its plug-in host.
-susynth hands it each block of sound and waits for the answer, so the effects sound exactly
-as they did compiled in, and are never late.
+beside itself the first time a set asks for an effect, the way it runs its plug-in host (the
+program of susynth's own that runs CLAP and VST3 plug-ins beside it). susynth makes sound a
+block at a time, a few thousand samples; it hands the program each block and waits for the
+answer, so the effects sound exactly as they did compiled in, and are never late.
 
 That program is a program like any other: it is **not** shut in, and runs with your rights.
 susynth says so when you add the module, and will not run a helper whose file is not the one
@@ -34,7 +35,8 @@ susynth modules check sonicpi      # lists its 40 effects
 susynth modules remove sonicpi     # takes it away
 ```
 
-Or build it yourself, with Go 1.26 and the internet (the build fetches susynth's kit):
+Or build it yourself, with Go 1.26 and the internet (the build fetches susynth's kit: the
+Go packages in susynth's `kit/` folder, which a module is written with):
 
 ```sh
 git clone https://github.com/CurtisD4q/susynth-sonicpi-module
@@ -59,6 +61,16 @@ sample to the bit, with the processor set as susynth's render threads set it (nu
 small to matter are zero). It was taken from this code after it had been held, block for
 block and bit for bit, to the effects compiled into susynth at the time. A change that alters it
 changes how sets that exist sound, and it is not recorded again without its owner's word.
+
+**The hashes are amd64's, and do not hold on arm64.** The module builds and runs on arm64,
+but there `go test` fails for all 40 effects, and the sound is not the same to the bit. The
+reason is in Go's compiler, not in the effects: on arm64 it joins a multiply and an add into
+one instruction that rounds once, and on amd64 it does not. The test's own input is made
+with such sums, so it differs first; given amd64's input, 24 of the 40 effects match and 16,
+mostly filters, differ. Where sound differs it is by one step of 24 bits in a few samples in
+a hundred. Built with `-gcflags=all=-d=fmahash=n`, which turns the joining off, all 40 match;
+that is a debugging switch of Go's compiler, and `build.sh` does not use it. All of this was
+measured under emulation (qemu), not on an arm64 machine.
 
 ```sh
 go test ./...
