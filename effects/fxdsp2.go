@@ -11,6 +11,7 @@ import (
 // simple makes an effect from its options (with defaults), a per-channel
 // state and the sound it makes.
 type simpleFX struct {
+	mem  *share // its part of what all effects may hold (limits.go)
 	name string
 	sr   float64
 	o    map[string]float64
