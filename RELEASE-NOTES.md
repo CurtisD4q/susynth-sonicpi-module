@@ -1,16 +1,30 @@
-# Sonic Pi module 0.1.0
+# Sonic Pi module 0.1.1
 
 > **You need this module if your sets use effects in comment lines**, such as
 > `// keys through reverb`. It is not a language: to play anything at all, add the
 > [Glicol module](https://github.com/CurtisD4q/susynth-glicol-module) first. Songs made from a plan
 > (`susynth compose` and `part`), by you or by an AI agent, need this one as well.
 
-## Add it
+## What is new since 0.1.0
 
-Download `sonicpi-0.1.0.tar.gz` from this release, then:
+**Limits for effects.** All effects that play in one susynth hold 1 GB of memory together at most.
+The songs tried hold 20 MB or less, so a set of yours should never meet it, and it sounds the
+same to the last bit. A set that asks for more goes past the effects there is no room for
+unchanged, and is told so: with a susynth newer than 2.0.0, also why and what makes room.
+Shorter echoes do (`max_phase`), and so does a smaller `room` of `gverb`.
+
+Everything else is as in 0.1.0. If you have 0.1.0, add this one in its place:
 
 ```
-tar xzf sonicpi-0.1.0.tar.gz
+susynth modules add -replace sonicpi
+```
+
+## Add it
+
+Download `sonicpi-0.1.1.tar.gz` from this release, then:
+
+```
+tar xzf sonicpi-0.1.1.tar.gz
 susynth modules add sonicpi
 ```
 

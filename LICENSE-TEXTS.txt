@@ -5,7 +5,7 @@ The module's own licence, GPL-3.0, is in LICENSE. THIRD-PARTY.md says what
 each part below is.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261224203920-f1d398e0cf83: LICENSE
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261225224952-19403c94523e: LICENSE
 ==============================================================================
 
 
@@ -212,7 +212,7 @@ susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261224203920-f1d398e0cf83
    limitations under the License.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261224203920-f1d398e0cf83: NOTICE (of all of susynth)
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261225224952-19403c94523e: NOTICE (of all of susynth)
 ==============================================================================
 
 susynth
@@ -223,7 +223,7 @@ except for the parts listed in LICENSES.md, each of which carries the licence
 named there.
 
 It includes software from other projects, each under its own licence, kept
-with its notices under vendor/ and glicol/vendor/. Among them:
+with its notices under vendor/. Among them:
 
 wazero
 Copyright 2020-2023 wazero authors

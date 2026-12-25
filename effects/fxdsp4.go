@@ -12,11 +12,16 @@ type delayC struct {
 }
 
 func newDelayC(maxSec, sr float64) *delayC {
+	return &delayC{buf: make([]float64, delayLen(maxSec, sr))}
+}
+
+// delayLen is how many samples a delayC of maxSec seconds keeps.
+func delayLen(maxSec, sr float64) int {
 	n := 1
 	for float64(n) < maxSec*sr+4 {
 		n <<= 1
 	}
-	return &delayC{buf: make([]float64, n)}
+	return n
 }
 
 func (d *delayC) at(k int) float64 { return d.buf[(k+len(d.buf)*4)&(len(d.buf)-1)] }

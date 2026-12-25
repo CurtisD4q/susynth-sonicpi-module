@@ -5,7 +5,7 @@
 #
 #   ./build.sh            # then: susynth modules add dist/sonicpi
 set -eu
-version=${VERSION:-0.1.0}
+version=${VERSION:-0.1.1}
 out=dist/sonicpi
 rm -rf "$out"
 mkdir -p "$out"

@@ -180,6 +180,9 @@ func init() {
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*gv)
 			room := math.Min(f.g("room"), gvRoom)
+			if room != s.room && !f.mem.resize("gverb", gverbHolds(f.sr, room)) {
+				room = math.Max(s.room, 1) // no room for a larger one: it stays as it is
+			}
 			if s.c[0] == nil || s.room != room || s.rel != f.g("release") || s.damp != f.g("damp") {
 				s.room, s.rel, s.damp = room, f.g("release"), f.g("damp")
 				if s.c[0] == nil {

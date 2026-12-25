@@ -2,6 +2,7 @@ package effects
 
 import (
 	"math"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -40,17 +41,29 @@ var fxMakers = map[string]fxMaker{}
 // fxDefaultMix is the mix of effects whose mix is not 1 unless code says.
 var fxDefaultMix = map[string]float64{"reverb": 0.4}
 
-// NewFX makes the effect name at sample rate sr, or nil.
+// NewFX makes the effect name at sample rate sr, or nil: when there is none
+// of that name, or no room for it (limits.go).
 func NewFX(name string, sr float64, o map[string]float64) FX {
-	if name == "pitch_shift" && o["quality"] >= 1 && o["pitch_dis"] <= 0 && o["time_dis"] <= 0 {
-		return newPVShift(sr, o) // pvshift.go
-	}
 	mk, ok := fxMakers[name]
 	if !ok {
 		return nil
 	}
-	f := mk(sr)
-	f.Set(o)
+	mem := together.take(name, holds(name, sr, o))
+	if mem == nil {
+		return nil
+	}
+	var f FX
+	if name == "pitch_shift" && o["quality"] >= 1 && o["pitch_dis"] <= 0 && o["time_dis"] <= 0 {
+		f = newPVShift(sr, o) // pvshift.go
+	} else {
+		f = mk(sr)
+		f.Set(o)
+	}
+	if s, ok := f.(*simpleFX); ok {
+		s.mem = mem
+	}
+	// whoever asked for an effect lets it go by forgetting it
+	runtime.SetFinalizer(f, func(FX) { mem.giveBack() })
 	return f
 }
 
@@ -197,11 +210,16 @@ type combN struct {
 }
 
 func newCombN(maxSec, sr float64) *combN {
+	return &combN{buf: make([]float64, combLen(maxSec, sr))}
+}
+
+// combLen is how many samples a combN of maxSec seconds keeps.
+func combLen(maxSec, sr float64) int {
 	n := 1
 	for float64(n) < maxSec*sr+1 {
 		n <<= 1
 	}
-	return &combN{buf: make([]float64, n)}
+	return n
 }
 
 func (c *combN) run(x, delaySec, decay, sr float64) float64 {
