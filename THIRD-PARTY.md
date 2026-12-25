@@ -45,8 +45,8 @@ known of that.
 ## Each effect
 
 The design an effect was ported from, by the file it is in at Sonic Pi's commit `68a38d0`, under
-`etc/synthdefs/designs/`, and what `LICENSE.md` says of that file. "Not traced" is where that
-could not be settled.
+`etc/synthdefs/designs/`, and what `LICENSE.md` says of that file. For `flanger` it is the file its
+design was in when it was ported.
 
 | Effect | Here, in `effects/` | Sonic Pi's design | Licence its page gives |
 | --- | --- | --- | --- |
@@ -59,11 +59,11 @@ could not be settled.
 | `echo` | `fxdsp.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `filter` | `fxfilter.go` | none: Sonic Pi has no effect of this name | ours: this module's |
-| `flanger` | `fxdsp4.go` | **not traced.** `supercollider/flanger.scd` today; until 3 December 2026 `overtone/sonic-pi/src/sonic_pi/fx.clj` | MIT for the first; EPL 2.0, or GPL 2.0 or later with the exception, for the second |
+| `flanger` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj`, as it was until 3 December 2026 (see below) | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `gverb` | `fxgverb.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `hpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `ixi_techno` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `krush` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj`. Written again in `supercollider/krush.scd`, which is MIT, with one fix; which of the two ours follows was **not traced** | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
+| `krush` | `fxdsp2.go` | `supercollider/krush.scd`, which Sonic Pi wrote again from `overtone/sonic-pi/src/sonic_pi/fx.clj` (see below) | MIT for the first; for the one it was written from, EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `level` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `lpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `mono` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
@@ -91,16 +91,37 @@ could not be settled.
 | `whammy` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 | `wobble` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
 
-`bitcrusher` also follows, in part, the `Decimator` of sc3-plugins, which its design calls: its
-comment says so. Sonic Pi's page lists sc3-plugins under GPL 2.0 or later.
+**When they came in.** All but `filter`, which was written later, came in on 28 November 2026, in
+the older repository [`susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi), which was
+read for this on 25 December 2026: `reverb`, `echo` and `ping_pong` in its commit `314e3ab`,
+`autotuner` in `e42eb30`, and the rest, the `vowel` effect's table with them, in `641b9d8`. That
+commit says they are as "Sonic Pi's compiled synthdefs make them". It does not say which version
+of Sonic Pi. On that day Sonic Pi's page (`c5223008`) put the Overtone designs under the Eclipse
+Public License 2.0; it did not name a Secondary License yet.
+
+- **`flanger`:** the two designs do the same sums, so the code does not tell them apart. The date
+  does: Sonic Pi's `flanger.scd` was first written on 3 December 2026 (`f0865ab7`), five days
+  after ours.
+- **`krush`:** ours takes away the constant part of the sound (`leakDC`), and has done so since it
+  came in. `krush.scd` does that; the Overtone design does not. So ours follows `krush.scd`, and a
+  Sonic Pi later than 4.6.0, which did not have that file (5.0.0 has it). The first line of
+  `krush.scd` says it is the Overtone design written again.
+- **`bitcrusher`** also follows, in part, the `Decimator` of sc3-plugins, which its design calls:
+  its comment says so. sc3-plugins' `license.txt` is the GPL's version 2 (read at `d79bd21`). The
+  file `Decimator` is in, `DistortionUGens.cpp`, has no notice of its own, so it does not say "or
+  later"; Sonic Pi's page does say "GPL-2.0-or-later" of sc3-plugins. Its help page says it is a
+  port of the LADSPA plug-in 1202, by Steve Harris, whose own file says "GPL" and no version
+  (`github.com/swh/ladspa` at `0f54d24`).
 
 ## Not confirmed
 
-- The code here was not compared with SuperCollider's or Sonic Pi's. What is said to follow
-  them is what the comments here say. SuperCollider's licence was read at its commit
-  `0f84e2c`, 25 December 2026.
+- But for `flanger`, `krush` and the `vowel` table, the code here was not compared with
+  SuperCollider's or Sonic Pi's. What is said to follow them is what the comments here say.
+  SuperCollider's licence was read at its commit `0f84e2c`, 25 December 2026.
 - Freeverb, whose comb and all-pass `effects/dsp.go` names: no licence was looked up.
-- **When each effect was ported, and from which version of Sonic Pi, is not recorded.** The code
-  came to susynth's repository on 10 December 2026 from an older one, which was not looked
-  at. So what the page said at that time is not known either.
-- sc3-plugins' own licence was not read, only what Sonic Pi's page says of it.
+- **Which version of Sonic Pi the effects were ported from is not recorded**, only that it was
+  later than 4.6.0 for `krush`, and not later than 28 November 2026.
+- Whether `Decimator` may be used under a later version of the GPL than 2, as this module's GPL-3.0
+  is. Its own files name no version, and the text of the GPL's version 2 says of that, in its section
+  9, that any version ever published may then be chosen. Sonic Pi's page reads it so too ("or later").
+  Nobody was asked.
