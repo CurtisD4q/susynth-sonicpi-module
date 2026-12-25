@@ -53,6 +53,7 @@ susynth modules add dist/sonicpi
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
+| `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
 
 ## The sound must not change

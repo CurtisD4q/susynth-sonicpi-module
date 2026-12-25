@@ -29,5 +29,7 @@ jobs:
         run: go test ./...
       - name: LICENSE-TEXTS.txt is what license-texts.sh writes
         run: ./license-texts.sh && git diff --exit-code -- LICENSE-TEXTS.txt
+      - name: RELEASE-NOTES.md can be a release's text
+        run: ./release-notes.sh > /dev/null
       - name: build.sh
         run: ./build.sh
