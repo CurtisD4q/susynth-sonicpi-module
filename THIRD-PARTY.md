@@ -16,16 +16,25 @@ this repository.
 
 | Project | What was taken | Licence |
 | --- | --- | --- |
-| Sonic Pi | the effects' designs and their options, and the vowel effect's table of formants | MIT for its synth designs, but for eight files. One of the eight is its autotuner; the comment in `effects/fxautotune.go` says that effect is a design of our own |
+| Sonic Pi, its Overtone designs | the designs and options of 36 effects, and the `vowel` effect's table of formants | Eclipse Public License 2.0 or, as its Secondary License, GPL 2.0 or later with the Classpath Exception |
+| Sonic Pi, its other designs | those of `flanger` and `ping_pong` | MIT |
 | SuperCollider | the filters, shelves, delay lines and normaliser the effects share, which `effects/dsp.go` and `effects/fxdsp.go` say are SuperCollider's | GPL-3.0, as its `README.md` says. The notice in its `server/plugins/FilterUGens.cpp` says version 2 or later, copyright 2002 James McCartney |
 
-Sonic Pi's `LICENSE.md`, as read on 25 December 2026 at commit `68a38d0`, puts the program as
-a whole under AGPL-3.0 or later, and lists parts under other licences: its synth designs
-under MIT, and most of the desktop app's code too. `licenses/sonic-pi.txt` quotes what it says of
-the synth designs.
+The other two of the 40 are designs of our own: `filter`, which Sonic Pi has not, and
+`autotuner`, by the comment in `effects/fxautotune.go`. (Sonic Pi's own autotuner is one of
+eight designs it puts under GPL-3.0.)
+
+This is what Sonic Pi's `LICENSE.md` says, and the `README.md` in
+`etc/synthdefs/designs/overtone/sonic-pi/`, as read on 25 December 2026 at commit `68a38d0`. An
+effect is listed by where its design is in Sonic Pi at that commit. The program as a whole is
+under AGPL-3.0 or later, and its parts are under licences of their own. The file most of the
+Overtone designs are in, `fx.clj`, has a notice of its own at its head, a short permission of
+2013 to 2015. `licenses/sonic-pi.txt` quotes all of it, and `licenses/epl-2.0.txt` is the text of
+the Eclipse licence from that folder.
 
 The figures in the vowel effect's table are also in the Csound manual, which is under the GNU
-Free Documentation License; susynth's `LICENSES.md` says what is known of that.
+Free Documentation License, but for six of the 125 widths; susynth's `LICENSES.md` says what is
+known of that.
 
 ## Not confirmed
 
@@ -33,4 +42,5 @@ Free Documentation License; susynth's `LICENSES.md` says what is known of that.
   them is what the comments here say. SuperCollider's licence was read at its commit
   `0f84e2c`, 25 December 2026.
 - Freeverb, whose comb and all-pass `effects/dsp.go` names: no licence was looked up.
-- Which of Sonic Pi's versions each effect was ported from is not recorded.
+- Which of Sonic Pi's versions each effect was ported from is not recorded, nor whether its
+  licence page said the same then.

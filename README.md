@@ -87,14 +87,14 @@ measure with susynth's `kit/audiotest`.
 
 GPL-3.0 (`LICENSE`), copyright Curtis D4Q for the code written for susynth.
 
-Why GPL-3.0: the effects were ported from Sonic Pi's synth designs, which are under the MIT
-licence, but those make their sound with SuperCollider, which is under GPL-3.0, and the
-filters the effects share follow SuperCollider's closely. Their owner chose GPL-3.0 to be
-safe. This is not legal advice.
+Why GPL-3.0: the effects were ported from Sonic Pi's, which make their sound with
+SuperCollider. SuperCollider is under GPL-3.0, and the filters the effects share follow its
+own closely. Their owner chose GPL-3.0 to be safe. This is not legal advice.
 
-Sonic Pi as a whole is under AGPL-3.0 or later, by its licence page as read on 25 December
-2026, and its parts are under licences of their own. `THIRD-PARTY.md` says what was taken from
-where, and under which licence.
+By Sonic Pi's licence page, as read on 25 December 2026, most of the designs the effects come
+from are under the Eclipse Public License 2.0, or GPL 2.0 or later with an exception, and a
+few under MIT. Sonic Pi as a whole is under AGPL-3.0 or later. `THIRD-PARTY.md` says what was
+taken from where, and under which licence.
 
 susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
 and holds none of this code once the effects have left it.

@@ -1,7 +1,47 @@
-Quoted from Sonic Pi's LICENSE.md at commit 68a38d07b8bd7e261e05649228f365635641b55c
-(https://github.com/sonic-pi-net/sonic-pi). Its section "Synth designs" puts
-etc/synthdefs/, where the effects' designs are, under the MIT License, but for
-eight files it names. Its section "Sonic Pi's code" gives the copyright line.
+What Sonic Pi's own files say of the designs the effects were ported from, at
+commit 68a38d07b8bd7e261e05649228f365635641b55c
+(https://github.com/sonic-pi-net/sonic-pi). THIRD-PARTY.md says which effects
+come from which.
+
+1. The Overtone designs (etc/synthdefs/designs/overtone/). Sonic Pi's
+LICENSE.md puts them under the Eclipse Public License 2.0 or, as its Secondary
+License, the GNU General Public License, version 2.0 or later, with the GNU
+Classpath Exception. The README.md in that folder:
+
+Copyright © 2012 - 2026 Sam Aaron
+
+Made available under the terms of the Eclipse Public License 2.0 (see
+LICENSE in this directory), which is available at
+http://www.eclipse.org/legal/epl-2.0.
+
+This Source Code may also be made available under the following Secondary
+Licenses when the conditions for such availability set forth in the Eclipse
+Public License, v. 2.0 are satisfied: GNU General Public License as published by
+the Free Software Foundation, either version 2 of the License, or (at your
+option) any later version, with the GNU Classpath Exception which is available
+at https://www.gnu.org/software/classpath/license.html.
+
+The notice at the head of the file most of the designs are in
+(src/sonic_pi/fx.clj in that folder):
+
+;;--
+;; This file is part of Sonic Pi: http://sonic-pi.net
+;; Full project source: https://github.com/samaaron/sonic-pi
+;; License: https://github.com/samaaron/sonic-pi/blob/main/LICENSE.md
+;;
+;; Copyright 2013, 2014, 2015 by Sam Aaron (http://sam.aaron.name).
+;; All rights reserved.
+;;
+;; Permission is granted for use, copying, modification, and
+;; distribution of modified versions of this work as long as this
+;; notice is included.
+
+The text of the Eclipse Public License 2.0 is the next part. That of the GNU
+General Public License, version 3, is this module's LICENSE.
+
+2. The other designs (etc/synthdefs/designs/supercollider/), but for eight
+files LICENSE.md names. LICENSE.md puts them under the MIT License; its section
+"Sonic Pi's code" gives the copyright line:
 
 Copyright (c) 2012 - 2026 Samuel Aaron and contributors (sam@sonic-pi.net)
 
@@ -22,18 +62,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-The notice at the head of the file most of the effects' designs are in
-(etc/synthdefs/designs/overtone/sonic-pi/src/sonic_pi/fx.clj, same commit):
-
-;;--
-;; This file is part of Sonic Pi: http://sonic-pi.net
-;; Full project source: https://github.com/samaaron/sonic-pi
-;; License: https://github.com/samaaron/sonic-pi/blob/main/LICENSE.md
-;;
-;; Copyright 2013, 2014, 2015 by Sam Aaron (http://sam.aaron.name).
-;; All rights reserved.
-;;
-;; Permission is granted for use, copying, modification, and
-;; distribution of modified versions of this work as long as this
-;; notice is included.
