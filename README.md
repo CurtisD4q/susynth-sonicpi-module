@@ -3,7 +3,7 @@
 What [susynth](https://github.com/CurtisD4q/susynth) has that comes from Sonic Pi, as a
 module you add to susynth and take away again.
 
-**Where this is.** Version 0.1.0 holds the **effects**: reverb, echo, distortion, the
+**Where this is.** Version 0.1.1 holds the **effects**: reverb, echo, distortion, the
 filters and the rest, 40 of them, ported from Sonic Pi's. Sonic Pi the language is to
 follow, into this same repository.
 
@@ -29,8 +29,8 @@ Linux only for now (amd64 and arm64).
 Ready-built, from [this repository's releases](https://github.com/CurtisD4q/susynth-sonicpi-module/releases):
 
 ```sh
-curl -fLO https://github.com/CurtisD4q/susynth-sonicpi-module/releases/download/v0.1.0/sonicpi-0.1.0.tar.gz
-tar xzf sonicpi-0.1.0.tar.gz
+curl -fLO https://github.com/CurtisD4q/susynth-sonicpi-module/releases/download/v0.1.1/sonicpi-0.1.1.tar.gz
+tar xzf sonicpi-0.1.1.tar.gz
 susynth modules add sonicpi
 susynth modules check sonicpi      # lists its 40 effects
 susynth modules remove sonicpi     # takes it away
