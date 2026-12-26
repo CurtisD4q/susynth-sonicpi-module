@@ -71,9 +71,9 @@ func (s *share) resize(name string, n int64) bool {
 	if b.held+more > b.most && more > 0 {
 		if b.say != nil && time.Since(b.said) > 10*time.Second {
 			b.said = time.Now()
-			b.say(fmt.Sprintf("there is no room for all of this set's effects: together they may hold %d MB, and the next (%s) would be over it. "+
-				"The sound goes by the ones there is no room for unchanged. Fewer effects make room, and so do shorter ones: max_phase of echo and ping_pong, room of gverb",
-				b.most>>20, name))
+			// the first words are what an 80-column screen shows, and the
+			// whole is what one of 150 does, after "the sonicpi module's effects: "
+			b.say(fmt.Sprintf("no room for %s, so it is left out: a set's effects may hold %d MB. Use fewer, or a shorter max_phase or room", name, b.most>>20))
 		}
 		return false
 	}
