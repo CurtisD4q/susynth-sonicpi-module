@@ -115,7 +115,7 @@ func TestAllEffectsTogetherAreHeld(t *testing.T) {
 	if h := held(); h > 64<<20 {
 		t.Errorf("they hold %d MB", h>>20)
 	}
-	if len(*said) != 1 || !strings.Contains((*said)[0], "together they may hold 64 MB, and the next (echo) would be over it") {
+	if len(*said) != 1 || !strings.Contains((*said)[0], "no room for echo, so it is left out: a set's effects may hold 64 MB") {
 		t.Errorf("said: %q", *said)
 	}
 	if f := NewFX("level", 48000, nil); f == nil {
