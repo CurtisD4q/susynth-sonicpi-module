@@ -4,22 +4,42 @@ Each part of `reader.wasm`, where it is from, and what its own pages say of its 
 list, not legal advice. The texts are in `licenses/`, and `build-language.sh` puts them beside the
 reader. The language as a whole is under this module's GPL-3.0 (`../LICENSE`).
 
+**The owner's rule: what has no clear licence is left out.** Where a source states none, the thing is
+not here, and is in the list "Left out" below. Nothing is included on a reading or a guess.
+
 ## In reader.wasm
 
 | Part | Where it is from, exactly | Its licence, in its own words |
 | --- | --- | --- |
 | Ruby 4.0.0, compiled to WebAssembly | the npm package `@ruby/4.0-wasm-wasi` 2.10.1, `dist/ruby.wasm`. The package's SHA-256 is `48ba7538…c2ce`, whole in `build/main.go`, and nothing else is built with. Ruby gives its revision as `553f1675f3`, the commit of its tag `v4.0.0` | Ruby's `COPYING`: "You can redistribute it and/or modify it under either the terms of the 2-clause BSDL (see the file BSDL), or the conditions below" (`ruby-BSDL`; `COPYING` whole in `ruby.wasm-NOTICE`) |
-| what is inside that Ruby from others | the same file | listed, each with its notice, in Ruby's `LEGAL`, which is whole in `ruby.wasm-NOTICE`. That page says too what of LibYAML, zlib, wasi-libc, OpenSSL and wasi-vfs the ruby.wasm project's builds may contain |
+| what is inside that Ruby from others | the same file | Ruby's `LEGAL`, which is whole in `ruby.wasm-NOTICE`: "All the files in this distribution are covered under either the Ruby's license (see the file COPYING) or public-domain except some files mentioned below", and then each of those with its notice. What it names with no licence is left out: see below. The same page gives the licences of zlib, OpenSSL (Apache License 2.0), wasi-libc and wasi-vfs, which are in this Ruby; it names LibYAML too, which is not |
 | the ruby.wasm project's own code | the same file | "MIT" in its `package.json`; the text is `ruby.wasm-LICENSE` |
 | `runtime.rb`, `stdlib.rb` | `internal/rubyvm/` of [`CurtisD4q/susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi) at `269f15e`; git has them here first as they came, byte for byte, and then as changed. Its owner is this module's | GPL-3.0: that repository's `LICENSE`, by its owner's choice of 25 December 2026 |
-| in `runtime.rb`: the tables of chords and scales | Sonic Pi's `chord.rb` and `scale.rb`, which say "Ported from Overtone" | "Permission is granted for use, copying, modification, and distribution of modified versions of this work as long as this notice is included" (`sonic-pi.txt`, 1). The notice is at the tables too |
-| in `runtime.rb`: how a random number is read (`SPRng`), and `spread` | written again after Sonic Pi's `core.rb` and `lang/core.rb`, as the older repository says | the same notice at the head of both files; and Sonic Pi's `LICENSE.md` puts `app/`, but for two folders in it, under the MIT License (`sonic-pi.txt`, 2) |
-| `names.txt`: the names of Sonic Pi's synths, effects and samples, how long each sample is, and what some synths are given when the code says nothing | written by `names.sh` from the older repository at `269f15e`: its `internal/synth/catalogue.go`, and the samples themselves, measured | GPL-3.0, as that repository. The samples are CC0 1.0, by Sonic Pi's `LICENSE.md` (`sonic-pi.txt`, 3); none is here |
+| in `runtime.rb`: the tables of chords and scales | Sonic Pi's `chord.rb` and `scale.rb`, which say "Ported from Overtone". Overtone is under "The MIT License", by its `LICENSE` | "Permission is granted for use, copying, modification, and distribution of modified versions of this work as long as this notice is included" (`sonic-pi.txt`, 1). The notice is at the tables too |
+| in `runtime.rb`: how a random number is read (`SPRng`), and `spread` | written again after Sonic Pi's `app/server/ruby/core.rb` and `lang/core.rb` | Sonic Pi's `LICENSE.md`: everything in `app/` but `app/web` and `app/plugin` "is under the MIT License" (`sonic-pi.txt`, 2). Both files have the notice above at their head as well |
+| `names.txt`: the names of Sonic Pi's synths, effects and samples, how long each sample is, and what some synths are given when the code says nothing | written by `names.sh` from the older repository at `269f15e`, and the samples themselves, measured. Each of the 31 values given is the one in Sonic Pi's `app/server/ruby/lib/sonicpi/synths/synthinfo.rb`: compared on 27 December 2026 | GPL-3.0, as that repository, and MIT, as `synthinfo.rb`. The samples are CC0 1.0, by Sonic Pi's `LICENSE.md` (`sonic-pi.txt`, 3); none is here |
 | `answer.rb`, `build/shim.wat`, `build/canonical.wat`, `build/javascript.wat` | written for this module | GPL-3.0 |
 | the five tables of random numbers | made by `chance/chance.go`, written for this module. The ways it names (splitmix64, noise after Voss and McCartney, noise after Perlin) are published methods, written out here anew | GPL-3.0 |
 
-**Sonic Pi's own tables of random numbers are not here,** nor is anything made from them. The
-build can read tables from a folder (`-tables`), for a test. What it builds so is not to be given out.
+## Left out, for want of a clear licence
+
+| What | Why | What is there instead |
+| --- | --- | --- |
+| Ruby's tables for the encoding Big5 and its kin (`enc/trans/ucm/*.ucm`) | the files say "Copyright (C) 2001-2005, International Business Machines Corporation and others. All Rights Reserved." and no more, and so does `LEGAL` | nothing: Ruby says "code converter not found" |
+| those for Shift_JIS and EUC-JP (`enc/trans/JIS`, `enc/trans/CP`) | "For terms of use, see http://www.unicode.org/terms_of_use.html", or only that they are made from Unicode's data | the same |
+| those for GB2312 and GB12345 (`enc/trans/GB`) | made "as explicitly permitted in the file's copyright notice", which is not there to read | the same |
+| the rest of that kind: GBK, GB18030, Korean, the emoji of Japanese telephones, ISO-2022-JP, EBCDIC, CESU-8, UTF8-MAC | these state no licence of their own, and `LEGAL`'s words for the whole cover them. They are left out with the others because no set needs one | the same |
+| Sonic Pi's tables of random numbers (`etc/buffers/rand-stream*.wav`) | its `LICENSE.md` puts Sonic Pi as a whole under the AGPL, lists the parts that are under something else, and does not name these. Nor does the `README.md` beside them say | the five tables `chance/` makes. So a set that leaves something to chance plays other notes than in Sonic Pi |
+| 79.5898, the note of `sc808_cowbell` in the older program | it is the number of a design after "SC-808", of which Sonic Pi's `LICENSE.md` says that "the original carries no formal licence text" | 79.59, which `synthinfo.rb` has, under the MIT License |
+
+`build/leaveout.go` makes Ruby's tables zeros in the file, and does not build with a Ruby that has a family
+of them nobody has looked at. A test asks for them. npm's file still has them, and it is only fetched, never given out.
+
+Ruby's old benchmarks, of which `LEGAL` says "legal situation of these files are unclear", are not in
+npm's file: they are Ruby programs, and none is there.
+
+The build can read tables of random numbers from a folder (`-tables`), for a test on one's own
+computer. What it builds so is not to be given out.
 
 ## Used to build and to test, and not in reader.wasm
 
@@ -32,9 +52,8 @@ build can read tables from a folder (`-tables`), for a test. What it builds so i
 ## Not confirmed
 
 - Ruby's file is taken as npm gives it. It was not built from Ruby's source here to compare.
-- Which of the parts ruby.wasm's notice lists are really in this file, which is the build without
-  Ruby's standard library, was not looked into. The notice is given whole.
-- `runtime.rb` was not compared line by line with Sonic Pi's. What is said to follow it is what the
-  older repository says.
-- Sonic Pi's pages were read at `f4f8103` (26 December 2026). They are not all as they were on 28 November
-  2026, when most of the runtime was written.
+- Ruby's own tables of what is a letter, and of capitals and small ones (`enc/unicode/17.0.0`), are made from
+  Unicode's data. They name no licence themselves; `LEGAL`'s words for the whole cover them, and Ruby does not
+  run without them.
+- `runtime.rb` was not compared line by line with Sonic Pi's.
+- Sonic Pi's pages were read at `f4f8103` (26 December 2026).

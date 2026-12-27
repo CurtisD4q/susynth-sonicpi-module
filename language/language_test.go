@@ -292,3 +292,33 @@ func TestAsSonicPiDoes(t *testing.T) {
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
 	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
 }
+
+// Ruby's converters whose tables state no licence are not there, nor are the
+// tables: made to load one, Ruby has nothing to convert with. Those a set might
+// use are.
+func TestWhatIsLeftOutIsNotThere(t *testing.T) {
+	const try = `names.each do |n, letter|
+  begin
+    puts "#{n} converts" if letter.encode(n)
+  rescue EncodingError => e
+    puts "#{n} #{e.class.name.split("::").last}"
+  end
+end
+`
+	r := open(t)
+	run(t, r, lang.Run{Code: `names = { "Big5" => "\u4e00", "Shift_JIS" => "\u4e00", "EUC-JP" => "\u4e00", "GB2312" => "\u4e00", "GBK" => "\u4e00", "EUC-KR" => "\u4e00", "GB18030" => "\u4e00", "UTF8-MAC" => "\u00e9", "ISO-8859-1" => "\u00e9", "UTF-16LE" => "\u4e00" }
+` + try})
+	same(t, "as it is", plays(t, r, 1)[1:], []string{
+		"0 main said: Big5 ConverterNotFoundError", "0 main said: Shift_JIS ConverterNotFoundError", "0 main said: EUC-JP ConverterNotFoundError",
+		"0 main said: GB2312 ConverterNotFoundError", "0 main said: GBK ConverterNotFoundError", "0 main said: EUC-KR ConverterNotFoundError",
+		"0 main said: GB18030 ConverterNotFoundError", "0 main said: UTF8-MAC ConverterNotFoundError",
+		"0 main said: ISO-8859-1 converts", "0 main said: UTF-16LE converts",
+	})
+	r = open(t)
+	run(t, r, lang.Run{Code: "$LOADED_FEATURES.reject! { |f| f.start_with?(\"enc/trans/\") }\nnames = { \"Big5\" => \"\\u4e00\", \"Shift_JIS\" => \"\\u4e00\", \"GB2312\" => \"\\u4e00\" }\n" + try})
+	for _, l := range plays(t, r, 1)[1:] {
+		if strings.Contains(l, "converts") {
+			t.Errorf("made to load it: %s", l)
+		}
+	}
+}
