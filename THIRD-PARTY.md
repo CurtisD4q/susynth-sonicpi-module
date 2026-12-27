@@ -113,6 +113,14 @@ Public License 2.0; it did not name a Secondary License yet.
   port of the LADSPA plug-in 1202, by Steve Harris, whose own file says "GPL" and no version
   (`github.com/swh/ladspa` at `0f54d24`).
 
+## In the repository, not in the module
+
+`older/` has checksums measured from the older program's playing of Sonic Pi's 34 examples (of the notes,
+the sound and its levels), and a table of what each example asks for. The examples and the lists of
+their notes are not here. Of the examples Sonic Pi's `LICENSE.md` says, at commit `33a17f5`, that they
+are released under CC BY-SA 4.0, and are copyright Sam Aaron unless a comment `# coded by` names another
+author. `older/EXAMPLES.md` has the name each gives; five give none.
+
 ## Not confirmed
 
 - But for `flanger`, `krush` and the `vowel` table, the code here was not compared with
