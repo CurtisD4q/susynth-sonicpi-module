@@ -21,6 +21,10 @@ import (
 var guestFile, guestSum string
 
 func TestMain(m *testing.M) {
+	if dir, addr, is := strings.Cut(os.Getenv("SHUT_WALL"), "\t"); is {
+		behindTheWall(dir, addr)
+		return
+	}
 	dir, err := os.MkdirTemp("", "shut")
 	if err != nil {
 		panic(err)
