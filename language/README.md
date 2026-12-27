@@ -38,7 +38,7 @@ On two cores of a 2.3 GHz Xeon, in susynth's own sandbox:
 
 | | |
 | --- | --- |
-| the file | 43 MB; 24 MB zipped |
+| the file | 41 MB; 23 MB zipped |
 | the first start, once for each version | 13 s, which susynth keeps (76 MB) |
 | each start after | 0.4 s |
 | memory | about 205 MB for each time it is open. susynth opens it once to read and once to play |
@@ -66,6 +66,8 @@ Memory did not grow in those hours.
 - **A sleep or a `time_warp` below 0** asks for a sound before the time that has been played. It plays at once
   instead, late by that much, and that is said. Two of Sonic Pi's examples do it, by 40 and 48 ms
   (`lorezzed`, `rerezzed`).
+- **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
+  state no licence (`THIRD-PARTY.md`).
 - What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:
   a set's comment lines do that in susynth.
 

@@ -33,6 +33,9 @@ func main() {
 GO
 {
 	grep '^#' names.txt
-	(cd "$tmp/older" && GOFLAGS=-mod=vendor go run ./cmd/names)
+	# the cowbell's note is 79.59 in Sonic Pi's own synthinfo.rb, which is MIT. The
+	# older program has 79.5898, the number of a design whose original has no licence
+	(cd "$tmp/older" && GOFLAGS=-mod=vendor go run ./cmd/names) |
+		sed 's/sc808_cowbell|79\.5898|/sc808_cowbell|79.59|/'
 } >names.txt.new
 mv names.txt.new names.txt
