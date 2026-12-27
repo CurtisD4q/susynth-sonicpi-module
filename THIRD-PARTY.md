@@ -18,6 +18,8 @@ this repository.
 | --- | --- | --- |
 | Sonic Pi | the designs and options of 38 effects, and the `vowel` effect's table of formants | by each design's file: see "Each effect" below |
 | SuperCollider | the filters, shelves, delay lines and normaliser the effects share, which `effects/dsp.go` and `effects/fxdsp.go` say are SuperCollider's | GPL-3.0, as its `README.md` says. The notice in its `server/plugins/FilterUGens.cpp` says version 2 or later, copyright 2002 James McCartney |
+| SuperCollider's `FreeVerb2` | the sums and the delay lengths of the `reverb` effect | GPL, version 2 or any later one, by the notice in its own file: see `reverb` below |
+| sc3-plugins' `Decimator`, and the LADSPA plug-in it is a port of, Steve Harris's `decimator` (1202) | in part, how `bitcrusher` lowers the sample rate and the bits | GPL, with no version named: see `bitcrusher` below |
 
 **What Sonic Pi's `LICENSE.md` says of its synth designs**, read whole on 25 December 2026 at
 commit `68a38d0`:
@@ -106,12 +108,23 @@ Public License 2.0; it did not name a Secondary License yet.
   came in. `krush.scd` does that; the Overtone design does not. So ours follows `krush.scd`, and a
   Sonic Pi later than 4.6.0, which did not have that file (5.0.0 has it). The first line of
   `krush.scd` says it is the Overtone design written again.
+- **`reverb`** follows SuperCollider's `FreeVerb2`, which its design calls: its comment names it, and its 24
+  delay lengths and the way `room` and `damp` are used are the same. `FreeVerb2` is in
+  `server/plugins/ReverbUGens.cpp` (read at `0f84e2c`, 27 December 2026). That file's notice says "Copyright (c)
+  2005 blackrain", and that it is under the GNU General Public License, "either version 2 of the
+  License, or (at your option) any later version". This module is under version 3.
 - **`bitcrusher`** also follows, in part, the `Decimator` of sc3-plugins, which its design calls:
-  its comment says so. sc3-plugins' `license.txt` is the GPL's version 2 (read at `d79bd21`). The
-  file `Decimator` is in, `DistortionUGens.cpp`, has no notice of its own, so it does not say "or
-  later"; Sonic Pi's page does say "GPL-2.0-or-later" of sc3-plugins. Its help page says it is a
-  port of the LADSPA plug-in 1202, by Steve Harris, whose own file says "GPL" and no version
-  (`github.com/swh/ladspa` at `0f54d24`).
+  its comment says so. **It is in this module under GPL-3.0, by the owner's decision of 27 December 2026,** on what
+  its two sources say (both read on that day):
+  - **sc3-plugins** (`github.com/supercollider/sc3-plugins` at `d79bd21`). The file `Decimator` is in,
+    `source/DistortionUGens/DistortionUGens.cpp`, has no notice of its own and names no version. The
+    `license.txt` it comes with is the text of the GPL's version 2. Its help page calls it a "Port of a
+    similarly-named ladspa plugin", with the "Plugin ID 1202".
+  - **Steve Harris's plug-in**, which that is (`decimator_1202.xml` in `github.com/swh/ladspa` at `0f54d24`). The file
+    names Steve Harris as its maker, says `<meta name="copyright" value="GPL"/>`, and names no version. The `COPYING` it comes with is the text of version 2 too.
+  - **What that text says of a program that names no version,** in its section 9: "If the Program does not specify a
+    version number of this License, you may choose any version ever published by the Free Software Foundation."
+  - Sonic Pi's page reads sc3-plugins so too: "GPL-2.0-or-later, used under GPL-3.0" (at `f4f8103`).
 
 ## In the repository, not in the module
 
@@ -123,13 +136,9 @@ author. `older/EXAMPLES.md` has the name each gives; five give none.
 
 ## Not confirmed
 
-- But for `flanger`, `krush` and the `vowel` table, the code here was not compared with
+- But for `flanger`, `krush`, `reverb`, `bitcrusher` and the `vowel` table, the code here was not compared with
   SuperCollider's or Sonic Pi's. What is said to follow them is what the comments here say.
   SuperCollider's licence was read at its commit `0f84e2c`, 25 December 2026.
-- Freeverb, whose comb and all-pass `effects/dsp.go` names: no licence was looked up.
 - **Which version of Sonic Pi the effects were ported from is not recorded**, only that it was
   later than 4.6.0 for `krush`, and not later than 28 November 2026.
-- Whether `Decimator` may be used under a later version of the GPL than 2, as this module's GPL-3.0
-  is. Its own files name no version, and the text of the GPL's version 2 says of that, in its section
-  9, that any version ever published may then be chosen. Sonic Pi's page reads it so too ("or later").
-  Nobody was asked.
+- Nobody was asked about `Decimator`: what is said of it above is what its files and the GPL's own text say.
