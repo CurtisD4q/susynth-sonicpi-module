@@ -1,0 +1,842 @@
+thr+	main	run
+ran	1	1	37
+bpm	60.0	0.000000
+thr+	drums	loop
+thr+	synths	loop
+thr+	snare	loop
+thr-	main	run
+log	slow drums
+ev	0.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=1	1
+ev	0.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=2	1
+ev	1.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=3	1
+ev	1.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=4	1
+ev	2.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=5	1
+ev	2.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=6	1
+log	fast drums
+ev	3.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=7	1
+ev	3.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=8	1
+ev	3.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=9	1
+ev	3.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=10	1
+ev	3.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=11	1
+ev	3.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=12	1
+ev	3.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=13	1
+ev	3.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=14	1
+log	slow drums
+ev	4.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=15	1
+ev	4.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=16	1
+ev	5.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=17	1
+ev	5.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=18	1
+ev	6.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=19	1
+log	how does it feel?
+ev	6.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=20	1
+ev	6.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=21	1
+ev	6.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=22	1
+log	fast drums
+ev	7.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=23	1
+ev	7.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=24	1
+ev	7.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=91.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=25	1
+ev	7.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=26	1
+ev	7.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=27	1
+ev	7.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=28	1
+ev	7.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=29	1
+ev	7.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=30	1
+ev	7.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=31	1
+ev	7.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=32	1
+log	slow drums
+ev	8.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=33	1
+ev	8.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=34	1
+ev	8.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=35	1
+ev	8.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=36	1
+ev	9.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=37	1
+ev	9.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=38	1
+ev	9.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=93.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=39	1
+ev	9.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=40	1
+ev	10.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=41	1
+ev	10.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=42	1
+ev	10.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=43	1
+ev	10.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=44	1
+log	fast drums
+ev	11.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=45	1
+ev	11.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=46	1
+ev	11.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=96.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=47	1
+ev	11.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=48	1
+ev	11.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=49	1
+ev	11.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=50	1
+ev	11.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=51	1
+ev	11.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=52	1
+ev	11.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=53	1
+ev	11.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=54	1
+log	slow drums
+ev	12.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=55	1
+ev	12.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=56	1
+ev	12.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=57	1
+ev	12.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=58	1
+ev	12.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=59	1
+ev	13.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=60	1
+ev	13.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=61	1
+ev	13.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=98.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=62	1
+ev	13.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=63	1
+ev	13.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=64	1
+ev	14.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=65	1
+log	how does it feel?
+ev	14.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=66	1
+ev	14.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=67	1
+ev	14.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=68	1
+ev	14.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=69	1
+log	fast drums
+ev	15.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=70	1
+ev	15.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=71	1
+ev	15.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=101.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=72	1
+ev	15.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=73	1
+ev	15.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=74	1
+ev	15.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=75	1
+ev	15.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=76	1
+ev	15.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=77	1
+ev	15.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=78	1
+ev	15.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=79	1
+ev	15.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=80	1
+log	slow drums
+ev	16.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=81	1
+ev	16.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=82	1
+ev	16.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=83	1
+ev	16.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=84	1
+ev	16.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=85	1
+ev	17.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=86	1
+ev	17.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=87	1
+ev	17.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=103.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=88	1
+ev	17.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=89	1
+ev	17.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=90	1
+ev	18.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=91	1
+ev	18.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=92	1
+ev	18.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=93	1
+ev	18.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=94	1
+ev	18.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=95	1
+log	fast drums
+ev	19.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=96	1
+ev	19.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=97	1
+ev	19.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=106.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=98	1
+ev	19.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=99	1
+ev	19.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=100	1
+ev	19.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=101	1
+ev	19.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=102	1
+ev	19.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=103	1
+ev	19.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=104	1
+ev	19.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=105	1
+ev	19.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=106	1
+log	slow drums
+ev	20.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=107	1
+ev	20.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=108	1
+ev	20.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=109	1
+ev	20.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=110	1
+ev	20.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=111	1
+ev	21.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=112	1
+ev	21.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=113	1
+ev	21.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=108.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=114	1
+ev	21.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=115	1
+ev	21.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=116	1
+ev	22.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=117	1
+log	how does it feel?
+ev	22.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=118	1
+ev	22.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=119	1
+ev	22.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=120	1
+ev	22.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=121	1
+log	fast drums
+ev	23.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=122	1
+ev	23.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=123	1
+ev	23.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=111.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=124	1
+ev	23.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=125	1
+ev	23.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=126	1
+ev	23.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=127	1
+ev	23.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=128	1
+ev	23.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=129	1
+ev	23.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=130	1
+ev	23.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=131	1
+ev	23.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=132	1
+log	slow drums
+ev	24.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=133	1
+ev	24.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=134	1
+ev	24.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=135	1
+ev	24.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=136	1
+ev	24.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=137	1
+ev	25.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=138	1
+ev	25.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=139	1
+ev	25.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=113.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=140	1
+ev	25.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=141	1
+ev	25.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=142	1
+ev	26.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=143	1
+ev	26.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=144	1
+ev	26.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=145	1
+ev	26.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=146	1
+ev	26.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=147	1
+log	fast drums
+ev	27.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=148	1
+ev	27.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=149	1
+ev	27.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=116.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=150	1
+ev	27.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=151	1
+ev	27.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=152	1
+ev	27.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=153	1
+ev	27.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=154	1
+ev	27.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=155	1
+ev	27.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=156	1
+ev	27.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=157	1
+ev	27.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=158	1
+log	slow drums
+ev	28.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=159	1
+ev	28.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=160	1
+ev	28.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=161	1
+ev	28.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=162	1
+ev	28.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=163	1
+ev	29.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=164	1
+ev	29.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=165	1
+ev	29.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=118.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=166	1
+ev	29.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=167	1
+ev	29.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=168	1
+ev	30.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=169	1
+log	how does it feel?
+ev	30.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=170	1
+ev	30.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=171	1
+ev	30.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=172	1
+ev	30.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=173	1
+log	fast drums
+ev	31.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=174	1
+ev	31.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=175	1
+ev	31.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=121.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=176	1
+ev	31.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=177	1
+ev	31.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=178	1
+ev	31.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=179	1
+ev	31.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=180	1
+ev	31.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=181	1
+ev	31.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=182	1
+ev	31.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=183	1
+ev	31.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=184	1
+log	slow drums
+ev	32.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=185	1
+ev	32.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=186	1
+ev	32.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=187	1
+ev	32.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=188	1
+ev	32.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=189	1
+ev	33.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=190	1
+ev	33.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=191	1
+ev	33.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=123.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=192	1
+ev	33.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=193	1
+ev	33.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=194	1
+ev	34.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=195	1
+ev	34.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=196	1
+ev	34.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=197	1
+ev	34.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=198	1
+ev	34.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=199	1
+log	fast drums
+ev	35.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=200	1
+ev	35.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=201	1
+ev	35.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=126.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=202	1
+ev	35.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=203	1
+ev	35.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=204	1
+ev	35.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=205	1
+ev	35.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=206	1
+ev	35.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=207	1
+ev	35.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=208	1
+ev	35.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=209	1
+ev	35.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=210	1
+log	slow drums
+ev	36.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=211	1
+ev	36.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=212	1
+ev	36.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=213	1
+ev	36.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=214	1
+ev	36.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=215	1
+ev	37.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=216	1
+ev	37.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=217	1
+ev	37.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=128.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=218	1
+ev	37.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=219	1
+ev	37.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=220	1
+ev	38.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=221	1
+log	how does it feel?
+ev	38.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=222	1
+ev	38.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=223	1
+ev	38.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=224	1
+ev	38.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=225	1
+log	fast drums
+ev	39.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=226	1
+ev	39.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=227	1
+ev	39.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=91.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=228	1
+ev	39.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=229	1
+ev	39.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=230	1
+ev	39.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=231	1
+ev	39.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=232	1
+ev	39.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=233	1
+ev	39.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=234	1
+ev	39.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=235	1
+ev	39.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=236	1
+log	slow drums
+ev	40.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=237	1
+ev	40.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=238	1
+ev	40.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=239	1
+ev	40.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=240	1
+ev	40.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=241	1
+ev	41.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=242	1
+ev	41.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=243	1
+ev	41.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=93.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=244	1
+ev	41.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=245	1
+ev	41.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=246	1
+ev	42.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=247	1
+ev	42.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=248	1
+ev	42.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=249	1
+ev	42.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=250	1
+ev	42.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=251	1
+log	fast drums
+ev	43.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=252	1
+ev	43.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=253	1
+ev	43.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=96.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=254	1
+ev	43.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=255	1
+ev	43.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=256	1
+ev	43.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=257	1
+ev	43.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=258	1
+ev	43.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=259	1
+ev	43.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=260	1
+ev	43.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=261	1
+ev	43.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=262	1
+log	slow drums
+ev	44.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=263	1
+ev	44.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=264	1
+ev	44.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=265	1
+ev	44.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=266	1
+ev	44.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=267	1
+ev	45.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=268	1
+ev	45.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=269	1
+ev	45.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=98.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=270	1
+ev	45.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=271	1
+ev	45.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=272	1
+ev	46.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=273	1
+log	how does it feel?
+ev	46.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=274	1
+ev	46.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=275	1
+ev	46.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=276	1
+ev	46.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=277	1
+log	fast drums
+ev	47.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=278	1
+ev	47.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=279	1
+ev	47.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=101.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=280	1
+ev	47.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=281	1
+ev	47.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=282	1
+ev	47.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=283	1
+ev	47.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=284	1
+ev	47.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=285	1
+ev	47.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=286	1
+ev	47.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=287	1
+ev	47.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=288	1
+log	slow drums
+ev	48.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=289	1
+ev	48.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=290	1
+ev	48.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=291	1
+ev	48.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=292	1
+ev	48.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=293	1
+ev	49.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=294	1
+ev	49.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=295	1
+ev	49.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=103.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=296	1
+ev	49.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=297	1
+ev	49.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=298	1
+ev	50.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=299	1
+ev	50.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=300	1
+ev	50.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=301	1
+ev	50.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=302	1
+ev	50.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=303	1
+log	fast drums
+ev	51.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=304	1
+ev	51.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=305	1
+ev	51.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=106.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=306	1
+ev	51.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=307	1
+ev	51.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=308	1
+ev	51.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=309	1
+ev	51.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=310	1
+ev	51.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=311	1
+ev	51.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=312	1
+ev	51.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=313	1
+ev	51.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=314	1
+log	slow drums
+ev	52.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=315	1
+ev	52.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=316	1
+ev	52.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=317	1
+ev	52.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=318	1
+ev	52.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=319	1
+ev	53.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=320	1
+ev	53.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=321	1
+ev	53.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=108.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=322	1
+ev	53.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=323	1
+ev	53.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=324	1
+ev	54.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=325	1
+log	how does it feel?
+ev	54.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=326	1
+ev	54.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=327	1
+ev	54.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=328	1
+ev	54.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=329	1
+log	fast drums
+ev	55.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=330	1
+ev	55.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=331	1
+ev	55.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=111.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=332	1
+ev	55.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=333	1
+ev	55.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=334	1
+ev	55.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=335	1
+ev	55.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=336	1
+ev	55.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=337	1
+ev	55.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=338	1
+ev	55.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=339	1
+ev	55.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=340	1
+log	slow drums
+ev	56.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=341	1
+ev	56.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=342	1
+ev	56.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=343	1
+ev	56.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=344	1
+ev	56.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=345	1
+ev	57.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=346	1
+ev	57.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=347	1
+ev	57.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=113.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=348	1
+ev	57.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=349	1
+ev	57.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=350	1
+ev	58.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=351	1
+ev	58.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=352	1
+ev	58.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=353	1
+ev	58.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=354	1
+ev	58.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=355	1
+log	fast drums
+ev	59.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=356	1
+ev	59.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=357	1
+ev	59.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=116.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=358	1
+ev	59.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=359	1
+ev	59.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=360	1
+ev	59.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=361	1
+ev	59.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=362	1
+ev	59.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=363	1
+ev	59.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=364	1
+ev	59.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=365	1
+ev	59.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=366	1
+log	slow drums
+ev	60.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=367	1
+ev	60.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=368	1
+ev	60.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=369	1
+ev	60.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=370	1
+ev	60.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=371	1
+ev	61.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=372	1
+ev	61.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=373	1
+ev	61.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=118.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=374	1
+ev	61.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=375	1
+ev	61.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=376	1
+ev	62.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=377	1
+log	how does it feel?
+ev	62.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=378	1
+ev	62.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=379	1
+ev	62.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=380	1
+ev	62.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=381	1
+log	fast drums
+ev	63.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=382	1
+ev	63.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=383	1
+ev	63.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=121.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=384	1
+ev	63.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=385	1
+ev	63.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=386	1
+ev	63.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=387	1
+ev	63.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=388	1
+ev	63.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=389	1
+ev	63.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=390	1
+ev	63.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=391	1
+ev	63.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=392	1
+log	slow drums
+ev	64.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=393	1
+ev	64.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=394	1
+ev	64.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=395	1
+ev	64.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=396	1
+ev	64.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=397	1
+ev	65.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=398	1
+ev	65.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=399	1
+ev	65.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=123.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=400	1
+ev	65.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=401	1
+ev	65.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=402	1
+ev	66.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=403	1
+ev	66.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=404	1
+ev	66.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=405	1
+ev	66.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=406	1
+ev	66.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=407	1
+log	fast drums
+ev	67.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=408	1
+ev	67.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=409	1
+ev	67.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=126.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=410	1
+ev	67.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=411	1
+ev	67.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=412	1
+ev	67.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=413	1
+ev	67.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=414	1
+ev	67.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=415	1
+ev	67.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=416	1
+ev	67.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=417	1
+ev	67.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=418	1
+log	slow drums
+ev	68.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=419	1
+ev	68.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=420	1
+ev	68.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=421	1
+ev	68.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=422	1
+ev	68.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=423	1
+ev	69.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=424	1
+ev	69.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=425	1
+ev	69.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=128.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=426	1
+ev	69.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=427	1
+ev	69.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=428	1
+ev	70.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=429	1
+log	how does it feel?
+ev	70.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=430	1
+ev	70.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=431	1
+ev	70.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=432	1
+ev	70.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=433	1
+log	fast drums
+ev	71.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=434	1
+ev	71.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=435	1
+ev	71.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=91.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=436	1
+ev	71.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=437	1
+ev	71.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=438	1
+ev	71.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=439	1
+ev	71.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=440	1
+ev	71.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=441	1
+ev	71.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=442	1
+ev	71.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=443	1
+ev	71.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=444	1
+log	slow drums
+ev	72.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=445	1
+ev	72.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=446	1
+ev	72.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=447	1
+ev	72.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=448	1
+ev	72.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=449	1
+ev	73.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=450	1
+ev	73.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=451	1
+ev	73.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=93.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=452	1
+ev	73.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=453	1
+ev	73.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=454	1
+ev	74.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=455	1
+ev	74.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=456	1
+ev	74.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=457	1
+ev	74.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=458	1
+ev	74.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=459	1
+log	fast drums
+ev	75.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=460	1
+ev	75.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=461	1
+ev	75.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=96.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=462	1
+ev	75.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=463	1
+ev	75.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=464	1
+ev	75.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=465	1
+ev	75.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=466	1
+ev	75.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=467	1
+ev	75.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=468	1
+ev	75.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=469	1
+ev	75.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=470	1
+log	slow drums
+ev	76.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=471	1
+ev	76.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=472	1
+ev	76.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=473	1
+ev	76.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=474	1
+ev	76.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=475	1
+ev	77.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=476	1
+ev	77.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=477	1
+ev	77.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=98.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=478	1
+ev	77.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=479	1
+ev	77.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=480	1
+ev	78.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=481	1
+log	how does it feel?
+ev	78.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=482	1
+ev	78.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=483	1
+ev	78.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=484	1
+ev	78.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=485	1
+log	fast drums
+ev	79.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=486	1
+ev	79.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=487	1
+ev	79.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=101.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=488	1
+ev	79.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=489	1
+ev	79.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=490	1
+ev	79.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=491	1
+ev	79.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=492	1
+ev	79.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=493	1
+ev	79.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=494	1
+ev	79.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=495	1
+ev	79.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=496	1
+log	slow drums
+ev	80.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=497	1
+ev	80.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=498	1
+ev	80.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=499	1
+ev	80.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=500	1
+ev	80.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=501	1
+ev	81.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=502	1
+ev	81.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=503	1
+ev	81.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=103.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=504	1
+ev	81.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=505	1
+ev	81.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=506	1
+ev	82.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=507	1
+ev	82.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=508	1
+ev	82.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=509	1
+ev	82.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=510	1
+ev	82.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=511	1
+log	fast drums
+ev	83.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=512	1
+ev	83.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=513	1
+ev	83.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=106.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=514	1
+ev	83.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=515	1
+ev	83.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=516	1
+ev	83.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=517	1
+ev	83.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=518	1
+ev	83.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=519	1
+ev	83.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=520	1
+ev	83.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=521	1
+ev	83.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=522	1
+log	slow drums
+ev	84.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=523	1
+ev	84.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=524	1
+ev	84.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=525	1
+ev	84.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=526	1
+ev	84.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=527	1
+ev	85.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=528	1
+ev	85.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=529	1
+ev	85.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=108.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=530	1
+ev	85.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=531	1
+ev	85.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=532	1
+ev	86.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=533	1
+log	how does it feel?
+ev	86.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=534	1
+ev	86.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=535	1
+ev	86.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=536	1
+ev	86.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=537	1
+log	fast drums
+ev	87.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=538	1
+ev	87.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=539	1
+ev	87.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=111.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=540	1
+ev	87.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=541	1
+ev	87.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=542	1
+ev	87.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=543	1
+ev	87.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=544	1
+ev	87.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=545	1
+ev	87.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=546	1
+ev	87.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=547	1
+ev	87.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=548	1
+log	slow drums
+ev	88.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=549	1
+ev	88.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=550	1
+ev	88.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=551	1
+ev	88.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=552	1
+ev	88.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=553	1
+ev	89.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=554	1
+ev	89.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=555	1
+ev	89.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=113.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=556	1
+ev	89.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=557	1
+ev	89.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=558	1
+ev	90.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=559	1
+ev	90.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=560	1
+ev	90.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=561	1
+ev	90.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=562	1
+ev	90.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=563	1
+log	fast drums
+ev	91.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=564	1
+ev	91.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=565	1
+ev	91.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=116.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=566	1
+ev	91.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=567	1
+ev	91.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=568	1
+ev	91.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=569	1
+ev	91.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=570	1
+ev	91.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=571	1
+ev	91.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=572	1
+ev	91.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=573	1
+ev	91.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=574	1
+log	slow drums
+ev	92.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=575	1
+ev	92.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=576	1
+ev	92.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=577	1
+ev	92.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=578	1
+ev	92.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=579	1
+ev	93.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=580	1
+ev	93.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=581	1
+ev	93.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=118.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=582	1
+ev	93.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=583	1
+ev	93.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=584	1
+ev	94.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=585	1
+log	how does it feel?
+ev	94.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=586	1
+ev	94.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=587	1
+ev	94.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=588	1
+ev	94.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=589	1
+log	fast drums
+ev	95.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=590	1
+ev	95.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=591	1
+ev	95.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=121.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=592	1
+ev	95.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=593	1
+ev	95.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=594	1
+ev	95.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=595	1
+ev	95.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=596	1
+ev	95.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=597	1
+ev	95.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=598	1
+ev	95.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=599	1
+ev	95.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=600	1
+log	slow drums
+ev	96.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=601	1
+ev	96.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=602	1
+ev	96.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=603	1
+ev	96.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=604	1
+ev	96.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=605	1
+ev	97.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=606	1
+ev	97.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=607	1
+ev	97.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=123.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=608	1
+ev	97.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=609	1
+ev	97.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=610	1
+ev	98.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=611	1
+ev	98.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=612	1
+ev	98.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=613	1
+ev	98.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=614	1
+ev	98.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=615	1
+log	fast drums
+ev	99.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=616	1
+ev	99.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=617	1
+ev	99.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=126.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=618	1
+ev	99.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=619	1
+ev	99.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=620	1
+ev	99.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=621	1
+ev	99.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=622	1
+ev	99.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=623	1
+ev	99.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=624	1
+ev	99.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=625	1
+ev	99.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=626	1
+log	slow drums
+ev	100.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=627	1
+ev	100.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=628	1
+ev	100.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=629	1
+ev	100.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=630	1
+ev	100.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=631	1
+ev	101.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=632	1
+ev	101.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=633	1
+ev	101.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=128.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=634	1
+ev	101.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=635	1
+ev	101.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=636	1
+ev	102.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=637	1
+log	how does it feel?
+ev	102.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=638	1
+ev	102.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=639	1
+ev	102.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=640	1
+ev	102.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=641	1
+log	fast drums
+ev	103.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=642	1
+ev	103.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=643	1
+ev	103.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=91.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=644	1
+ev	103.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=645	1
+ev	103.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=646	1
+ev	103.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=647	1
+ev	103.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=648	1
+ev	103.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=649	1
+ev	103.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=650	1
+ev	103.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=651	1
+ev	103.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=652	1
+log	slow drums
+ev	104.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=653	1
+ev	104.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=654	1
+ev	104.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=655	1
+ev	104.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=656	1
+ev	104.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=657	1
+ev	105.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=658	1
+ev	105.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=659	1
+ev	105.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=93.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=660	1
+ev	105.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=661	1
+ev	105.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=662	1
+ev	106.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=663	1
+ev	106.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=664	1
+ev	106.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=665	1
+ev	106.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=666	1
+ev	106.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=667	1
+log	fast drums
+ev	107.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=668	1
+ev	107.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=669	1
+ev	107.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=96.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=670	1
+ev	107.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=671	1
+ev	107.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=672	1
+ev	107.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=673	1
+ev	107.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=674	1
+ev	107.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=675	1
+ev	107.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=676	1
+ev	107.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=677	1
+ev	107.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=678	1
+log	slow drums
+ev	108.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=679	1
+ev	108.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=680	1
+ev	108.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=97.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=681	1
+ev	108.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=682	1
+ev	108.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=683	1
+ev	109.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=684	1
+ev	109.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=685	1
+ev	109.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=98.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=686	1
+ev	109.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=687	1
+ev	109.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=688	1
+ev	110.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=689	1
+log	how does it feel?
+ev	110.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=690	1
+ev	110.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=100.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=691	1
+ev	110.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=692	1
+ev	110.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=693	1
+log	fast drums
+ev	111.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=694	1
+ev	111.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=695	1
+ev	111.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=101.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=696	1
+ev	111.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=697	1
+ev	111.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=698	1
+ev	111.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=699	1
+ev	111.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=700	1
+ev	111.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=701	1
+ev	111.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=702	1
+ev	111.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=703	1
+ev	111.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=704	1
+log	slow drums
+ev	112.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=705	1
+ev	112.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=115.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=706	1
+ev	112.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=102.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=707	1
+ev	112.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=708	1
+ev	112.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=709	1
+ev	113.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=710	1
+ev	113.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=117.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=711	1
+ev	113.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=103.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=712	1
+ev	113.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=713	1
+ev	113.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=714	1
+ev	114.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=715	1
+ev	114.000000	synths	28	p	mod_saw	n=31.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=120.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=716	1
+ev	114.000000	synths	29	p	mod_saw	n=43.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=105.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=717	1
+ev	114.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=718	1
+ev	114.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=719	1
+log	fast drums
+ev	115.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=720	1
+ev	115.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=122.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=721	1
+ev	115.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=106.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=722	1
+ev	115.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=723	1
+ev	115.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=724	1
+ev	115.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=725	1
+ev	115.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=726	1
+ev	115.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=727	1
+ev	115.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=728	1
+ev	115.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=729	1
+ev	115.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=730	1
+log	slow drums
+ev	116.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=731	1
+ev	116.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=125.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=732	1
+ev	116.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=107.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=733	1
+ev	116.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=734	1
+ev	116.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=735	1
+ev	117.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=736	1
+ev	117.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=127.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=737	1
+ev	117.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=108.75,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=738	1
+ev	117.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=739	1
+ev	117.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=740	1
+ev	118.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=741	1
+log	how does it feel?
+ev	118.000000	synths	28	p	mod_saw	n=29.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=90.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=742	1
+ev	118.000000	synths	29	p	mod_saw	n=41.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=110.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=743	1
+ev	118.500000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=744	1
+ev	118.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=745	1
+log	fast drums
+ev	119.000000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=746	1
+ev	119.000000	synths	28	p	mod_saw	n=24.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=92.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=747	1
+ev	119.000000	synths	29	p	mod_saw	n=36.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=111.25,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=748	1
+ev	119.125000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=749	1
+ev	119.250000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=750	1
+ev	119.375000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=751	1
+ev	119.500000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=752	1
+ev	119.500000	snare	35	s	drum_snare_soft	amp=1.0,pan=0.0,rate=1.0,id=753	1
+ev	119.625000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=754	1
+ev	119.750000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=755	1
+ev	119.875000	drums	16	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=756	1
+log	slow drums
+ev	120.000000	drums	10	s	drum_heavy_kick	amp=1.0,pan=0.0,rate=0.8,id=757	1
+ev	120.000000	synths	28	p	mod_saw	n=26.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=95.0,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=758	1
+ev	120.000000	synths	29	p	mod_saw	n=38.0,amp=0.5,pan=0.0,a=0.0,s=1.0,r=0.25,cutoff=112.5,mr=12.0,mp=0.5,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=759	1

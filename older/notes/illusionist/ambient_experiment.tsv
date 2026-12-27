@@ -1,0 +1,49 @@
+thr+	main	run
+ran	1	1	27
+bpm	60.0	0.000000
+ev	0.000000	main	10	f	reverb	id=1,parent=0,bpm=60.0,mix=0.7	1
+thr+	note1	loop
+thr+	note2	loop
+thr+	note3	loop
+ev	0.000000	main	10	fc	reverb	id=1	1
+thr-	main	run
+ev	0.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=2	1
+ev	0.000000	note2	18	p	hollow	n=67.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=3	1
+ev	0.000000	note3	23	p	hollow	n=69.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=4	1
+ev	8.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=5	1
+ev	10.000000	note2	18	p	hollow	n=67.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=6	1
+ev	11.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=7	1
+ev	16.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=8	1
+ev	20.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=9	1
+ev	22.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=10	1
+ev	24.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=11	1
+ev	30.000000	note2	18	p	hollow	n=67.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=12	1
+ev	32.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=13	1
+ev	33.000000	note3	23	p	hollow	n=69.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=14	1
+ev	40.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=15	1
+ev	40.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=16	1
+ev	44.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=17	1
+ev	48.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=18	1
+ev	50.000000	note2	18	p	hollow	n=67.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=19	1
+ev	55.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=20	1
+ev	56.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=21	1
+ev	60.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=22	1
+ev	64.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=23	1
+ev	66.000000	note3	23	p	hollow	n=69.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=24	1
+ev	70.000000	note2	18	p	hollow	n=67.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=25	1
+ev	72.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=26	1
+ev	77.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=27	1
+ev	80.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=28	1
+ev	80.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=29	1
+ev	88.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=30	1
+ev	88.000000	note3	23	p	hollow	n=69.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=31	1
+ev	90.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=32	1
+ev	96.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=33	1
+ev	99.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=34	1
+ev	100.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=35	1
+ev	104.000000	note1	13	p	hollow	n=62.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=36	1
+ev	110.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=37	1
+ev	110.000000	note3	23	p	hollow	n=73.0,amp=1.0,pan=0.0,a=5.0,r=5.0,o_attack=5.0,o_release=5.0,id=38	1
+ev	112.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=39	1
+ev	120.000000	note1	13	p	hollow	n=64.0,amp=1.0,pan=0.0,a=6.0,r=6.0,o_attack=6.0,o_release=6.0,id=40	1
+ev	120.000000	note2	18	p	hollow	n=66.0,amp=1.0,pan=0.0,a=4.0,r=5.0,o_attack=4.0,o_release=5.0,id=41	1

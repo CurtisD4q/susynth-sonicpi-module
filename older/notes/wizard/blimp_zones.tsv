@@ -1,0 +1,1294 @@
+thr+	main	run
+ran	1	1	37
+bpm	60.0	0.000000
+thr+	foo	loop
+thr+	bar	loop
+thr+	baz	loop
+thr-	main	run
+ev	1.000000	foo	9	f	reverb	id=1,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	1.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=1,id=2	1
+cue	beat
+ev	1.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=3	1
+ev	1.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=1,id=4	1
+ev	1.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=5	1
+ev	1.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=6	1
+ev	1.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=1,id=7	1
+cue	beat
+ev	1.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=8	1
+ev	2.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=1,id=9	1
+ev	2.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=10	1
+ev	2.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=1,id=11	1
+cue	beat
+ev	2.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=12	1
+ev	2.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=1,id=13	1
+ev	2.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=14	1
+ev	2.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=1,id=15	1
+cue	beat
+ev	2.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=16	1
+ev	3.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=1,id=17	1
+ev	3.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=18	1
+ev	3.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=1,id=19	1
+cue	beat
+ev	3.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=20	1
+ev	3.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=1,id=21	1
+ev	3.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=22	1
+ev	3.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=23	1
+ev	3.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=1,id=24	1
+cue	beat
+ev	3.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=25	1
+ev	4.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=1,id=26	1
+ev	4.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=27	1
+ev	4.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=1,id=28	1
+cue	beat
+ev	4.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=29	1
+ev	4.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=1,id=30	1
+ev	4.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=31	1
+ev	4.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=1,id=32	1
+cue	beat
+ev	4.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=33	1
+ev	5.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=1,id=34	1
+ev	5.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=35	1
+ev	5.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=1,id=36	1
+cue	beat
+ev	5.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=37	1
+ev	5.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=1,id=38	1
+ev	5.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=39	1
+ev	5.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=40	1
+ev	5.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=1,id=41	1
+cue	beat
+ev	5.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=42	1
+ev	6.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=1,id=43	1
+ev	6.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=44	1
+ev	6.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=1,id=45	1
+cue	beat
+ev	6.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=46	1
+ev	6.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=1,id=47	1
+ev	6.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=48	1
+ev	6.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=1,id=49	1
+cue	beat
+ev	6.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=50	1
+ev	7.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=1,id=51	1
+ev	7.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=52	1
+ev	7.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=1,id=53	1
+cue	beat
+ev	7.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=54	1
+ev	7.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=1,id=55	1
+ev	7.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=56	1
+ev	7.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=57	1
+ev	7.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=1,id=58	1
+cue	beat
+ev	7.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=59	1
+ev	8.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=1,id=60	1
+ev	8.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=61	1
+ev	8.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=1,id=62	1
+cue	beat
+ev	8.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=63	1
+ev	8.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=1,id=64	1
+ev	8.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=65	1
+ev	8.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=1,id=66	1
+cue	beat
+ev	8.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=67	1
+ev	9.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=1,id=68	1
+ev	9.000000	foo	9	fc	reverb	id=1	1
+ev	9.000000	foo	9	f	reverb	id=69,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	9.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=70	1
+ev	9.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=69,id=71	1
+cue	beat
+ev	9.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=72	1
+ev	9.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=69,id=73	1
+ev	9.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=74	1
+ev	9.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=75	1
+ev	9.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=69,id=76	1
+cue	beat
+ev	9.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=77	1
+ev	10.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=69,id=78	1
+ev	10.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=79	1
+ev	10.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=69,id=80	1
+cue	beat
+ev	10.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=81	1
+ev	10.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=69,id=82	1
+ev	10.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=83	1
+ev	10.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=69,id=84	1
+cue	beat
+ev	10.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=85	1
+ev	11.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=69,id=86	1
+ev	11.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=87	1
+ev	11.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=69,id=88	1
+cue	beat
+ev	11.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=89	1
+ev	11.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=69,id=90	1
+ev	11.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=91	1
+ev	11.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=92	1
+ev	11.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=69,id=93	1
+cue	beat
+ev	11.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=94	1
+ev	12.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=69,id=95	1
+ev	12.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=96	1
+ev	12.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=69,id=97	1
+cue	beat
+ev	12.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=98	1
+ev	12.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=69,id=99	1
+ev	12.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=100	1
+ev	12.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=69,id=101	1
+cue	beat
+ev	12.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=102	1
+ev	13.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=69,id=103	1
+ev	13.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=104	1
+ev	13.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=69,id=105	1
+cue	beat
+ev	13.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=106	1
+ev	13.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=69,id=107	1
+ev	13.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=108	1
+ev	13.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=109	1
+ev	13.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=69,id=110	1
+cue	beat
+ev	13.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=111	1
+ev	14.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=69,id=112	1
+ev	14.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=113	1
+ev	14.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=69,id=114	1
+cue	beat
+ev	14.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=115	1
+ev	14.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=69,id=116	1
+ev	14.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=117	1
+ev	14.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=69,id=118	1
+cue	beat
+ev	14.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=119	1
+ev	15.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=69,id=120	1
+ev	15.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=121	1
+ev	15.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=69,id=122	1
+cue	beat
+ev	15.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=123	1
+ev	15.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=69,id=124	1
+ev	15.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=125	1
+ev	15.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=126	1
+ev	15.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=69,id=127	1
+cue	beat
+ev	15.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=128	1
+ev	16.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=69,id=129	1
+ev	16.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=130	1
+ev	16.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=69,id=131	1
+cue	beat
+ev	16.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=132	1
+ev	16.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=69,id=133	1
+ev	16.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=134	1
+ev	16.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=69,id=135	1
+cue	beat
+ev	16.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=136	1
+ev	17.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=69,id=137	1
+ev	17.000000	foo	9	fc	reverb	id=69	1
+ev	17.000000	foo	9	f	reverb	id=138,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	17.000000	bar	22	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=139	1
+log	comet_landing
+ev	17.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=140	1
+ev	17.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=138,id=141	1
+cue	beat
+ev	17.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=142	1
+ev	17.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=138,id=143	1
+ev	17.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=144	1
+ev	17.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=145	1
+ev	17.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=138,id=146	1
+cue	beat
+ev	17.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=147	1
+ev	18.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=138,id=148	1
+ev	18.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=149	1
+ev	18.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=138,id=150	1
+cue	beat
+ev	18.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=151	1
+ev	18.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=138,id=152	1
+ev	18.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=153	1
+ev	18.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=138,id=154	1
+cue	beat
+ev	18.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=155	1
+ev	19.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=138,id=156	1
+ev	19.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=157	1
+ev	19.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=138,id=158	1
+cue	beat
+ev	19.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=159	1
+ev	19.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=138,id=160	1
+ev	19.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=161	1
+ev	19.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=162	1
+ev	19.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=138,id=163	1
+cue	beat
+ev	19.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=164	1
+ev	20.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=138,id=165	1
+ev	20.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=166	1
+ev	20.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=138,id=167	1
+cue	beat
+ev	20.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=168	1
+ev	20.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=138,id=169	1
+ev	20.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=170	1
+ev	20.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=138,id=171	1
+cue	beat
+ev	20.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=172	1
+ev	21.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=138,id=173	1
+ev	21.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=174	1
+ev	21.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=138,id=175	1
+cue	beat
+ev	21.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=176	1
+ev	21.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=138,id=177	1
+ev	21.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=178	1
+ev	21.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=179	1
+ev	21.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=138,id=180	1
+cue	beat
+ev	21.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=181	1
+ev	22.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=138,id=182	1
+ev	22.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=183	1
+ev	22.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=138,id=184	1
+cue	beat
+ev	22.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=185	1
+ev	22.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=138,id=186	1
+ev	22.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=187	1
+ev	22.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=138,id=188	1
+cue	beat
+ev	22.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=189	1
+ev	23.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=138,id=190	1
+ev	23.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=191	1
+ev	23.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=138,id=192	1
+cue	beat
+ev	23.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=193	1
+ev	23.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=138,id=194	1
+ev	23.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=195	1
+ev	23.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=196	1
+ev	23.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=138,id=197	1
+cue	beat
+ev	23.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=198	1
+ev	24.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=138,id=199	1
+ev	24.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=200	1
+ev	24.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=138,id=201	1
+cue	beat
+ev	24.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=202	1
+ev	24.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=138,id=203	1
+ev	24.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=204	1
+ev	24.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=138,id=205	1
+cue	beat
+ev	24.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=206	1
+ev	25.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=138,id=207	1
+ev	25.000000	foo	9	fc	reverb	id=138	1
+ev	25.000000	foo	9	f	reverb	id=208,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	25.000000	bar	22	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=209	1
+log	comet_landing
+ev	25.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=210	1
+ev	25.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=208,id=211	1
+cue	beat
+ev	25.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=212	1
+ev	25.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=208,id=213	1
+ev	25.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=214	1
+ev	25.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=215	1
+ev	25.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=208,id=216	1
+cue	beat
+ev	25.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=217	1
+ev	26.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=208,id=218	1
+ev	26.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=219	1
+ev	26.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=208,id=220	1
+cue	beat
+ev	26.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=221	1
+ev	26.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=208,id=222	1
+ev	26.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=223	1
+ev	26.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=208,id=224	1
+cue	beat
+ev	26.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=225	1
+ev	27.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=208,id=226	1
+ev	27.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=227	1
+ev	27.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=208,id=228	1
+cue	beat
+ev	27.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=229	1
+ev	27.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=208,id=230	1
+ev	27.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=231	1
+ev	27.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=232	1
+ev	27.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=208,id=233	1
+cue	beat
+ev	27.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=234	1
+ev	28.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=208,id=235	1
+ev	28.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=236	1
+ev	28.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=208,id=237	1
+cue	beat
+ev	28.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=238	1
+ev	28.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=208,id=239	1
+ev	28.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=240	1
+ev	28.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=208,id=241	1
+cue	beat
+ev	28.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=242	1
+ev	29.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=208,id=243	1
+ev	29.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=244	1
+ev	29.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=208,id=245	1
+cue	beat
+ev	29.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=246	1
+ev	29.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=208,id=247	1
+ev	29.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=248	1
+ev	29.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=249	1
+ev	29.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=208,id=250	1
+cue	beat
+ev	29.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=251	1
+ev	30.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=208,id=252	1
+ev	30.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=253	1
+ev	30.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=208,id=254	1
+cue	beat
+ev	30.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=255	1
+ev	30.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=208,id=256	1
+ev	30.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=257	1
+ev	30.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=208,id=258	1
+cue	beat
+ev	30.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=259	1
+ev	31.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=208,id=260	1
+ev	31.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=261	1
+ev	31.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=208,id=262	1
+cue	beat
+ev	31.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=263	1
+ev	31.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=208,id=264	1
+ev	31.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=265	1
+ev	31.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=266	1
+ev	31.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=208,id=267	1
+cue	beat
+ev	31.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=268	1
+ev	32.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=208,id=269	1
+ev	32.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=270	1
+ev	32.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=208,id=271	1
+cue	beat
+ev	32.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=272	1
+ev	32.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=208,id=273	1
+ev	32.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=274	1
+ev	32.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=208,id=275	1
+cue	beat
+ev	32.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=276	1
+ev	33.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=208,id=277	1
+ev	33.000000	foo	9	fc	reverb	id=208	1
+ev	33.000000	foo	9	f	reverb	id=278,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	33.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=279	1
+ev	33.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=278,id=280	1
+cue	beat
+ev	33.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=281	1
+ev	33.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=278,id=282	1
+ev	33.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=283	1
+ev	33.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=284	1
+ev	33.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=278,id=285	1
+cue	beat
+ev	33.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=286	1
+ev	34.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=278,id=287	1
+ev	34.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=288	1
+ev	34.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=278,id=289	1
+cue	beat
+ev	34.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=290	1
+ev	34.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=278,id=291	1
+ev	34.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=292	1
+ev	34.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=278,id=293	1
+cue	beat
+ev	34.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=294	1
+ev	35.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=278,id=295	1
+ev	35.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=296	1
+ev	35.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=278,id=297	1
+cue	beat
+ev	35.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=298	1
+ev	35.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=278,id=299	1
+ev	35.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=300	1
+ev	35.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=301	1
+ev	35.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=278,id=302	1
+cue	beat
+ev	35.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=303	1
+ev	36.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=278,id=304	1
+ev	36.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=305	1
+ev	36.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=278,id=306	1
+cue	beat
+ev	36.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=307	1
+ev	36.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=278,id=308	1
+ev	36.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=309	1
+ev	36.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=278,id=310	1
+cue	beat
+ev	36.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=311	1
+ev	37.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=278,id=312	1
+ev	37.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=313	1
+ev	37.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=278,id=314	1
+cue	beat
+ev	37.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=315	1
+ev	37.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=278,id=316	1
+ev	37.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=317	1
+ev	37.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=318	1
+ev	37.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=278,id=319	1
+cue	beat
+ev	37.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=320	1
+ev	38.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=278,id=321	1
+ev	38.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=322	1
+ev	38.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=278,id=323	1
+cue	beat
+ev	38.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=324	1
+ev	38.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=278,id=325	1
+ev	38.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=326	1
+ev	38.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=278,id=327	1
+cue	beat
+ev	38.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=328	1
+ev	39.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=278,id=329	1
+ev	39.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=330	1
+ev	39.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=278,id=331	1
+cue	beat
+ev	39.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=332	1
+ev	39.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=278,id=333	1
+ev	39.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=334	1
+ev	39.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=335	1
+ev	39.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=278,id=336	1
+cue	beat
+ev	39.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=337	1
+ev	40.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=278,id=338	1
+ev	40.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=339	1
+ev	40.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=278,id=340	1
+cue	beat
+ev	40.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=341	1
+ev	40.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=278,id=342	1
+ev	40.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=343	1
+ev	40.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=278,id=344	1
+cue	beat
+ev	40.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=345	1
+ev	41.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=278,id=346	1
+ev	41.000000	foo	9	fc	reverb	id=278	1
+ev	41.000000	foo	9	f	reverb	id=347,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	41.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=348	1
+ev	41.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=347,id=349	1
+cue	beat
+ev	41.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=350	1
+ev	41.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=347,id=351	1
+ev	41.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=352	1
+ev	41.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=353	1
+ev	41.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=347,id=354	1
+cue	beat
+ev	41.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=355	1
+ev	42.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=347,id=356	1
+ev	42.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=357	1
+ev	42.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=347,id=358	1
+cue	beat
+ev	42.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=359	1
+ev	42.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=347,id=360	1
+ev	42.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=361	1
+ev	42.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=347,id=362	1
+cue	beat
+ev	42.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=363	1
+ev	43.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=347,id=364	1
+ev	43.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=365	1
+ev	43.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=347,id=366	1
+cue	beat
+ev	43.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=367	1
+ev	43.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=347,id=368	1
+ev	43.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=369	1
+ev	43.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=370	1
+ev	43.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=347,id=371	1
+cue	beat
+ev	43.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=372	1
+ev	44.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=347,id=373	1
+ev	44.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=374	1
+ev	44.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=347,id=375	1
+cue	beat
+ev	44.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=376	1
+ev	44.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=347,id=377	1
+ev	44.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=378	1
+ev	44.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=347,id=379	1
+cue	beat
+ev	44.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=380	1
+ev	45.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=347,id=381	1
+ev	45.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=382	1
+ev	45.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=347,id=383	1
+cue	beat
+ev	45.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=384	1
+ev	45.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=347,id=385	1
+ev	45.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=386	1
+ev	45.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=387	1
+ev	45.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=347,id=388	1
+cue	beat
+ev	45.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=389	1
+ev	46.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=347,id=390	1
+ev	46.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=391	1
+ev	46.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=347,id=392	1
+cue	beat
+ev	46.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=393	1
+ev	46.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=347,id=394	1
+ev	46.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=395	1
+ev	46.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=347,id=396	1
+cue	beat
+ev	46.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=397	1
+ev	47.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=347,id=398	1
+ev	47.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=399	1
+ev	47.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=347,id=400	1
+cue	beat
+ev	47.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=401	1
+ev	47.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=347,id=402	1
+ev	47.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=403	1
+ev	47.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=404	1
+ev	47.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=347,id=405	1
+cue	beat
+ev	47.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=406	1
+ev	48.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=347,id=407	1
+ev	48.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=408	1
+ev	48.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=347,id=409	1
+cue	beat
+ev	48.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=410	1
+ev	48.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=347,id=411	1
+ev	48.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=412	1
+ev	48.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=347,id=413	1
+cue	beat
+ev	48.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=414	1
+ev	49.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=347,id=415	1
+ev	49.000000	foo	9	fc	reverb	id=347	1
+ev	49.000000	foo	9	f	reverb	id=416,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	49.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=417	1
+ev	49.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=416,id=418	1
+cue	beat
+ev	49.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=419	1
+ev	49.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=416,id=420	1
+ev	49.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=421	1
+ev	49.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=422	1
+ev	49.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=416,id=423	1
+cue	beat
+ev	49.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=424	1
+ev	50.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=416,id=425	1
+ev	50.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=426	1
+ev	50.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=416,id=427	1
+cue	beat
+ev	50.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=428	1
+ev	50.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=416,id=429	1
+ev	50.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=430	1
+ev	50.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=416,id=431	1
+cue	beat
+ev	50.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=432	1
+ev	51.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=416,id=433	1
+ev	51.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=434	1
+ev	51.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=416,id=435	1
+cue	beat
+ev	51.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=436	1
+ev	51.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=416,id=437	1
+ev	51.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=438	1
+ev	51.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=439	1
+ev	51.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=416,id=440	1
+cue	beat
+ev	51.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=441	1
+ev	52.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=416,id=442	1
+ev	52.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=443	1
+ev	52.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=416,id=444	1
+cue	beat
+ev	52.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=445	1
+ev	52.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=416,id=446	1
+ev	52.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=447	1
+ev	52.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=416,id=448	1
+cue	beat
+ev	52.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=449	1
+ev	53.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=416,id=450	1
+ev	53.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=451	1
+ev	53.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=416,id=452	1
+cue	beat
+ev	53.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=453	1
+ev	53.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=416,id=454	1
+ev	53.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=455	1
+ev	53.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=456	1
+ev	53.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=416,id=457	1
+cue	beat
+ev	53.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=458	1
+ev	54.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=416,id=459	1
+ev	54.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=460	1
+ev	54.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=416,id=461	1
+cue	beat
+ev	54.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=462	1
+ev	54.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=416,id=463	1
+ev	54.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=464	1
+ev	54.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=416,id=465	1
+cue	beat
+ev	54.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=466	1
+ev	55.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=416,id=467	1
+ev	55.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=468	1
+ev	55.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=416,id=469	1
+cue	beat
+ev	55.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=470	1
+ev	55.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=416,id=471	1
+ev	55.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=472	1
+ev	55.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=473	1
+ev	55.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=416,id=474	1
+cue	beat
+ev	55.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=475	1
+ev	56.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=416,id=476	1
+ev	56.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=477	1
+ev	56.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=416,id=478	1
+cue	beat
+ev	56.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=479	1
+ev	56.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=416,id=480	1
+ev	56.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=481	1
+ev	56.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=416,id=482	1
+cue	beat
+ev	56.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=483	1
+ev	57.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=416,id=484	1
+ev	57.000000	foo	9	fc	reverb	id=416	1
+ev	57.000000	foo	9	f	reverb	id=485,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	57.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=486	1
+ev	57.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=485,id=487	1
+cue	beat
+ev	57.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=488	1
+ev	57.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=485,id=489	1
+ev	57.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=490	1
+ev	57.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=491	1
+ev	57.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=485,id=492	1
+cue	beat
+ev	57.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=493	1
+ev	58.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=485,id=494	1
+ev	58.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=495	1
+ev	58.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=485,id=496	1
+cue	beat
+ev	58.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=497	1
+ev	58.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=485,id=498	1
+ev	58.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=499	1
+ev	58.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=485,id=500	1
+cue	beat
+ev	58.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=501	1
+ev	59.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=485,id=502	1
+ev	59.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=503	1
+ev	59.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=485,id=504	1
+cue	beat
+ev	59.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=505	1
+ev	59.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=485,id=506	1
+ev	59.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=507	1
+ev	59.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=508	1
+ev	59.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=485,id=509	1
+cue	beat
+ev	59.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=510	1
+ev	60.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=485,id=511	1
+ev	60.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=512	1
+ev	60.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=485,id=513	1
+cue	beat
+ev	60.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=514	1
+ev	60.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=485,id=515	1
+ev	60.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=516	1
+ev	60.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=485,id=517	1
+cue	beat
+ev	60.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=518	1
+ev	61.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=485,id=519	1
+ev	61.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=520	1
+ev	61.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=485,id=521	1
+cue	beat
+ev	61.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=522	1
+ev	61.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=485,id=523	1
+ev	61.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=524	1
+ev	61.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=525	1
+ev	61.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=485,id=526	1
+cue	beat
+ev	61.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=527	1
+ev	62.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=485,id=528	1
+ev	62.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=529	1
+ev	62.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=485,id=530	1
+cue	beat
+ev	62.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=531	1
+ev	62.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=485,id=532	1
+ev	62.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=533	1
+ev	62.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=485,id=534	1
+cue	beat
+ev	62.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=535	1
+ev	63.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=485,id=536	1
+ev	63.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=537	1
+ev	63.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=485,id=538	1
+cue	beat
+ev	63.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=539	1
+ev	63.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=485,id=540	1
+ev	63.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=541	1
+ev	63.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=542	1
+ev	63.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=485,id=543	1
+cue	beat
+ev	63.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=544	1
+ev	64.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=485,id=545	1
+ev	64.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=546	1
+ev	64.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=485,id=547	1
+cue	beat
+ev	64.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=548	1
+ev	64.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=485,id=549	1
+ev	64.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=550	1
+ev	64.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=485,id=551	1
+cue	beat
+ev	64.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=552	1
+ev	65.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=485,id=553	1
+ev	65.000000	foo	9	fc	reverb	id=485	1
+ev	65.000000	foo	9	f	reverb	id=554,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	65.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=555	1
+ev	65.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=554,id=556	1
+cue	beat
+ev	65.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=557	1
+ev	65.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=554,id=558	1
+ev	65.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=559	1
+ev	65.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=560	1
+ev	65.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=554,id=561	1
+cue	beat
+ev	65.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=562	1
+ev	66.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=554,id=563	1
+ev	66.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=564	1
+ev	66.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=554,id=565	1
+cue	beat
+ev	66.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=566	1
+ev	66.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=554,id=567	1
+ev	66.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=568	1
+ev	66.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=554,id=569	1
+cue	beat
+ev	66.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=570	1
+ev	67.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=554,id=571	1
+ev	67.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=572	1
+ev	67.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=554,id=573	1
+cue	beat
+ev	67.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=574	1
+ev	67.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=554,id=575	1
+ev	67.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=576	1
+ev	67.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=577	1
+ev	67.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=554,id=578	1
+cue	beat
+ev	67.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=579	1
+ev	68.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=554,id=580	1
+ev	68.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=581	1
+ev	68.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=554,id=582	1
+cue	beat
+ev	68.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=583	1
+ev	68.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=554,id=584	1
+ev	68.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=585	1
+ev	68.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=554,id=586	1
+cue	beat
+ev	68.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=587	1
+ev	69.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=554,id=588	1
+ev	69.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=589	1
+ev	69.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=554,id=590	1
+cue	beat
+ev	69.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=591	1
+ev	69.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=554,id=592	1
+ev	69.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=593	1
+ev	69.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=594	1
+ev	69.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=554,id=595	1
+cue	beat
+ev	69.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=596	1
+ev	70.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=554,id=597	1
+ev	70.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=598	1
+ev	70.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=554,id=599	1
+cue	beat
+ev	70.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=600	1
+ev	70.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=554,id=601	1
+ev	70.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=602	1
+ev	70.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=554,id=603	1
+cue	beat
+ev	70.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=604	1
+ev	71.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=554,id=605	1
+ev	71.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=606	1
+ev	71.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=554,id=607	1
+cue	beat
+ev	71.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=608	1
+ev	71.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=554,id=609	1
+ev	71.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=610	1
+ev	71.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=611	1
+ev	71.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=554,id=612	1
+cue	beat
+ev	71.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=613	1
+ev	72.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=554,id=614	1
+ev	72.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=615	1
+ev	72.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=554,id=616	1
+cue	beat
+ev	72.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=617	1
+ev	72.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=554,id=618	1
+ev	72.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=619	1
+ev	72.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=554,id=620	1
+cue	beat
+ev	72.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=621	1
+ev	73.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=554,id=622	1
+ev	73.000000	foo	9	fc	reverb	id=554	1
+ev	73.000000	foo	9	f	reverb	id=623,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	73.000000	bar	22	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=624	1
+log	comet_landing
+ev	73.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=625	1
+ev	73.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=623,id=626	1
+cue	beat
+ev	73.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=627	1
+ev	73.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=623,id=628	1
+ev	73.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=629	1
+ev	73.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=630	1
+ev	73.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=623,id=631	1
+cue	beat
+ev	73.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=632	1
+ev	74.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=623,id=633	1
+ev	74.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=634	1
+ev	74.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=623,id=635	1
+cue	beat
+ev	74.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=636	1
+ev	74.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=623,id=637	1
+ev	74.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=638	1
+ev	74.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=623,id=639	1
+cue	beat
+ev	74.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=640	1
+ev	75.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=623,id=641	1
+ev	75.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=642	1
+ev	75.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=623,id=643	1
+cue	beat
+ev	75.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=644	1
+ev	75.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=623,id=645	1
+ev	75.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=646	1
+ev	75.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=647	1
+ev	75.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=623,id=648	1
+cue	beat
+ev	75.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=649	1
+ev	76.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=623,id=650	1
+ev	76.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=651	1
+ev	76.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=623,id=652	1
+cue	beat
+ev	76.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=653	1
+ev	76.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=623,id=654	1
+ev	76.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=655	1
+ev	76.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=623,id=656	1
+cue	beat
+ev	76.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=657	1
+ev	77.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=623,id=658	1
+ev	77.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=659	1
+ev	77.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=623,id=660	1
+cue	beat
+ev	77.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=661	1
+ev	77.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=623,id=662	1
+ev	77.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=663	1
+ev	77.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=664	1
+ev	77.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=623,id=665	1
+cue	beat
+ev	77.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=666	1
+ev	78.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=623,id=667	1
+ev	78.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=668	1
+ev	78.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=623,id=669	1
+cue	beat
+ev	78.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=670	1
+ev	78.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=623,id=671	1
+ev	78.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=672	1
+ev	78.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=623,id=673	1
+cue	beat
+ev	78.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=674	1
+ev	79.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=623,id=675	1
+ev	79.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=676	1
+ev	79.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=623,id=677	1
+cue	beat
+ev	79.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=678	1
+ev	79.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=623,id=679	1
+ev	79.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=680	1
+ev	79.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=681	1
+ev	79.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=623,id=682	1
+cue	beat
+ev	79.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=683	1
+ev	80.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=623,id=684	1
+ev	80.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=685	1
+ev	80.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=623,id=686	1
+cue	beat
+ev	80.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=687	1
+ev	80.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=623,id=688	1
+ev	80.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=689	1
+ev	80.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=623,id=690	1
+cue	beat
+ev	80.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=691	1
+ev	81.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=623,id=692	1
+ev	81.000000	foo	9	fc	reverb	id=623	1
+ev	81.000000	foo	9	f	reverb	id=693,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	81.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=694	1
+ev	81.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=693,id=695	1
+cue	beat
+ev	81.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=696	1
+ev	81.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=693,id=697	1
+ev	81.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=698	1
+ev	81.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=699	1
+ev	81.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=693,id=700	1
+cue	beat
+ev	81.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=701	1
+ev	82.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=693,id=702	1
+ev	82.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=703	1
+ev	82.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=693,id=704	1
+cue	beat
+ev	82.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=705	1
+ev	82.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=693,id=706	1
+ev	82.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=707	1
+ev	82.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=693,id=708	1
+cue	beat
+ev	82.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=709	1
+ev	83.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=693,id=710	1
+ev	83.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=711	1
+ev	83.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=693,id=712	1
+cue	beat
+ev	83.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=713	1
+ev	83.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=693,id=714	1
+ev	83.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=715	1
+ev	83.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=716	1
+ev	83.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=693,id=717	1
+cue	beat
+ev	83.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=718	1
+ev	84.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=693,id=719	1
+ev	84.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=720	1
+ev	84.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=693,id=721	1
+cue	beat
+ev	84.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=722	1
+ev	84.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=693,id=723	1
+ev	84.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=724	1
+ev	84.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=693,id=725	1
+cue	beat
+ev	84.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=726	1
+ev	85.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=693,id=727	1
+ev	85.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=728	1
+ev	85.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=693,id=729	1
+cue	beat
+ev	85.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=730	1
+ev	85.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=693,id=731	1
+ev	85.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=732	1
+ev	85.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=733	1
+ev	85.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=693,id=734	1
+cue	beat
+ev	85.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=735	1
+ev	86.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=693,id=736	1
+ev	86.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=737	1
+ev	86.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=693,id=738	1
+cue	beat
+ev	86.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=739	1
+ev	86.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=693,id=740	1
+ev	86.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=741	1
+ev	86.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=693,id=742	1
+cue	beat
+ev	86.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=743	1
+ev	87.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=693,id=744	1
+ev	87.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=745	1
+ev	87.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=693,id=746	1
+cue	beat
+ev	87.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=747	1
+ev	87.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=693,id=748	1
+ev	87.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=749	1
+ev	87.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=750	1
+ev	87.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=693,id=751	1
+cue	beat
+ev	87.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=752	1
+ev	88.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=693,id=753	1
+ev	88.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=754	1
+ev	88.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=693,id=755	1
+cue	beat
+ev	88.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=756	1
+ev	88.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=693,id=757	1
+ev	88.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=758	1
+ev	88.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=693,id=759	1
+cue	beat
+ev	88.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=760	1
+ev	89.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=693,id=761	1
+ev	89.000000	foo	9	fc	reverb	id=693	1
+ev	89.000000	foo	9	f	reverb	id=762,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	89.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=763	1
+ev	89.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=762,id=764	1
+cue	beat
+ev	89.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=765	1
+ev	89.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=762,id=766	1
+ev	89.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=767	1
+ev	89.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=768	1
+ev	89.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=762,id=769	1
+cue	beat
+ev	89.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=770	1
+ev	90.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=762,id=771	1
+ev	90.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=772	1
+ev	90.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=762,id=773	1
+cue	beat
+ev	90.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=774	1
+ev	90.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=762,id=775	1
+ev	90.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=776	1
+ev	90.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=762,id=777	1
+cue	beat
+ev	90.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=778	1
+ev	91.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=762,id=779	1
+ev	91.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=780	1
+ev	91.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=762,id=781	1
+cue	beat
+ev	91.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=782	1
+ev	91.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=762,id=783	1
+ev	91.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=784	1
+ev	91.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=785	1
+ev	91.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=762,id=786	1
+cue	beat
+ev	91.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=787	1
+ev	92.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=762,id=788	1
+ev	92.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=789	1
+ev	92.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=762,id=790	1
+cue	beat
+ev	92.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=791	1
+ev	92.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=762,id=792	1
+ev	92.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=793	1
+ev	92.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=762,id=794	1
+cue	beat
+ev	92.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=795	1
+ev	93.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=762,id=796	1
+ev	93.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=797	1
+ev	93.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=762,id=798	1
+cue	beat
+ev	93.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=799	1
+ev	93.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=762,id=800	1
+ev	93.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=801	1
+ev	93.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=802	1
+ev	93.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=762,id=803	1
+cue	beat
+ev	93.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=804	1
+ev	94.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=762,id=805	1
+ev	94.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=806	1
+ev	94.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=762,id=807	1
+cue	beat
+ev	94.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=808	1
+ev	94.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=762,id=809	1
+ev	94.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=810	1
+ev	94.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=762,id=811	1
+cue	beat
+ev	94.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=812	1
+ev	95.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=762,id=813	1
+ev	95.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=814	1
+ev	95.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=762,id=815	1
+cue	beat
+ev	95.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=816	1
+ev	95.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=762,id=817	1
+ev	95.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=818	1
+ev	95.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=819	1
+ev	95.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=762,id=820	1
+cue	beat
+ev	95.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=821	1
+ev	96.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=762,id=822	1
+ev	96.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=823	1
+ev	96.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=762,id=824	1
+cue	beat
+ev	96.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=825	1
+ev	96.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=762,id=826	1
+ev	96.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=827	1
+ev	96.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=762,id=828	1
+cue	beat
+ev	96.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=829	1
+ev	97.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=762,id=830	1
+ev	97.000000	foo	9	fc	reverb	id=762	1
+ev	97.000000	foo	9	f	reverb	id=831,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	97.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=832	1
+ev	97.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=831,id=833	1
+cue	beat
+ev	97.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=834	1
+ev	97.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=831,id=835	1
+ev	97.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=836	1
+ev	97.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=837	1
+ev	97.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=831,id=838	1
+cue	beat
+ev	97.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=839	1
+ev	98.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=831,id=840	1
+ev	98.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=841	1
+ev	98.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=831,id=842	1
+cue	beat
+ev	98.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=843	1
+ev	98.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=831,id=844	1
+ev	98.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=845	1
+ev	98.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=831,id=846	1
+cue	beat
+ev	98.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=847	1
+ev	99.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=831,id=848	1
+ev	99.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=849	1
+ev	99.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=831,id=850	1
+cue	beat
+ev	99.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=851	1
+ev	99.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=831,id=852	1
+ev	99.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=853	1
+ev	99.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=854	1
+ev	99.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=831,id=855	1
+cue	beat
+ev	99.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=856	1
+ev	100.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=831,id=857	1
+ev	100.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=858	1
+ev	100.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=831,id=859	1
+cue	beat
+ev	100.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=860	1
+ev	100.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=831,id=861	1
+ev	100.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=862	1
+ev	100.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=831,id=863	1
+cue	beat
+ev	100.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=864	1
+ev	101.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=831,id=865	1
+ev	101.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=866	1
+ev	101.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=831,id=867	1
+cue	beat
+ev	101.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=868	1
+ev	101.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=831,id=869	1
+ev	101.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=870	1
+ev	101.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=871	1
+ev	101.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=831,id=872	1
+cue	beat
+ev	101.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=873	1
+ev	102.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=831,id=874	1
+ev	102.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=875	1
+ev	102.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=831,id=876	1
+cue	beat
+ev	102.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=877	1
+ev	102.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=831,id=878	1
+ev	102.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=879	1
+ev	102.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=831,id=880	1
+cue	beat
+ev	102.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=881	1
+ev	103.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=831,id=882	1
+ev	103.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=883	1
+ev	103.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=831,id=884	1
+cue	beat
+ev	103.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=885	1
+ev	103.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=831,id=886	1
+ev	103.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=887	1
+ev	103.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=888	1
+ev	103.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=831,id=889	1
+cue	beat
+ev	103.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=890	1
+ev	104.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=831,id=891	1
+ev	104.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=892	1
+ev	104.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=831,id=893	1
+cue	beat
+ev	104.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=894	1
+ev	104.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=831,id=895	1
+ev	104.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=896	1
+ev	104.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=831,id=897	1
+cue	beat
+ev	104.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=898	1
+ev	105.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=831,id=899	1
+ev	105.000000	foo	9	fc	reverb	id=831	1
+ev	105.000000	foo	9	f	reverb	id=900,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	105.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=901	1
+ev	105.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=900,id=902	1
+cue	beat
+ev	105.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=903	1
+ev	105.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=900,id=904	1
+ev	105.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=905	1
+ev	105.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=906	1
+ev	105.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=900,id=907	1
+cue	beat
+ev	105.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=908	1
+ev	106.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=900,id=909	1
+ev	106.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=910	1
+ev	106.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=900,id=911	1
+cue	beat
+ev	106.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=912	1
+ev	106.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=900,id=913	1
+ev	106.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=914	1
+ev	106.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=900,id=915	1
+cue	beat
+ev	106.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=916	1
+ev	107.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=900,id=917	1
+ev	107.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=918	1
+ev	107.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=900,id=919	1
+cue	beat
+ev	107.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=920	1
+ev	107.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=900,id=921	1
+ev	107.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=922	1
+ev	107.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=923	1
+ev	107.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=900,id=924	1
+cue	beat
+ev	107.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=925	1
+ev	108.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=900,id=926	1
+ev	108.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=927	1
+ev	108.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=900,id=928	1
+cue	beat
+ev	108.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=929	1
+ev	108.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=900,id=930	1
+ev	108.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=931	1
+ev	108.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=900,id=932	1
+cue	beat
+ev	108.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=933	1
+ev	109.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=900,id=934	1
+ev	109.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=935	1
+ev	109.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=900,id=936	1
+cue	beat
+ev	109.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=937	1
+ev	109.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=900,id=938	1
+ev	109.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=939	1
+ev	109.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=940	1
+ev	109.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=900,id=941	1
+cue	beat
+ev	109.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=942	1
+ev	110.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=900,id=943	1
+ev	110.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=944	1
+ev	110.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=900,id=945	1
+cue	beat
+ev	110.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=946	1
+ev	110.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=900,id=947	1
+ev	110.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=948	1
+ev	110.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=900,id=949	1
+cue	beat
+ev	110.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=950	1
+ev	111.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=900,id=951	1
+ev	111.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=952	1
+ev	111.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=900,id=953	1
+cue	beat
+ev	111.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=954	1
+ev	111.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=900,id=955	1
+ev	111.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=956	1
+ev	111.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=957	1
+ev	111.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=900,id=958	1
+cue	beat
+ev	111.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=959	1
+ev	112.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=900,id=960	1
+ev	112.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=961	1
+ev	112.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=900,id=962	1
+cue	beat
+ev	112.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=963	1
+ev	112.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=900,id=964	1
+ev	112.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=965	1
+ev	112.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=900,id=966	1
+cue	beat
+ev	112.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=967	1
+ev	113.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=900,id=968	1
+ev	113.000000	foo	9	fc	reverb	id=900	1
+ev	113.000000	foo	9	f	reverb	id=969,parent=0,bpm=60.0,kill_delay=0.2,room=0.3	1
+ev	113.000000	bar	22	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=970	1
+log	comet_landing
+ev	113.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=971	1
+ev	113.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=969,id=972	1
+cue	beat
+ev	113.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=973	1
+ev	113.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=969,id=974	1
+ev	113.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=975	1
+ev	113.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=976	1
+ev	113.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=969,id=977	1
+cue	beat
+ev	113.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=978	1
+ev	114.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=969,id=979	1
+ev	114.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=980	1
+ev	114.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=969,id=981	1
+cue	beat
+ev	114.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=982	1
+ev	114.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=969,id=983	1
+ev	114.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=984	1
+ev	114.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=969,id=985	1
+cue	beat
+ev	114.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=986	1
+ev	115.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=969,id=987	1
+ev	115.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=988	1
+ev	115.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=969,id=989	1
+cue	beat
+ev	115.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=990	1
+ev	115.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=969,id=991	1
+ev	115.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=992	1
+ev	115.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=993	1
+ev	115.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=969,id=994	1
+cue	beat
+ev	115.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=995	1
+ev	116.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=969,id=996	1
+ev	116.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=997	1
+ev	116.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=969,id=998	1
+cue	beat
+ev	116.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=999	1
+ev	116.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=969,id=1000	1
+ev	116.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1001	1
+ev	116.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=969,id=1002	1
+cue	beat
+ev	116.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1003	1
+ev	117.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=969,id=1004	1
+ev	117.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1005	1
+ev	117.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=969,id=1006	1
+cue	beat
+ev	117.250000	baz	32	s	bd_haus	amp=3.0,pan=0.0,rate=1.0,id=1007	1
+ev	117.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=969,id=1008	1
+ev	117.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=1009	1
+ev	117.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1010	1
+ev	117.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=969,id=1011	1
+cue	beat
+ev	117.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1012	1
+ev	118.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=969,id=1013	1
+ev	118.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1014	1
+ev	118.250000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.54907,r=0.1,bus=969,id=1015	1
+cue	beat
+ev	118.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1016	1
+ev	118.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.92261,r=0.1,bus=969,id=1017	1
+ev	118.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1018	1
+ev	118.750000	foo	14	p	beep	n=55.0,amp=1.0,pan=0.98438,r=0.1,bus=969,id=1019	1
+cue	beat
+ev	118.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1020	1
+ev	119.000000	foo	14	p	beep	n=59.0,amp=1.0,pan=0.64435,r=0.1,bus=969,id=1021	1
+ev	119.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1022	1
+ev	119.250000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.58392,r=0.1,bus=969,id=1023	1
+cue	beat
+ev	119.250000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1024	1
+ev	119.500000	foo	14	p	beep	n=52.0,amp=1.0,pan=-0.84229,r=0.1,bus=969,id=1025	1
+ev	119.500000	baz	35	p	fm	n=40.0,amp=1.0,pan=0.0,r=1.0,id=1026	1
+ev	119.500000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1027	1
+ev	119.750000	foo	14	p	beep	n=62.0,amp=1.0,pan=0.30243,r=0.1,bus=969,id=1028	1
+cue	beat
+ev	119.750000	baz	32	s	bd_haus	amp=2.0,pan=0.0,rate=1.0,id=1029	1
+ev	120.000000	foo	14	p	beep	n=52.0,amp=1.0,pan=0.46497,r=0.1,bus=969,id=1030	1
+ev	120.000000	baz	36	p	noise	n=52.0,amp=0.5,pan=0.0,r=0.051,o_release=0.051,o_amp=0.5,id=1031	1

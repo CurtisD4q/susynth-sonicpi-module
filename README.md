@@ -56,6 +56,7 @@ susynth modules add dist/sonicpi
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
+| `older/` | what the older program plays for Sonic Pi's 34 examples, to compare the language with. Not in the module |
 
 ## The sound must not change
 

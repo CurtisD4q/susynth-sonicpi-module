@@ -1,0 +1,481 @@
+thr+	main	run
+ran	1	1	41
+bpm	60.0	0.000000
+bpm	100.0	0.000000
+ev	0.000000	main	7	f	reverb	id=1,parent=0,bpm=100.0,mix=0.6,room=0.8	1
+ev	0.000000	main	8	f	echo	id=2,parent=1,bpm=100.0,room=0.8,decay=8.0,phase=1.0,mix=0.4	1
+thr+	blip	loop
+ev	0.000000	main	8	fc	echo	id=2	1
+ev	0.000000	main	7	fc	reverb	id=1	1
+ev	0.000000	main	35	f	echo	id=3,parent=0,bpm=100.0,room=0.8,decay=8.0,phase=0.25,mix=0.4	1
+thr+	rhythm	loop
+ev	0.000000	main	35	fc	echo	id=3	1
+thr-	main	run
+thr+	thread	thread
+ev	0.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=4	1
+ev	0.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=12.0,id=5	1
+ev	0.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=96.69434,det=0.06682,o_attack=0.36,o_release=0.48,o_detune=0.06682,o_cutoff=96.69434,id=6	1
+ev	1.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=7	1
+ev	1.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=8	1
+ev	1.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=99.40063,det=0.01071,o_attack=0.36,o_release=0.48,o_detune=0.01071,o_cutoff=99.40063,id=9	1
+ev	2.400000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=10	1
+ev	2.400000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=11	1
+ev	2.400000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=12	1
+ev	2.400000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=13	1
+ev	2.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=14	1
+ev	2.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=12.0,id=15	1
+thr+	thread	thread
+ev	3.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=16	1
+ev	3.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=17	1
+ev	3.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=109.24683,det=0.08933,o_attack=0.36,o_release=0.48,o_detune=0.08933,o_cutoff=109.24683,id=18	1
+thr-	thread	thread
+ev	4.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=19	1
+ev	4.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=20	1
+ev	5.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=117.47314,det=0.00296,o_attack=0.36,o_release=0.48,o_detune=0.00296,o_cutoff=117.47314,id=21	1
+ev	6.000000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=22	1
+ev	6.000000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=23	1
+ev	6.000000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=24	1
+ev	6.000000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=25	1
+ev	6.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=26	1
+ev	6.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=27	1
+thr-	thread	thread
+thr+	thread	thread
+ev	7.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=28	1
+ev	7.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=29	1
+ev	7.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=96.35254,det=0.08643,o_attack=0.36,o_release=0.48,o_detune=0.08643,o_cutoff=96.35254,id=30	1
+ev	8.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=31	1
+ev	8.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=32	1
+ev	9.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=85.58838,det=0.05118,o_attack=0.36,o_release=0.48,o_detune=0.05118,o_cutoff=85.58838,id=33	1
+ev	9.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=34	1
+ev	9.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=35	1
+ev	9.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=36	1
+ev	9.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=37	1
+ev	9.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=38	1
+ev	9.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=39	1
+thr+	thread	thread
+ev	10.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=40	1
+ev	10.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=41	1
+ev	10.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=80.98267,det=0.07965,o_attack=0.36,o_release=0.48,o_detune=0.07965,o_cutoff=80.98267,id=42	1
+thr-	thread	thread
+ev	12.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=43	1
+ev	12.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=44	1
+ev	12.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=118.50098,det=0.04708,o_attack=0.36,o_release=0.48,o_detune=0.04708,o_cutoff=118.50098,id=45	1
+ev	13.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=46	1
+ev	13.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=47	1
+ev	13.200000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=48	1
+ev	13.200000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=49	1
+ev	13.200000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=50	1
+ev	13.200000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=51	1
+ev	14.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=52	1
+ev	14.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=53	1
+thr+	thread	thread
+ev	14.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=118.69141,det=0.08603,o_attack=0.36,o_release=0.48,o_detune=0.08603,o_cutoff=118.69141,id=54	1
+thr-	thread	thread
+ev	15.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=55	1
+ev	15.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=56	1
+ev	16.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=103.97339,det=0.03548,o_attack=0.36,o_release=0.48,o_detune=0.03548,o_cutoff=103.97339,id=57	1
+ev	16.800000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=58	1
+ev	16.800000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=59	1
+ev	16.800000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=60	1
+ev	16.800000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=61	1
+ev	16.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=62	1
+ev	16.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=20.0,id=63	1
+thr+	thread	thread
+ev	18.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=64	1
+ev	18.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=65	1
+ev	18.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=102.32178,det=0.09396,o_attack=0.36,o_release=0.48,o_detune=0.09396,o_cutoff=102.32178,id=66	1
+thr-	thread	thread
+ev	19.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=67	1
+ev	19.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=10.0,id=68	1
+ev	19.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=103.96606,det=0.05245,o_attack=0.36,o_release=0.48,o_detune=0.05245,o_cutoff=103.96606,id=69	1
+ev	20.400000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=70	1
+ev	20.400000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=71	1
+ev	20.400000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=72	1
+ev	20.400000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=73	1
+ev	20.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=74	1
+ev	20.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=75	1
+thr+	thread	thread
+ev	21.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=76	1
+ev	21.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=77	1
+ev	21.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=117.05933,det=0.02862,o_attack=0.36,o_release=0.48,o_detune=0.02862,o_cutoff=117.05933,id=78	1
+thr-	thread	thread
+ev	22.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=79	1
+ev	22.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=80	1
+ev	23.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=82.34497,det=0.09215,o_attack=0.36,o_release=0.48,o_detune=0.09215,o_cutoff=82.34497,id=81	1
+ev	24.000000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=82	1
+ev	24.000000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=83	1
+ev	24.000000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=84	1
+ev	24.000000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=85	1
+ev	24.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=86	1
+ev	24.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=87	1
+thr+	thread	thread
+ev	25.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=88	1
+ev	25.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=89	1
+ev	25.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=93.71338,det=0.08073,o_attack=0.36,o_release=0.48,o_detune=0.08073,o_cutoff=93.71338,id=90	1
+thr-	thread	thread
+ev	26.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=91	1
+ev	26.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=92	1
+ev	27.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=115.09644,det=0.05804,o_attack=0.36,o_release=0.48,o_detune=0.05804,o_cutoff=115.09644,id=93	1
+ev	27.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=94	1
+ev	27.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=95	1
+ev	27.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=96	1
+ev	27.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=97	1
+ev	27.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=98	1
+ev	27.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=99	1
+thr+	thread	thread
+ev	28.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=100	1
+ev	28.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=10.0,id=101	1
+ev	28.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=83.7439,det=0.05579,o_attack=0.36,o_release=0.48,o_detune=0.05579,o_cutoff=83.7439,id=102	1
+thr-	thread	thread
+ev	30.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=103	1
+ev	30.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=104	1
+ev	30.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=114.33594,det=0.03882,o_attack=0.36,o_release=0.48,o_detune=0.03882,o_cutoff=114.33594,id=105	1
+ev	31.200000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=106	1
+ev	31.200000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=107	1
+ev	31.200000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=108	1
+ev	31.200000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=109	1
+ev	31.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=110	1
+ev	31.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=111	1
+thr+	thread	thread
+ev	32.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=112	1
+ev	32.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=113	1
+thr-	thread	thread
+ev	32.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=119.37256,det=0.02953,o_attack=0.36,o_release=0.48,o_detune=0.02953,o_cutoff=119.37256,id=114	1
+ev	33.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=115	1
+ev	33.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=116	1
+ev	34.200000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=85.43457,det=0.0879,o_attack=0.36,o_release=0.48,o_detune=0.0879,o_cutoff=85.43457,id=117	1
+ev	34.800000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=118	1
+ev	34.800000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=119	1
+ev	34.800000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=120	1
+ev	34.800000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=121	1
+ev	34.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=122	1
+ev	34.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=123	1
+thr-	thread	thread
+thr+	thread	thread
+ev	36.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=100.58472,det=0.07306,o_attack=0.36,o_release=0.48,o_detune=0.07306,o_cutoff=100.58472,id=124	1
+ev	36.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=125	1
+ev	36.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=126	1
+ev	37.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=127	1
+ev	37.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=40.0,id=128	1
+ev	37.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=118.24341,det=0.08727,o_attack=0.36,o_release=0.48,o_detune=0.08727,o_cutoff=118.24341,id=129	1
+ev	38.400000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=130	1
+ev	38.400000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=131	1
+ev	38.400000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=132	1
+ev	38.400000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=133	1
+ev	38.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=134	1
+ev	38.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=135	1
+thr-	thread	thread
+thr+	thread	thread
+ev	39.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=93.42285,det=0.05581,o_attack=0.36,o_release=0.48,o_detune=0.05581,o_cutoff=93.42285,id=136	1
+ev	39.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=137	1
+ev	39.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=138	1
+ev	40.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=139	1
+ev	40.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=10.0,id=140	1
+ev	41.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=93.66333,det=0.04774,o_attack=0.36,o_release=0.48,o_detune=0.04774,o_cutoff=93.66333,id=141	1
+ev	42.000000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=142	1
+ev	42.000000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=143	1
+ev	42.000000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=144	1
+ev	42.000000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=145	1
+ev	42.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=146	1
+ev	42.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=147	1
+thr-	thread	thread
+thr+	thread	thread
+ev	43.200000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=110.52246,det=0.02974,o_attack=0.36,o_release=0.48,o_detune=0.02974,o_cutoff=110.52246,id=148	1
+ev	43.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=149	1
+ev	43.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=150	1
+ev	44.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=151	1
+ev	44.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=152	1
+ev	45.000000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=80.58594,det=0.03675,o_attack=0.36,o_release=0.48,o_detune=0.03675,o_cutoff=80.58594,id=153	1
+ev	45.600000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=154	1
+ev	45.600000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=155	1
+ev	45.600000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=156	1
+ev	45.600000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=157	1
+ev	45.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=158	1
+ev	45.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=159	1
+thr-	thread	thread
+thr+	thread	thread
+ev	46.800000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=91.45264,det=0.02344,o_attack=0.36,o_release=0.48,o_detune=0.02344,o_cutoff=91.45264,id=160	1
+ev	46.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=161	1
+ev	46.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=162	1
+ev	48.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=163	1
+ev	48.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=164	1
+ev	48.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=117.86743,det=0.0369,o_attack=0.36,o_release=0.48,o_detune=0.0369,o_cutoff=117.86743,id=165	1
+ev	49.200000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=166	1
+ev	49.200000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=167	1
+ev	49.200000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=168	1
+ev	49.200000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=169	1
+ev	49.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=170	1
+ev	49.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=171	1
+thr-	thread	thread
+thr+	thread	thread
+ev	50.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=98.64136,det=0.08277,o_attack=0.36,o_release=0.48,o_detune=0.08277,o_cutoff=98.64136,id=172	1
+ev	50.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=173	1
+ev	50.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=174	1
+ev	51.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=175	1
+ev	51.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=176	1
+ev	52.200000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=115.67139,det=0.0011,o_attack=0.36,o_release=0.48,o_detune=0.0011,o_cutoff=115.67139,id=177	1
+ev	52.800000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=178	1
+ev	52.800000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=179	1
+ev	52.800000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=180	1
+ev	52.800000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=181	1
+ev	52.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=182	1
+ev	52.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=183	1
+thr-	thread	thread
+thr+	thread	thread
+ev	54.000000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=84.86572,det=0.03526,o_attack=0.36,o_release=0.48,o_detune=0.03526,o_cutoff=84.86572,id=184	1
+ev	54.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=185	1
+ev	54.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=186	1
+ev	55.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=187	1
+ev	55.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=188	1
+ev	55.800000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=119.7229,det=0.00642,o_attack=0.36,o_release=0.48,o_detune=0.00642,o_cutoff=119.7229,id=189	1
+ev	56.400000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=190	1
+ev	56.400000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=191	1
+ev	56.400000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=192	1
+ev	56.400000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=193	1
+ev	56.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=194	1
+ev	56.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=195	1
+thr-	thread	thread
+thr+	thread	thread
+ev	57.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=106.12305,det=0.06115,o_attack=0.36,o_release=0.48,o_detune=0.06115,o_cutoff=106.12305,id=196	1
+ev	57.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=197	1
+ev	57.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=198	1
+ev	58.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=199	1
+ev	58.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=200	1
+ev	59.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=86.29395,det=0.02792,o_attack=0.36,o_release=0.48,o_detune=0.02792,o_cutoff=86.29395,id=201	1
+ev	60.000000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=202	1
+ev	60.000000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=203	1
+ev	60.000000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=204	1
+ev	60.000000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=205	1
+ev	60.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=206	1
+ev	60.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=10.0,id=207	1
+thr-	thread	thread
+thr+	thread	thread
+ev	61.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=89.74487,det=0.00851,o_attack=0.36,o_release=0.48,o_detune=0.00851,o_cutoff=89.74487,id=208	1
+ev	61.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=209	1
+ev	61.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=210	1
+ev	62.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=211	1
+ev	62.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=212	1
+ev	63.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=106.27441,det=0.08937,o_attack=0.36,o_release=0.48,o_detune=0.08937,o_cutoff=106.27441,id=213	1
+ev	63.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=214	1
+ev	63.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=215	1
+ev	63.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=216	1
+ev	63.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=217	1
+ev	63.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=218	1
+ev	63.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=219	1
+thr+	thread	thread
+thr-	thread	thread
+ev	64.800000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=102.677,det=0.08485,o_attack=0.36,o_release=0.48,o_detune=0.08485,o_cutoff=102.677,id=220	1
+ev	64.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=221	1
+ev	64.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=222	1
+ev	66.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=223	1
+ev	66.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=224	1
+ev	66.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=104.60693,det=0.04057,o_attack=0.36,o_release=0.48,o_detune=0.04057,o_cutoff=104.60693,id=225	1
+ev	67.200000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=226	1
+ev	67.200000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=227	1
+ev	67.200000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=228	1
+ev	67.200000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=229	1
+ev	67.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=230	1
+ev	67.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=231	1
+thr-	thread	thread
+thr+	thread	thread
+ev	68.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=107.97485,det=0.03923,o_attack=0.36,o_release=0.48,o_detune=0.03923,o_cutoff=107.97485,id=232	1
+ev	68.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=233	1
+ev	68.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=234	1
+ev	69.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=235	1
+ev	69.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=236	1
+ev	70.200000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=105.8252,det=0.0698,o_attack=0.36,o_release=0.48,o_detune=0.0698,o_cutoff=105.8252,id=237	1
+ev	70.800000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=238	1
+ev	70.800000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=239	1
+ev	70.800000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=240	1
+ev	70.800000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=241	1
+ev	70.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=242	1
+ev	70.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=243	1
+thr-	thread	thread
+thr+	thread	thread
+ev	72.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=114.00024,det=0.09742,o_attack=0.36,o_release=0.48,o_detune=0.09742,o_cutoff=114.00024,id=244	1
+ev	72.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=245	1
+ev	72.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=246	1
+ev	73.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=247	1
+ev	73.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=248	1
+ev	73.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=119.25049,det=0.00016,o_attack=0.36,o_release=0.48,o_detune=0.00016,o_cutoff=119.25049,id=249	1
+ev	74.400000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=250	1
+ev	74.400000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=251	1
+ev	74.400000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=252	1
+ev	74.400000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=253	1
+ev	74.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=254	1
+ev	74.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=20.0,id=255	1
+thr-	thread	thread
+thr+	thread	thread
+ev	75.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=82.30591,det=0.09165,o_attack=0.36,o_release=0.48,o_detune=0.09165,o_cutoff=82.30591,id=256	1
+ev	75.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=257	1
+ev	75.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=258	1
+ev	76.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=259	1
+ev	76.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=260	1
+ev	77.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=114.94385,det=0.01198,o_attack=0.36,o_release=0.48,o_detune=0.01198,o_cutoff=114.94385,id=261	1
+ev	78.000000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=262	1
+ev	78.000000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=263	1
+ev	78.000000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=264	1
+ev	78.000000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=265	1
+ev	78.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=266	1
+ev	78.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=267	1
+thr-	thread	thread
+thr+	thread	thread
+ev	79.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=97.31567,det=0.00657,o_attack=0.36,o_release=0.48,o_detune=0.00657,o_cutoff=97.31567,id=268	1
+ev	79.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=269	1
+ev	79.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=270	1
+ev	80.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=271	1
+ev	80.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=20.0,id=272	1
+ev	81.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=80.74707,det=0.09002,o_attack=0.36,o_release=0.48,o_detune=0.09002,o_cutoff=80.74707,id=273	1
+ev	81.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=274	1
+ev	81.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=275	1
+ev	81.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=276	1
+ev	81.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=277	1
+ev	81.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=278	1
+ev	81.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=279	1
+thr-	thread	thread
+thr+	thread	thread
+ev	82.800000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=97.0874,det=0.05196,o_attack=0.36,o_release=0.48,o_detune=0.05196,o_cutoff=97.0874,id=280	1
+ev	82.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=281	1
+ev	82.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=282	1
+ev	84.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=283	1
+ev	84.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=284	1
+ev	84.600000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=81.3269,det=0.04261,o_attack=0.36,o_release=0.48,o_detune=0.04261,o_cutoff=81.3269,id=285	1
+ev	85.200000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=286	1
+ev	85.200000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=287	1
+ev	85.200000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=288	1
+ev	85.200000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=289	1
+ev	85.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=290	1
+ev	85.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=291	1
+thr-	thread	thread
+thr+	thread	thread
+ev	86.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=81.88843,det=0.02871,o_attack=0.36,o_release=0.48,o_detune=0.02871,o_cutoff=81.88843,id=292	1
+ev	86.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=293	1
+ev	86.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=294	1
+ev	87.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=295	1
+ev	87.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=3.0,id=296	1
+ev	88.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=96.00098,det=0.07886,o_attack=0.36,o_release=0.48,o_detune=0.07886,o_cutoff=96.00098,id=297	1
+ev	88.800000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=298	1
+ev	88.800000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=299	1
+ev	88.800000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=300	1
+ev	88.800000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=301	1
+ev	88.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=302	1
+ev	88.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=303	1
+thr-	thread	thread
+thr+	thread	thread
+ev	90.000000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=105.29297,det=0.01044,o_attack=0.36,o_release=0.48,o_detune=0.01044,o_cutoff=105.29297,id=304	1
+ev	90.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=305	1
+ev	90.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=20.0,id=306	1
+ev	91.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=307	1
+ev	91.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=308	1
+ev	91.800000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=82.229,det=0.06567,o_attack=0.36,o_release=0.48,o_detune=0.06567,o_cutoff=82.229,id=309	1
+ev	92.400000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=310	1
+ev	92.400000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=311	1
+ev	92.400000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=312	1
+ev	92.400000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=313	1
+ev	92.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=314	1
+ev	92.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=315	1
+thr-	thread	thread
+thr+	thread	thread
+ev	93.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=114.45557,det=0.09059,o_attack=0.36,o_release=0.48,o_detune=0.09059,o_cutoff=114.45557,id=316	1
+ev	93.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=317	1
+ev	93.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=318	1
+ev	94.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=319	1
+ev	94.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=320	1
+ev	95.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=86.18408,det=0.08453,o_attack=0.36,o_release=0.48,o_detune=0.08453,o_cutoff=86.18408,id=321	1
+ev	96.000000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=322	1
+ev	96.000000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=323	1
+ev	96.000000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=324	1
+ev	96.000000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=325	1
+ev	96.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=326	1
+ev	96.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=327	1
+thr-	thread	thread
+thr+	thread	thread
+ev	97.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=101.67603,det=0.07153,o_attack=0.36,o_release=0.48,o_detune=0.07153,o_cutoff=101.67603,id=328	1
+ev	97.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=329	1
+ev	97.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=330	1
+ev	98.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=331	1
+ev	98.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=5.0,id=332	1
+ev	99.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=99.37866,det=0.01333,o_attack=0.36,o_release=0.48,o_detune=0.01333,o_cutoff=99.37866,id=333	1
+ev	99.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=334	1
+ev	99.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=335	1
+ev	99.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=336	1
+ev	99.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=337	1
+ev	99.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=338	1
+ev	99.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=12.0,id=339	1
+thr-	thread	thread
+thr+	thread	thread
+ev	100.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=97.24243,det=0.05496,o_attack=0.36,o_release=0.48,o_detune=0.05496,o_cutoff=97.24243,id=340	1
+ev	100.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=341	1
+ev	100.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=342	1
+ev	102.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=343	1
+ev	102.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=344	1
+ev	102.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=106.16577,det=0.07676,o_attack=0.36,o_release=0.48,o_detune=0.07676,o_cutoff=106.16577,id=345	1
+ev	103.200000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=346	1
+ev	103.200000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=347	1
+ev	103.200000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=348	1
+ev	103.200000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=349	1
+ev	103.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=350	1
+ev	103.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=351	1
+thr-	thread	thread
+thr+	thread	thread
+ev	104.400000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=117.21313,det=0.04555,o_attack=0.36,o_release=0.48,o_detune=0.04555,o_cutoff=117.21313,id=352	1
+ev	104.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=353	1
+ev	104.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=354	1
+ev	105.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=355	1
+ev	105.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=40.0,id=356	1
+ev	106.200000	thread	16	p	dsaw	n=45.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=80.42236,det=0.05829,o_attack=0.36,o_release=0.48,o_detune=0.05829,o_cutoff=80.42236,id=357	1
+ev	106.800000	blip	26	p	tri	n=57.0,amp=5.0,pan=0.0,r=0.48,id=358	1
+ev	106.800000	blip	26	p	tri	n=60.0,amp=5.0,pan=0.0,r=0.48,id=359	1
+ev	106.800000	blip	26	p	tri	n=64.0,amp=5.0,pan=0.0,r=0.48,id=360	1
+ev	106.800000	blip	26	p	tri	n=67.0,amp=5.0,pan=0.0,r=0.48,id=361	1
+ev	106.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=362	1
+ev	106.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=6.0,id=363	1
+thr-	thread	thread
+thr+	thread	thread
+ev	108.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=81.86157,det=0.00338,o_attack=0.36,o_release=0.48,o_detune=0.00338,o_cutoff=81.86157,id=364	1
+ev	108.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=365	1
+ev	108.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=0.5,id=366	1
+ev	109.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=367	1
+ev	109.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=2.0,id=368	1
+ev	109.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=107.71729,det=0.07638,o_attack=0.36,o_release=0.48,o_detune=0.07638,o_cutoff=107.71729,id=369	1
+ev	110.400000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=370	1
+ev	110.400000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=371	1
+ev	110.400000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=372	1
+ev	110.400000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=373	1
+ev	110.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=374	1
+ev	110.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=375	1
+thr-	thread	thread
+thr+	thread	thread
+ev	111.600000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=104.74487,det=0.0388,o_attack=0.36,o_release=0.48,o_detune=0.0388,o_cutoff=104.74487,id=376	1
+ev	111.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=377	1
+ev	111.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=378	1
+ev	112.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=379	1
+ev	112.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=4.0,id=380	1
+ev	113.400000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=107.07275,det=0.06704,o_attack=0.36,o_release=0.48,o_detune=0.06704,o_cutoff=107.07275,id=381	1
+ev	114.000000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=382	1
+ev	114.000000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=383	1
+ev	114.000000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=384	1
+ev	114.000000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=385	1
+ev	114.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=386	1
+ev	114.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=40.0,id=387	1
+thr-	thread	thread
+thr+	thread	thread
+ev	115.200000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=110.7251,det=0.00736,o_attack=0.36,o_release=0.48,o_detune=0.00736,o_cutoff=110.7251,id=388	1
+ev	115.200000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=389	1
+ev	115.200000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.5,id=390	1
+ev	116.400000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=391	1
+ev	116.400000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=8.0,id=392	1
+ev	117.000000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=89.8645,det=0.07404,o_attack=0.36,o_release=0.48,o_detune=0.07404,o_cutoff=89.8645,id=393	1
+ev	117.600000	blip	26	p	tri	n=40.0,amp=5.0,pan=0.0,r=0.48,id=394	1
+ev	117.600000	blip	26	p	tri	n=43.0,amp=5.0,pan=0.0,r=0.48,id=395	1
+ev	117.600000	blip	26	p	tri	n=47.0,amp=5.0,pan=0.0,r=0.48,id=396	1
+ev	117.600000	blip	26	p	tri	n=50.0,amp=5.0,pan=0.0,r=0.48,id=397	1
+ev	117.600000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=398	1
+ev	117.600000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=399	1
+thr-	thread	thread
+thr+	thread	thread
+ev	118.800000	thread	16	p	dsaw	n=28.0,amp=1.0,pan=0.0,a=0.36,r=0.48,cutoff=111.78467,det=0.00033,o_attack=0.36,o_release=0.48,o_detune=0.00033,o_cutoff=111.78467,id=400	1
+ev	118.800000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=401	1
+ev	118.800000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=1.0,id=402	1
+ev	120.000000	rhythm	37	s	drum_heavy_kick	amp=0.5,pan=0.0,rate=1.0,id=403	1
+ev	120.000000	rhythm	38	s	elec_plip	amp=0.6,pan=0.0,rate=10.0,id=404	1

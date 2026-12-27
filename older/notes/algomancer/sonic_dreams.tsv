@@ -1,0 +1,289 @@
+thr+	main	run
+ran	1	1	251
+bpm	60.0	0.000000
+log	Introduction
+log	The Curved Ebb of Carpentry
+cue	oceans
+thr+	thread	thread
+thr+	thread	thread
+ev	2.000000	main	112	f	reverb	id=1,parent=0,bpm=45.0	1
+ev	2.000000	main	113	f	echo	id=2,parent=1,bpm=45.0,delay=0.5,decay=4.0	1
+thr+	thread	thread
+ev	2.000000	thread	12	p	cnoise	n=52.0,amp=0.74249,pan=0.66229,a=0.14429,s=1.44027,r=6.14742,cutoff=61.24878,o_amp=0.74249,o_attack=0.14429,o_sustain=1.44027,o_release=6.14742,o_cutoff_slide=2.74094,o_cutoff=61.24878,o_pan=0.66229,o_pan_slide=1.0,id=3,psl=1.33333,cusl=3.65458	1
+ev	2.000000	thread	13	c	cnoise	pan=0.37903,cutoff=77.836,id=3	1
+ev	5.550008	thread	12	p	cnoise	n=52.0,amp=1.01877,pan=0.42065,a=0.05339,s=1.7627,r=4.05656,cutoff=93.71582,o_amp=1.01877,o_attack=0.05339,o_sustain=1.7627,o_release=4.05656,o_cutoff_slide=3.44131,o_cutoff=93.71582,o_pan=0.42065,o_pan_slide=1.0,id=4,psl=1.33333,cusl=4.58842	1
+ev	5.550008	thread	13	c	cnoise	pan=-0.83575,cutoff=75.00549,id=4	1
+ev	7.041687	thread	12	p	bnoise	n=52.0,amp=0.92249,pan=0.92938,a=0.79875,s=2.23657,r=4.29439,cutoff=96.30493,o_amp=0.92249,o_attack=0.79875,o_sustain=2.23657,o_release=4.29439,o_cutoff_slide=3.91205,o_cutoff=96.30493,o_pan=0.92938,o_pan_slide=1.0,id=5,psl=1.33333,cusl=5.21606	1
+ev	7.041687	thread	13	c	bnoise	pan=-0.90607,cutoff=98.20953,id=5	1
+cue	crash
+thr-	thread	thread
+ev	9.386576	thread	12	p	bnoise	n=52.0,amp=1.18903,pan=0.86041,a=1.16321,s=2.29012,r=3.36727,cutoff=74.81323,o_amp=1.18903,o_attack=1.16321,o_sustain=2.29012,o_release=3.36727,o_cutoff_slide=1.17264,o_cutoff=74.81323,o_pan=0.86041,o_pan_slide=1.0,id=6,psl=1.33333,cusl=1.56352	1
+ev	9.386576	thread	13	c	bnoise	pan=0.52588,cutoff=88.33405,id=6	1
+ev	10.769735	thread	12	p	gnoise	n=52.0,amp=0.70703,pan=0.30756,a=0.13961,s=0.57202,r=4.03682,cutoff=66.427,o_amp=0.70703,o_attack=0.13961,o_sustain=0.57202,o_release=4.03682,o_cutoff_slide=4.44,o_cutoff=66.427,o_pan=0.30756,o_pan_slide=1.0,id=7,psl=1.33333,cusl=5.92	1
+ev	10.769735	thread	13	c	gnoise	pan=0.26929,cutoff=109.12872,id=7	1
+ev	11.620544	thread	12	p	cnoise	n=52.0,amp=0.6445,pan=-0.35095,a=0.51884,s=2.55062,r=1.46541,cutoff=66.427,o_amp=0.6445,o_attack=0.51884,o_sustain=2.55062,o_release=1.46541,o_cutoff_slide=0.59494,o_cutoff=66.427,o_pan=-0.35095,o_pan_slide=1.0,id=8,psl=1.33333,cusl=0.79325	1
+ev	11.620544	thread	13	c	cnoise	pan=-0.7619,cutoff=91.15845,id=8	1
+ev	13.412862	thread	12	p	gnoise	n=52.0,amp=0.20691,pan=-0.51575,a=1.16138,s=2.05379,r=2.83504,cutoff=78.92334,o_amp=0.20691,o_attack=1.16138,o_sustain=2.05379,o_release=2.83504,o_cutoff_slide=4.22226,o_cutoff=78.92334,o_pan=-0.51575,o_pan_slide=1.0,id=9,psl=1.33333,cusl=5.62968	1
+ev	13.412862	thread	13	c	gnoise	pan=0.38989,cutoff=76.09802,id=9	1
+cue	within_oceans
+thr-	thread	thread
+thr-	thread	thread
+ev	15.333333	main	20	p	beep	n=38.0,amp=0.5,pan=-0.12476,a=0.0,r=1.44902,cutoff=90.04639,res=0.9,bus=2,id=10	1
+ev	16.000000	main	20	p	beep	n=47.0,amp=0.5,pan=-0.59588,a=0.0,r=1.78687,cutoff=81.97144,res=0.9,bus=2,id=11	1
+ev	16.666667	main	20	p	beep	n=62.0,amp=0.5,pan=0.35214,a=0.0,r=1.36812,cutoff=85.05615,res=0.9,bus=2,id=12	1
+ev	17.000000	main	20	p	beep	n=42.0,amp=0.5,pan=0.24844,a=0.0,r=1.64425,cutoff=115.60547,res=0.9,bus=2,id=13	1
+ev	17.666667	main	20	p	beep	n=52.0,amp=0.5,pan=-0.30044,a=0.0,r=1.62231,cutoff=101.6687,res=0.9,bus=2,id=14	1
+cue	a_distant_object
+ev	18.000000	main	20	p	beep	n=43.0,amp=0.5,pan=-0.36555,a=0.0,r=1.50008,cutoff=107.54272,res=0.9,bus=2,id=15	1
+ev	18.666667	main	20	p	beep	n=59.0,amp=0.5,pan=0.48501,a=0.0,r=1.28556,cutoff=109.31519,res=0.9,bus=2,id=16	1
+ev	19.333333	main	20	p	beep	n=47.0,amp=0.5,pan=-0.66937,a=0.0,r=1.67265,cutoff=86.10107,res=0.9,bus=2,id=17	1
+ev	20.666667	main	20	p	beep	n=40.0,amp=0.5,pan=0.59849,a=0.0,r=1.43136,cutoff=106.08398,res=0.9,bus=2,id=18	1
+ev	22.000000	main	20	p	beep	n=35.0,amp=0.5,pan=0.30997,a=0.0,r=1.18461,cutoff=112.82959,res=0.9,bus=2,id=19	1
+cue	breathes_time
+thr+	thread	thread
+ev	22.666667	main	20	p	tb303	n=47.0,amp=0.25,pan=0.14509,a=0.0,r=1.99064,cutoff=76.21338,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=76.21338,o_amp=0.25,o_release=1.99064,o_pan=0.14509,id=20	1
+ev	22.666667	thread	20	p	beep	n=31.0,amp=0.5,pan=0.2346,a=0.0,r=1.24093,cutoff=108.89404,res=0.9,id=21	1
+ev	23.333333	thread	20	p	beep	n=28.0,amp=0.5,pan=0.29971,a=0.0,r=1.92802,cutoff=113.60718,res=0.9,id=22	1
+ev	24.000000	main	20	p	tb303	n=43.0,amp=0.5,pan=0.62694,a=0.0,r=1.60685,cutoff=73.9397,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=73.9397,o_amp=0.5,o_release=1.60685,o_pan=0.62694,id=23	1
+ev	24.000000	thread	20	p	beep	n=28.0,amp=0.5,pan=-0.091,a=0.0,r=1.34566,cutoff=117.4707,res=0.9,id=24	1
+ev	24.333333	main	20	p	tb303	n=35.0,amp=0.5,pan=-0.48685,a=0.0,r=1.83032,cutoff=80.82861,res=0.97,bus=2,o_attack=0.0,o_res=0.97,o_cutoff=80.82861,o_amp=0.5,o_release=1.83032,o_pan=-0.48685,id=25	1
+ev	25.333333	thread	20	p	beep	n=43.0,amp=0.5,pan=0.18701,a=0.0,r=0.68994,cutoff=109.53247,res=0.9,id=26	1
+ev	25.666667	main	20	p	tb303	n=43.0,amp=0.5,pan=0.28326,a=0.0,r=1.30811,cutoff=64.48999,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=64.48999,o_amp=0.5,o_release=1.30811,o_pan=0.28326,id=27	1
+ev	25.666667	thread	20	p	beep	n=28.0,amp=0.5,pan=0.08635,a=0.0,r=0.75736,cutoff=112.31934,res=0.9,id=28	1
+ev	26.000000	main	20	p	tb303	n=55.0,amp=0.5,pan=-0.59229,a=0.0,r=0.96098,cutoff=52.89014,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=52.89014,o_amp=0.5,o_release=0.96098,o_pan=-0.59229,id=29	1
+thr-	thread	thread
+cue	liminality_holds_fast
+ev	26.666667	main	20	p	tb303	n=55.0,amp=0.5,pan=0.18162,a=0.0,r=0.89901,cutoff=84.12964,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=84.12964,o_amp=0.5,o_release=0.89901,o_pan=0.18162,id=30	1
+ev	27.000000	main	20	p	tb303	n=66.0,amp=0.5,pan=0.41738,a=0.0,r=0.9847,cutoff=72.83081,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=72.83081,o_amp=0.5,o_release=0.9847,o_pan=0.41738,id=31	1
+ev	27.666667	main	20	p	tb303	n=35.0,amp=0.5,pan=-0.4105,a=0.0,r=1.36442,cutoff=68.65234,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=68.65234,o_amp=0.5,o_release=1.36442,o_pan=-0.4105,id=32	1
+ev	28.333333	main	20	p	tb303	n=43.0,amp=0.5,pan=-0.64471,a=0.0,r=1.32674,cutoff=71.50269,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=71.50269,o_amp=0.5,o_release=1.32674,o_pan=-0.64471,id=33	1
+ev	28.666667	main	20	p	tb303	n=31.0,amp=0.5,pan=-0.05187,a=0.0,r=0.67879,cutoff=89.08447,res=0.98,bus=2,o_attack=0.0,o_res=0.98,o_cutoff=89.08447,o_amp=0.5,o_release=0.67879,o_pan=-0.05187,id=34	1
+cue	within_reach
+ev	29.333333	main	20	p	tb303	n=54.0,amp=0.5,pan=0.63109,a=0.0,r=1.33533,cutoff=76.99829,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=76.99829,o_amp=0.5,o_release=1.33533,o_pan=0.63109,id=35	1
+ev	29.666667	main	20	p	tb303	n=35.0,amp=0.5,pan=-0.09733,a=0.0,r=1.68111,cutoff=105.31494,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=105.31494,o_amp=0.5,o_release=1.68111,o_pan=-0.09733,id=36	1
+ev	31.000000	main	20	p	tb303	n=35.0,amp=0.5,pan=0.01782,a=0.0,r=1.65027,cutoff=103.35083,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=103.35083,o_amp=0.5,o_release=1.65027,o_pan=0.01782,id=37	1
+ev	31.666667	main	20	p	tb303	n=28.0,amp=0.5,pan=-0.16513,a=0.0,r=1.47921,cutoff=72.04102,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=72.04102,o_amp=0.5,o_release=1.47921,o_pan=-0.16513,id=38	1
+ev	33.000000	main	20	p	tb303	n=28.0,amp=0.5,pan=-0.5335,a=0.0,r=1.5658,cutoff=108.34106,res=0.9,bus=2,o_attack=0.0,o_res=0.9,o_cutoff=108.34106,o_amp=0.5,o_release=1.5658,o_pan=-0.5335,id=39	1
+cue	as_it_unfolds
+thr+	thread	thread
+ev	34.333333	main	113	fc	echo	id=2	1
+ev	34.333333	main	112	fc	reverb	id=1	1
+thr+	bassdrums	thread
+thr+	drums	thread
+thr+	synths	thread
+thr+	thread	thread
+thr-	main	run
+ev	34.333333	thread	20	p	tb303	n=28.0,amp=0.5,pan=0.64377,a=0.0,r=1.90902,cutoff=70.23315,res=0.9,o_attack=0.0,o_res=0.9,o_cutoff=70.23315,o_amp=0.5,o_release=1.90902,o_pan=0.64377,id=40	1
+ev	34.333333	drums	165	f	echo	id=41,parent=0,bpm=60.0	1
+ev	35.666667	thread	20	p	tb303	n=28.0,amp=0.5,pan=0.55316,a=0.0,r=0.95691,cutoff=99.27612,res=0.9,o_attack=0.0,o_res=0.9,o_cutoff=99.27612,o_amp=0.5,o_release=0.95691,o_pan=0.55316,id=42	1
+ev	36.333333	thread	20	p	tb303	n=28.0,amp=0.5,pan=0.59985,a=0.0,r=0.82096,cutoff=87.43652,res=0.9,o_attack=0.0,o_res=0.9,o_cutoff=87.43652,o_amp=0.5,o_release=0.82096,o_pan=0.59985,id=43	1
+ev	36.333333	drums	43	p	fm	n=40.0,amp=0.3,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=44	1
+ev	37.000000	thread	20	p	tb303	n=35.0,amp=0.5,pan=-0.36555,a=0.0,r=0.90584,cutoff=73.36548,res=0.9,o_attack=0.0,o_res=0.9,o_cutoff=73.36548,o_amp=0.5,o_release=0.90584,o_pan=-0.36555,id=45	1
+ev	37.333333	drums	43	p	fm	n=40.0,amp=0.6,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=46	1
+ev	37.666667	thread	20	p	tb303	n=35.0,amp=0.5,pan=-0.60985,a=0.0,r=1.14913,cutoff=83.28369,res=0.9,o_attack=0.0,o_res=0.9,o_cutoff=83.28369,o_amp=0.5,o_release=1.14913,o_pan=-0.60985,id=47	1
+ev	38.333333	drums	43	p	fm	n=40.0,amp=1.2,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=48	1
+thr-	thread	thread
+ev	39.333333	drums	43	p	fm	n=40.0,amp=2.1,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=49	1
+log	Part 2
+log	Inside the Machine
+ev	40.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=50	1
+ev	41.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=51	1
+ev	42.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=52	1
+ev	43.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=53	1
+ev	44.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=54	1
+ev	45.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=55	1
+ev	46.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=56	1
+cue	the_flow_of_logic
+ev	46.333333	synths	71	f	reverb	id=57,parent=0,bpm=60.0	1
+ev	46.333333	synths	72	f	echo	id=58,parent=57,bpm=60.0,phase=0.25	1
+ev	46.333333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=-0.78357,a=0.33926,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=7.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=59	1
+ev	46.458333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=0.64423,a=0.33926,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=60	1
+ev	46.958333	synths	63	p	mod_saw	n=47.0,amp=1.0,pan=-0.93756,a=0.33926,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=61	1
+ev	47.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=62	1
+ev	47.458333	synths	66	p	mod_saw	n=47.0,amp=1.0,pan=0.37903,a=0.33926,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=63	1
+ev	47.708333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=-0.91992,a=0.34446,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=64	1
+ev	47.833333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=0.01697,a=0.34446,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=65	1
+ev	48.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=66	1
+ev	48.333333	synths	63	p	mod_saw	n=43.0,amp=1.0,pan=0.68579,a=0.34446,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=67	1
+ev	48.833333	synths	66	p	mod_saw	n=47.0,amp=1.0,pan=-0.83575,a=0.34446,r=0.5,cutoff=78.0,bus=58,det=24.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=68	1
+ev	49.083333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=0.19812,a=0.22628,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=7.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=69	1
+ev	49.208333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=0.08832,a=0.22628,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=70	1
+ev	49.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=71	1
+ev	49.708333	synths	63	p	mod_saw	n=40.0,amp=1.0,pan=0.81525,a=0.22628,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=72	1
+ev	50.208333	synths	66	p	mod_saw	n=47.0,amp=1.0,pan=-0.90607,a=0.22628,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=73	1
+ev	50.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=74	1
+ev	50.458333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=0.74481,a=0.2391,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=75	1
+ev	50.583333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=-0.18982,a=0.2391,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=76	1
+ev	50.833333	synths	63	p	mod_saw	n=47.0,amp=1.0,pan=-0.25934,a=0.2391,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=77	1
+ev	51.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=78	1
+ev	51.333333	synths	66	p	mod_saw	n=47.0,amp=1.0,pan=0.52588,a=0.2391,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=79	1
+ev	51.583333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=-0.79059,a=0.45242,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=7.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=80	1
+ev	51.708333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=0.01105,a=0.45242,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=7.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=81	1
+ev	52.208333	synths	63	p	mod_saw	n=43.0,amp=1.0,pan=-0.67865,a=0.45242,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=82	1
+ev	52.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=83	1
+ev	52.708333	synths	66	p	mod_saw	n=43.0,amp=1.0,pan=0.26929,a=0.45242,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=84	1
+ev	52.958333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=-0.22174,a=0.30549,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=85	1
+ev	53.083333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=-0.76038,a=0.30549,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=86	1
+ev	53.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=87	1
+ev	53.333333	synths	63	p	mod_saw	n=47.0,amp=1.0,pan=-0.67865,a=0.30549,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=88	1
+ev	53.833333	synths	66	p	mod_saw	n=40.0,amp=1.0,pan=-0.7619,a=0.30549,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=89	1
+ev	54.083333	synths	57	p	mod_saw	n=28.0,amp=1.0,pan=0.74207,a=0.43133,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=7.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=90	1
+ev	54.208333	synths	60	p	mod_saw	n=52.0,amp=1.0,pan=-0.34949,a=0.43133,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=91	1
+ev	54.708333	synths	63	p	mod_saw	n=43.0,amp=1.0,pan=-0.05383,a=0.43133,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=92	1
+ev	55.208333	synths	66	p	mod_saw	n=40.0,amp=1.0,pan=0.38989,a=0.43133,r=0.5,cutoff=78.0,bus=58,det=12.0,pw=0.12,mr=12.0,mp=0.25,mw=1,mpw=0.5,moff=0.0,minv=1.0,id=93	1
+ev	55.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=94	1
+cue	in_relentless_cycles
+ev	56.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=95	1
+ev	56.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=96	1
+ev	56.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=97	1
+ev	57.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=98	1
+ev	57.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=99	1
+ev	57.458333	synths	72	fc	echo	id=58	1
+ev	57.458333	synths	71	fc	reverb	id=57	1
+err	77	synths	NoMethodError: undefined method 'to_a' for an instance of String
+thr-	synths	thread
+ev	57.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=100	1
+ev	58.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=101	1
+ev	58.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=102	1
+ev	58.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=103	1
+ev	59.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=104	1
+ev	59.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=105	1
+ev	59.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=106	1
+ev	60.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=107	1
+ev	60.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=108	1
+ev	60.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=109	1
+ev	61.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=110	1
+ev	61.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=111	1
+ev	61.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=112	1
+ev	62.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=113	1
+ev	62.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=114	1
+ev	62.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=115	1
+ev	63.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=116	1
+ev	63.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=117	1
+ev	63.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=118	1
+cue	winding_everywhichway
+ev	64.333333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=119	1
+ev	64.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=120	1
+ev	64.583333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=121	1
+ev	64.833333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=122	1
+ev	65.083333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=123	1
+ev	65.333333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=124	1
+ev	65.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=125	1
+ev	65.583333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=126	1
+cue	in_relentless_cycles
+ev	65.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=127	1
+ev	66.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=128	1
+ev	66.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=129	1
+ev	66.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=130	1
+ev	67.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=131	1
+ev	67.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=132	1
+ev	67.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=133	1
+ev	68.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=134	1
+ev	68.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=135	1
+ev	68.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=136	1
+ev	69.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=137	1
+ev	69.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=138	1
+ev	70.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=139	1
+ev	70.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=140	1
+ev	70.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=141	1
+ev	70.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=142	1
+ev	71.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=143	1
+ev	71.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=144	1
+ev	71.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=145	1
+ev	71.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=146	1
+ev	72.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=147	1
+ev	72.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=148	1
+ev	72.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=149	1
+ev	72.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=150	1
+ev	73.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=151	1
+ev	73.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=152	1
+ev	73.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=153	1
+cue	winding_everywhichway
+ev	73.833333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=154	1
+ev	74.083333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=155	1
+ev	74.333333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=156	1
+ev	74.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=157	1
+ev	74.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=158	1
+ev	74.583333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=159	1
+ev	74.833333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=160	1
+ev	75.083333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=161	1
+cue	in_relentless_cycles
+ev	75.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=162	1
+ev	75.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=163	1
+ev	75.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=164	1
+ev	75.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=165	1
+ev	76.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=166	1
+ev	76.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=167	1
+ev	76.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=168	1
+ev	76.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=169	1
+ev	77.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=170	1
+ev	77.333333	drums	43	p	fm	n=40.0,amp=2.4,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=171	1
+ev	77.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=172	1
+ev	77.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=173	1
+ev	78.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=174	1
+ev	78.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=175	1
+ev	78.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=176	1
+ev	78.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=177	1
+ev	79.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=178	1
+ev	79.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=179	1
+ev	79.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=180	1
+ev	79.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=181	1
+ev	80.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=182	1
+ev	80.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=183	1
+ev	80.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=184	1
+ev	80.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=185	1
+ev	81.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=186	1
+ev	81.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=187	1
+ev	81.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=188	1
+ev	81.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=189	1
+ev	82.333333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=190	1
+ev	82.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=191	1
+ev	82.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=192	1
+ev	82.833333	bassdrums	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=193	1
+cue	winding_everywhichway
+ev	83.333333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=194	1
+ev	83.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=195	1
+ev	83.333333	drums	47	p	noise	n=52.0,amp=0.6,pan=0.0,r=0.05,cutoff=130.0,res=0.95,bus=41,o_release=0.05,o_cutoff=130.0,o_res=0.95,o_amp=0.6,id=196	1
+ev	83.583333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=197	1
+ev	83.833333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=198	1
+ev	84.083333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=199	1
+ev	84.333333	bassdrums	34	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=200	1
+ev	84.583333	bassdrums	37	s	ambi_lunar_land	amp=1.0,pan=0.0,rate=1.0,id=201	1
+cue	dreams
+ev	89.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=202	1
+ev	89.333333	drums	47	p	noise	n=52.0,amp=0.44678,pan=0.0,r=0.05,cutoff=125.00122,res=0.95,bus=41,o_release=0.05,o_cutoff=125.00122,o_res=0.95,o_amp=0.44678,id=203	1
+ev	90.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=204	1
+ev	90.333333	drums	47	p	noise	n=52.0,amp=0.3485,pan=0.0,r=0.05,cutoff=119.28406,res=0.95,bus=41,o_release=0.05,o_cutoff=119.28406,o_res=0.95,o_amp=0.3485,id=205	1
+ev	91.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=206	1
+ev	91.333333	drums	47	p	noise	n=52.0,amp=0.40802,pan=0.0,r=0.05,cutoff=112.16431,res=0.95,bus=41,o_release=0.05,o_cutoff=112.16431,o_res=0.95,o_amp=0.40802,id=207	1
+ev	92.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=208	1
+ev	92.333333	drums	47	p	noise	n=52.0,amp=0.40964,pan=0.0,r=0.05,cutoff=126.44226,res=0.95,bus=41,o_release=0.05,o_cutoff=126.44226,o_res=0.95,o_amp=0.40964,id=209	1
+ev	93.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=210	1
+ev	93.333333	drums	47	p	noise	n=52.0,amp=0.46623,pan=0.0,r=0.05,cutoff=110.62439,res=0.95,bus=41,o_release=0.05,o_cutoff=110.62439,o_res=0.95,o_amp=0.46623,id=211	1
+ev	94.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=212	1
+ev	94.333333	drums	47	p	noise	n=52.0,amp=0.37134,pan=0.0,r=0.05,cutoff=123.79028,res=0.95,bus=41,o_release=0.05,o_cutoff=123.79028,o_res=0.95,o_amp=0.37134,id=213	1
+ev	95.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=214	1
+ev	95.333333	drums	47	p	noise	n=52.0,amp=0.39631,pan=0.0,r=0.05,cutoff=122.35718,res=0.95,bus=41,o_release=0.05,o_cutoff=122.35718,o_res=0.95,o_amp=0.39631,id=215	1
+ev	96.333333	drums	43	p	fm	n=40.0,amp=3.0,pan=0.0,r=0.1,cutoff=130.0,bus=41,id=216	1
+ev	96.333333	drums	47	p	noise	n=52.0,amp=0.30801,pan=0.0,r=0.05,cutoff=120.37537,res=0.95,bus=41,o_release=0.05,o_cutoff=120.37537,o_res=0.95,o_amp=0.30801,id=217	1
+ev	97.333333	drums	165	fc	echo	id=41	1
+err	191	drums	NoMethodError: undefined method 'to_a' for an instance of Symbol
+thr-	drums	thread
+thr+	bd	loop
+thr-	bassdrums	thread
+cue	in_relentless_cycles
+ev	112.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=218	1
+ev	113.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=219	1
+ev	113.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=220	1
+ev	114.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=221	1
+ev	114.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=222	1
+ev	115.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=223	1
+ev	115.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=224	1
+ev	116.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=225	1
+ev	116.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=226	1
+ev	117.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=227	1
+ev	117.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=228	1
+ev	118.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=229	1
+ev	118.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=230	1
+ev	119.333333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=231	1
+ev	119.833333	bd	28	s	bd_haus	amp=4.0,pan=0.0,rate=1.0,cutoff=100.0,id=232	1
