@@ -16,13 +16,8 @@ this repository.
 
 | Project | What was taken | Licence |
 | --- | --- | --- |
-<<<<<<< HEAD
 | Sonic Pi | the designs and options of 37 effects, the name and options of `bitcrusher`, and the `vowel` effect's table of formants | by each design's file: see "Each effect" below |
-| SuperCollider | the filters, shelves, delay lines and normaliser the effects share, which `effects/dsp.go` and `effects/fxdsp.go` say are SuperCollider's | GPL-3.0, as its `README.md` says. The notice in its `server/plugins/FilterUGens.cpp` says version 2 or later, copyright 2002 James McCartney |
-=======
-| Sonic Pi | the designs and options of 38 effects, and the `vowel` effect's table of formants | by each design's file: see "Each effect" below |
 | SuperCollider | the sums of the filters, shelves, delay lines, normaliser and slow waves the effects share, which `effects/` says are SuperCollider's | GPL-3.0 as a whole. The files that these are in say version 2 or any later one: see "SuperCollider's own words" below |
->>>>>>> origin/main
 | SuperCollider's `FreeVerb2` | the sums and the delay lengths of the `reverb` effect | GPL, version 2 or any later one, by the notice in its own file: see `reverb` below |
 
 **What Sonic Pi's `LICENSE.md` says of its synth designs**, read whole on 25 December 2026 at
@@ -69,51 +64,9 @@ version". Its `README.md` says that the whole is under version 3. This module is
 
 | Effect | Here, in `effects/` | Sonic Pi's design | Its licence, in its source's own words |
 | --- | --- | --- | --- |
-<<<<<<< HEAD
-| `autotuner` | `fxautotune.go` | a design of our own, by the comment in its file. Sonic Pi has one too, `supercollider/autotuner.sc` | ours: this module's. (Sonic Pi's: GPL 3.0) |
-| `band_eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `bitcrusher` | `fxcrush.go` | none: ours, written from the plain maths of the effect, following nobody. Its name and its options are Sonic Pi's | ours: this module's, GPL 3.0 |
-| `bpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `compressor` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `distortion` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `echo` | `fxdsp.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `filter` | `fxfilter.go` | none: Sonic Pi has no effect of this name | ours: this module's |
-| `flanger` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj`, as it was until 3 December 2026 (see below) | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `gverb` | `fxgverb.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `hpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `ixi_techno` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `krush` | `fxdsp2.go` | `supercollider/krush.scd`, which Sonic Pi wrote again from `overtone/sonic-pi/src/sonic_pi/fx.clj` (see below) | MIT for the first; for the one it was written from, EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `level` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `lpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `mono` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nbpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nhpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nlpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `normaliser` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nrbpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nrhpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `nrlpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `octaver` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `pan` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `panslicer` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `ping_pong` | `fxdsp.go` | `supercollider/ping_pong.scd` | MIT |
-| `pitch_shift` | `fxdsp6.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `rbpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `reverb` | `fxdsp.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `rhpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `ring_mod` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `rlpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `slicer` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `tanh` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `tremolo` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `vowel` | `fxvowel.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `whammy` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-| `wobble` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
-=======
 | `autotuner` | `fxautotune.go` | the options, and what each is unless a set says, are those of `supercollider/autotuner.sc`; the sums are our own, by the comment in our file | ours: this module's, GPL 3.0. Sonic Pi's file: "Published there under GPL v3, so re-published under the same terms". So it is GPL 3.0 either way |
 | `band_eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's MidEQ** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
-| `bitcrusher` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | EPL 2.0, or GPL 2.0 or later with the Classpath Exception |
+| `bitcrusher` | `fxcrush.go` | none: ours, written from the plain maths of the effect, following nobody. Its name and its options are Sonic Pi's | ours: this module's, GPL 3.0 |
 | `bpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's BPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `compressor` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Compander** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `distortion` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". It calls no filter or delay of SuperCollider's |
@@ -151,7 +104,6 @@ version". Its `README.md` says that the whole is under version 3. This module is
 | `vowel` | `fxvowel.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's BBandPass** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `whammy` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's DelayC** (`DelayUGens.cpp`); **LeakDC** (`FilterUGens.cpp`); **LFSaw** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `wobble` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RLPF, RHPF, LagUD and Lag** (`FilterUGens.cpp`); **LFSaw, LFPulse, LFTri and Impulse** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
->>>>>>> origin/main
 
 **When they came in.** All but `filter`, which was written later, came in on 28 November 2026, in
 the older repository [`susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi), which was
@@ -197,14 +149,7 @@ author. `older/EXAMPLES.md` has the name each gives; five give none.
 
 ## What this rests on
 
-<<<<<<< HEAD
-- But for `flanger`, `krush`, `reverb`, `bitcrusher` and the `vowel` table, the code here was not compared with
-  SuperCollider's or Sonic Pi's. What is said to follow them is what the comments here say.
-  SuperCollider's licence was read at its commit `0f84e2c`, 25 December 2026.
-- **Which version of Sonic Pi the effects were ported from is not recorded**, only that it was
-  later than 4.6.0 for `krush`, and not later than 28 November 2026.
-=======
-Nothing is left open but `bitcrusher`, which is being written again to follow nobody. What was open until 27 December 2026, and how it was settled:
+Nothing is left open. What was open until 27 December 2026, and how it was settled:
 
 - **Is the code here what its comments say it follows?** The filters, shelves, delays, normaliser, compressor, slow
   waves and reverb in `effects/` were read beside SuperCollider's: each follows the unit its comment names. The options of
@@ -213,7 +158,6 @@ Nothing is left open but `bitcrusher`, which is being written again to follow no
   that table is not in this module, which makes its own.)
 - **Which version of Sonic Pi were they ported from?** It is not recorded, and makes no difference: `fx.clj`, where 36 of the
   designs are, was the same file, byte for byte, in every version from 3.3.0 (January 2021) to 28 November 2026,
-  when they were ported. `ping_pong.scd` has not changed since March 2020, nor `krush.scd` since July 2026.
+  when they were ported. (`bitcrusher` was one of them then.) `ping_pong.scd` has not changed since March 2020, nor `krush.scd` since July 2026.
 - **Did anyone say more than the files say?** Nobody was asked. What is said here is what the files and the licences' own
   texts say.
->>>>>>> origin/main
