@@ -53,16 +53,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: build-language.sh
-        run: ./build-language.sh
-      - name: built again, it is the same file
+      - name: build.sh whole
+        run: ./build.sh whole
+      - name: built again, it is the same module
         run: |
-          go run ./language/build -o "$RUNNER_TEMP/again.wasm"
-          cmp dist/language/sonicpi/reader.wasm "$RUNNER_TEMP/again.wasm"
+          mv dist/whole "$RUNNER_TEMP/first"
+          ./build.sh whole
+          diff -r "$RUNNER_TEMP/first" dist/whole
       - name: go test
-        run: READER="$PWD/dist/language/sonicpi/reader.wasm" go test -count=1 -v ./language ./cmd/susynth-sonicpi-fx
+        run: READER="$PWD/dist/whole/sonicpi/reader.wasm" go test -count=1 -v ./language ./cmd/susynth-sonicpi-fx
       # it is not given out yet; this is what would be
       - name: Everything in it has an entry in the lists of licences
         run: |
-          tar -C dist/language -czf "$RUNNER_TEMP/language.tar.gz" sonicpi
-          ./check-licences.py "$RUNNER_TEMP/language.tar.gz"
+          tar -C dist/whole -czf "$RUNNER_TEMP/whole.tar.gz" sonicpi
+          ./check-licences.py "$RUNNER_TEMP/whole.tar.gz"

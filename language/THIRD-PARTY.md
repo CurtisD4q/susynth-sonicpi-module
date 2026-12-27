@@ -1,7 +1,7 @@
 # What the language is made from
 
 Each part of `reader.wasm`, where it is from, and what its own pages say of its licence. It is a
-list, not legal advice. The texts are in `licenses/`, and `build-language.sh` puts them beside the
+list, not legal advice. The texts are in `licenses/`, and `build.sh whole` puts them beside the
 reader. The language as a whole is under this module's GPL-3.0 (`../LICENSE`).
 
 **The owner's rule: what has no clear licence is left out.** Where a source states none, the thing is
