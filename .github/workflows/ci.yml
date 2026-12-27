@@ -2,7 +2,8 @@ name: ci
 
 # On every push and pull request: the code is formatted, vetted and tested
 # (the tests hold each effect's sound to effects/testdata/sound.txt), and the
-# module builds as susynth takes it.
+# module builds as susynth takes it, with everything in its archive named in the
+# lists of licences (check-licences.py).
 on:
   push:
   pull_request:
@@ -33,6 +34,11 @@ jobs:
         run: ./release-notes.sh > /dev/null
       - name: build.sh
         run: ./build.sh
+      # in the archive as release.yml makes it
+      - name: Everything given out has an entry in the lists of licences
+        run: |
+          tar -C dist -czf "$RUNNER_TEMP/sonicpi.tar.gz" sonicpi
+          ./check-licences.py "$RUNNER_TEMP/sonicpi.tar.gz"
 
   # Sonic Pi the language: Ruby is built into a reader, which is held to the
   # sum in language/reader.sha256, and asked all that susynth will ask it.
