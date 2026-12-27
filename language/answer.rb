@@ -1,0 +1,748 @@
+# What susynth asks a language that gives its notes ahead of time, answered by
+# the runtime (runtime.rb): describe, read, mistakes, hints and aimless of a
+# set, and run, until, came and stop of the set that plays. kit/lang/ahead.go
+# in susynth says what each is to do, and kit/modwire how it crosses.
+#
+# shim.wat calls __ask with a question, a line of JSON, and gives susynth what
+# it returns.
+
+# ---- JSON ----------------------------------------------------------------------
+
+module SusynthJSON
+  STRING = /\G"((?:[^"\\]|\\.)*)"/m
+  NUMBER = /\G-?\d+(\.\d+)?([eE][-+]?\d+)?/
+  SPACE = /\G[ \t\r\n]*/
+  ESCAPE = /\\(?:u([dD][89abAB]\h\h)\\u([dD][c-fC-F]\h\h)|u(\h{4})|(.))/m
+  LETTER = { "n" => "\n", "t" => "\t", "r" => "\r", "b" => "\b", "f" => "\f" }.freeze
+
+  def self.read(text)
+    @s, @i = text, 0
+    v = value
+    raise "a question that is not JSON" unless @i == @s.bytesize
+    v
+  end
+
+  def self.match(re)
+    m = @s.byteindex(re, @i) or return nil
+    raise "a question that is not JSON" unless m == @i
+    @i += $~[0].bytesize
+    $~
+  end
+
+  def self.take(c)
+    return false unless @s.getbyte(@i) == c
+    @i += 1
+    space
+    true
+  end
+
+  def self.space = match(SPACE)
+
+  def self.value
+    space
+    v = case @s.getbyte(@i)
+        when 0x7b then object
+        when 0x5b then array
+        when 0x22 then string
+        when 0x74 then word("true", true)
+        when 0x66 then word("false", false)
+        when 0x6e then word("null", nil)
+        else number
+        end
+    space
+    v
+  end
+
+  def self.word(w, v)
+    raise "a question that is not JSON" unless @s.byteslice(@i, w.size) == w
+    @i += w.size
+    v
+  end
+
+  def self.number
+    m = match(NUMBER) or raise "a question that is not JSON"
+    m[1] || m[2] ? m[0].to_f : m[0].to_i
+  end
+
+  def self.string
+    m = match(STRING) or raise "a question that is not JSON"
+    t = m[1]
+    return t unless t.include?("\\")
+    t.gsub(ESCAPE) do
+      if $1 then (0x10000 + (($1.hex & 0x3ff) << 10) + ($2.hex & 0x3ff)).chr("UTF-8")
+      elsif $3 then (n = $3.hex).between?(0xd800, 0xdfff) ? "\ufffd" : n.chr("UTF-8")
+      else LETTER[$4] || $4
+      end
+    end
+  end
+
+  def self.object
+    h = {}
+    take(0x7b)
+    return h if take(0x7d)
+    loop do
+      k = string
+      space
+      raise "a question that is not JSON" unless take(0x3a)
+      h[k] = value
+      break if take(0x7d)
+      raise "a question that is not JSON" unless take(0x2c)
+    end
+    h
+  end
+
+  def self.array
+    a = []
+    take(0x5b)
+    return a if take(0x5d)
+    loop do
+      a << value
+      break if take(0x5d)
+      raise "a question that is not JSON" unless take(0x2c)
+    end
+    a
+  end
+
+  PLAIN = /\A[^"\\\x00-\x1f]*\z/
+  def self.text(s)
+    s = s.to_s
+    s = s.encoding == Encoding::UTF_8 || s.ascii_only? ? s : s.dup.force_encoding("UTF-8")
+    s = s.scrub("\ufffd") unless s.valid_encoding?
+    return "\"#{s}\"" if s.match?(PLAIN)
+    '"' + s.gsub(/["\\\x00-\x1f]/) { |c| c == '"' || c == "\\" ? "\\#{c}" : format("\\u%04x", c.ord) } + '"'
+  end
+
+  def self.write(v)
+    case v
+    when Hash then "{" + v.map { |k, x| "#{text(k)}:#{write(x)}" }.join(",") + "}"
+    when Array then "[" + v.map { |x| write(x) }.join(",") + "]"
+    when Integer, true, false then v.to_s
+    when Float then v.finite? ? v.to_s : "0"
+    when nil then "null"
+    else text(v)
+    end
+  end
+end
+
+# ---- what plays ------------------------------------------------------------------
+
+$__taken = false # a set has been run
+$__asked = 0.0   # the furthest time asked for
+$__now = 0.0     # the time the scheduler has got to: it only goes on
+$__told = []     # what is to happen: [time, what to do], in order
+$__queue = []    # events not given yet: [time, number, event], in order
+$__events = 0
+$__stopped = {}  # the parts that were stopped, until a set is run
+$__parts = {}    # the parts of the set, as it reads
+$__retiring = [] # loops that a new version takes over from
+$__names = nil   # the synths and samples that are Sonic Pi's (names.txt)
+
+# The events of an answer, when it is not said how many it may have, and the
+# steps of the set it may take to work them out: past either it stops short and
+# is asked again.
+MOST_EVENTS = 1000
+MOST_STEPS = 500
+# How often a thread may go on with its time standing still (sleep 0, or two
+# loops that wake each other).
+MOST_STILL = 48
+# How many threads may play at once. Each holds a stack, and Ruby has a fixed
+# amount of memory: with no bound a set that starts one a millisecond and ends
+# none takes all of it, and the language with it.
+MOST_THREADS = 300
+
+# __tell keeps what is to happen until its time, after what was told of the same
+# time before it.
+def __tell(at, &what)
+  at = [at.to_f, $__asked].max
+  i = $__told.index { |t| t[0] > at } || $__told.size
+  $__told.insert(i, [at, what])
+end
+
+# __push adds an event. What the code asks for before the time the scheduler has
+# got to (time_warp -0.1) happens now: what was before it has been given.
+def __push(at, event)
+  at = $__now if at < $__now
+  n = ($__events += 1)
+  q = $__queue
+  if q.empty? || q.last[0] <= at
+    q << [at, n, event]
+  else
+    q.insert(q.bsearch_index { |x| x[0] > at }, [at, n, event])
+  end
+end
+
+def __room_for_a_thread
+  raise ThreadError, "more than #{MOST_THREADS} threads play at once: end some of them" if __threads.size >= MOST_THREADS
+end
+
+# __part_of is the part a thread plays as. A live_loop or a named in_thread is a
+# part of its own where the set says its name in so many words; anything else is
+# of the part that started it, and of :main at the top.
+def __part_of(name, kind, parent)
+  return "main" if kind == :run
+  n = name.to_s
+  return n if $__parts.key?(n) && (kind == :loop || name != :thread)
+  parent ? parent.part : "main"
+end
+
+def __said(text)
+  th = $__cur
+  line = th ? __buffer_line(caller_locations(2, 8)) : 0
+  __push(th ? th.time : $__now, { kind: "said", part: th ? th.part : "", line: line, text: text })
+  nil
+end
+
+def __wrong(line, th, text)
+  __push(th.time, { kind: "mistake", part: th.part, line: line, text: text })
+end
+
+def __tempo(bpm)
+  at = $__cur.time
+  # two at once (a set's own, over the 60 it starts at) are one
+  $__queue.pop if (q = $__queue.last) && q[2][:kind] == "tempo" && q[0] == at
+  __push(at, { kind: "tempo", tempo: bpm.to_f })
+end
+
+# __undone says once in a run that something the code asks for is not heard.
+def __undone(key, text) = __warn_once(key, text)
+
+# What the runtime calls a sound's options, by the names Sonic Pi has for them.
+# The times are in seconds.
+OPTION_NAMES = {
+  amp: "amp", pan: "pan", a: "attack", d: "decay", s: "sustain", r: "release",
+  al: "attack_level", dl: "decay_level", sl: "sustain_level",
+  ca: "cutoff_attack", cd: "cutoff_decay", cs: "cutoff_sustain", cr: "cutoff_release",
+  cal: "cutoff_attack_level", cdl: "cutoff_decay_level", csl: "cutoff_sustain_level", cmin: "cutoff_min",
+  ec: "env_curve", cutoff: "cutoff", res: "res", hpf: "hpf",
+  nsl: "note_slide", asl: "amp_slide", psl: "pan_slide", cusl: "cutoff_slide", rsl: "rate_slide",
+  rate: "rate", st: "start", fi: "finish", i: "index", stk: "stretch", stm: "stretch_mode", x0a: "pitch",
+  det: "detune", div: "divisor", dep: "depth", vel: "vel", vr: "vibrato_rate", vd: "vibrato_depth",
+  vdl: "vibrato_delay", von: "vibrato_onset", pw: "pulse_width", dpw: "dpulse_width",
+  mr: "mod_range", mp: "mod_phase", mw: "mod_wave", mpw: "mod_pulse_width", moff: "mod_phase_offset", minv: "mod_invert_wave"
+}.freeze
+$__oname = {} # :o_cutoff's "cutoff", worked out once
+
+def __options(o, bpm)
+  out = {}
+  o.each { |k, v| out[OPTION_NAMES[k]] = v.to_f if OPTION_NAMES.key?(k) && v.is_a?(Numeric) }
+  # and what the code gave a synth by Sonic Pi's own names, where it is not
+  # there already
+  o.each do |k, v|
+    next unless v.is_a?(Numeric)
+    n = ($__oname[k] ||= k.start_with?("o_") ? k.name[2..] : "")
+    next if n.empty? || out.key?(n)
+    out[n] = n.end_with?("_slide") ? v * 60.0 / bpm : v.to_f
+  end
+  out
+end
+
+# The least a note is played at: 0 would be a note that does not say. What the
+# code says is in its amp.
+SOFTEST = 0.001
+
+# __event is what the runtime calls for each thing the code does at a time.
+def __event(kind, name, o, th, line, delay = 0.0)
+  case kind
+  when "p", "s"
+    e = { kind: "note", part: th.part, line: line, voice: name.to_s }
+    held = (o[:a] || 0) + (o[:d] || 0) + (o[:s] || 0) + (o[:r] || 0)
+    if kind == "p"
+      e[:pitch], e[:length] = o[:n], held
+    else
+      e[:drum], e[:pitch] = e[:voice], 60.0
+      e[:length] = held if o[:s] # else it plays to its end
+    end
+    amp = o[:amp].to_f
+    amp = 0.0 unless amp.finite?
+    e[:level] = amp.clamp(SOFTEST, 1.0)
+    e[:length] = 0.0 if e[:length] && !(e[:length].finite? && e[:length].positive?)
+    unless e[:pitch].to_f.finite?
+      return __wrong(line, th, "a note with no pitch")
+    end
+    e[:options] = __options(o, th.ctx[:bpm])
+    if (late = $__now - th.time - delay) > 0.001
+      __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
+    end
+    __push(th.time + delay, e)
+  when "f" then __undone("fx#{name}", "with_fx :#{name} is not heard yet: its block plays without it")
+  when "c" then __undone("control", "control is not heard yet: the sound plays on as it began")
+  when "m" then __undone("midi", "midi is not sent yet")
+  when "osc" then __undone("osc", "osc is not sent yet")
+  when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
+  when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
+  end
+  nil
+end
+
+# ---- run, until, came, stop --------------------------------------------------------
+
+# What a language just opened has, for a set that is run afresh.
+def __born = { methods: Object.private_instance_methods(false) + Object.instance_methods(false), constants: Object.constants }
+$__born = nil # taken last, when all is loaded (language.go)
+
+def __forget
+  __stop_all
+  $__run.clear
+  $__queue.reject! { |e| e[0] >= $__now }
+  ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
+  (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
+  [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  $__stdlib_done.clear
+  $__node_id = 0
+  $__mixer = { volume: 1.0, drive: 0.5 }
+  $__song = $__sections = $__section_loops = nil
+  $__cue_log = false
+end
+
+# __take has a set play from now on, in place of what plays. A loop that is in
+# both goes on, by the runtime's rule for a loop that changes; what is not in the
+# new set ends once the new set has had its first moment.
+def __take(code, tree, armed, parts, samples, afresh)
+  __forget if afresh
+  $__taken_runs = ($__taken_runs || 0) + 1
+  id = $__taken_runs
+  $__warned = {} # each run says once what it cannot play
+  $__stopped = {}
+  $__parts = parts
+  $__samples = samples
+  $__sampleset = samples.to_h { |n| [n, true] }
+  $__main_ctx = __default_ctx
+  $__swap = true
+  __threads.each { |th| th.old = true }
+  if armed.nil?
+    $__traced_runs[id] = true
+    code = __arm_spins(code)
+  end
+  th = __spawn(:run, :main, nil, $__now) do
+    __tempo(60.0) # until the code's own use_bpm: Sonic Pi's tempo
+    b = TOPLEVEL_BINDING.dup
+    __eval_armed(armed, code, "buffer", 1, id, b)
+  end
+  th.run_id = id
+  th.old = :first # its first moment is to come
+end
+
+# __cull ends what the set before left playing: all of it, but for what the new
+# set, at rest at its top, is still to come to.
+def __cull(run)
+  __threads.each do |th|
+    next unless th.old == true
+    next if th.retire_at # a new version takes over from it
+    next if run.alive && th.kind != :run && $__parts.key?(th.name.to_s) && th.part == th.name.to_s
+    __finish(th)
+  end
+end
+
+def __next_thread = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
+
+def __go_on(th)
+  before = th.time
+  __step(th)
+  if th.old == :first || (th.kind == :run && !th.alive)
+    th.old = nil if th.old == :first
+    __cull(th)
+  end
+  return unless th.alive
+  # sleep 0 gives way, so the guard on what runs on never sees it
+  if th.time > before + 1e-9 || before > th.still_at + 1e-9
+    th.still, th.still_at = 0, [th.time, before].max
+  elsif (th.still += 1) >= MOST_STILL
+    __nosleep_finish(th)
+  end
+end
+
+def __until(to, most)
+  raise "no set has been run" unless $__taken
+  to = to.to_f
+  most = MOST_EVENTS if most <= 0 || most > MOST_EVENTS
+  $__asked = to if to > $__asked
+  steps = 0
+  began = nil
+  loop do
+    th = __next_thread
+    now = th ? [th.time, $__now].max : Float::INFINITY
+    told = $__told.first
+    now, th = told[0], nil if told && told[0] <= now
+    break if now >= to
+    began ||= now
+    ready = $__queue.empty? || $__queue.first[0] > now ? 0 : ($__queue.bsearch_index { |e| e[0] > now } || $__queue.size)
+    return __given(most, now) if ready >= most || (steps >= MOST_STEPS && (ready.positive? || now > began))
+    steps += 1
+    $__now = now
+    unless $__retiring.empty?
+      # an old version waiting for a cue ends when the new one has taken over
+      $__retiring.reject! { |w| !w.alive || w.retire_at.nil? || (w.retire_at < now && (__finish(w) || true)) }
+    end
+    if th
+      __go_on(th)
+    else
+      $__told.shift[1].call
+    end
+  end
+  ready = $__queue.bsearch_index { |e| e[0] >= to } || $__queue.size
+  __given([most, ready].min, to)
+end
+
+# __given is an answer of the first n events there are, complete up to a time
+# unless there are more of them before it.
+def __given(n, upto)
+  es = $__queue.shift(n)
+  upto = $__queue.first[0] if !$__queue.empty? && $__queue.first[0] < upto
+  out = es.map { |at, _, e| __written(at, e) }.join(",")
+  "{\"given\":{\"events\":[#{out}],\"up_to\":#{upto}}}"
+end
+
+def __written(at, e)
+  s = +"{\"at\":#{at},\"kind\":\"#{e[:kind]}\""
+  e.each do |k, v|
+    case k
+    when :kind then next
+    when :options
+      next if v.empty?
+      s << ",\"options\":[" << v.map { |n, x| "{\"name\":#{SusynthJSON.text(n)},\"value\":#{x.finite? ? x : 0}}" }.join(",") << "]"
+    when :line then s << ",\"line\":#{v}" unless v.zero?
+    else s << ",\"#{k}\":#{SusynthJSON.write(v)}" unless v == ""
+    end
+  end
+  s << "}"
+end
+
+def __run_set(code, run)
+  source = __preparse(code)
+  begin
+    tree = __parse(source)
+  rescue SyntaxError => e
+    return [{ "Line" => __syntax_line(e), "Text" => __syntax_msg(e) }]
+  end
+  got = __reading(code, source, tree)
+  armed = __arm(source, tree, 1, nil)
+  parts = got[:parts].to_h { |p| [p["Name"], true] }
+  own = $__names[:samples].keys
+  samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
+  __tell(run["at"] || 0) { __take(source, tree, armed, parts, samples, run["afresh"]) }
+  $__taken = true
+  __unknown(got, run["samples"] || [], run["voices"] || [])
+end
+
+# __came is something that came in, as the cue Sonic Pi has for it.
+def __came(c)
+  at = c["at"] || 0
+  device = c["name"].to_s.downcase.gsub(/[^a-z0-9_\-]+/, "_")
+  midi = "/midi:#{device}:#{c["channel"] || 1}/"
+  level = (((c["level"] || 0) * 127).round).clamp(0, 127)
+  case c["kind"]
+  when "cue"
+    path = c["name"].to_s
+    values = (c["values"] || []).map { |v| (t = v["text"]) && !t.empty? ? t : (v["number"] || 0) }
+  when "note"
+    path = midi + (level.zero? ? "note_off" : "note_on")
+    values = [c["number"] || 0, level]
+  when "control"
+    path = midi + "control_change"
+    values = [c["number"] || 0, level]
+  else return
+  end
+  __tell(at) { __ext_cue(path, $__now, values) }
+end
+
+def __stop_part(at, part)
+  __tell(at) do
+    $__stopped[part] = true
+    $__queue.reject! { |at, _, e| at >= $__now && (part.empty? || e[:part] == part) }
+    list = part.empty? ? __threads : __threads.select { |th| th.part == part }
+    list.each { |th| __finish(th) }
+  end
+end
+
+# ---- reading -------------------------------------------------------------------------
+
+# A set is read from Ruby's own syntax tree of it.
+SusynthNode_ = RubyVM::AbstractSyntaxTree::Node
+
+def __walk(node, inside = nil, &blk)
+  return unless node.is_a?(SusynthNode_)
+  inside = blk.call(node, inside)
+  node.children.each { |c| c.is_a?(Array) ? c.each { |x| __walk(x, inside, &blk) } : __walk(c, inside, &blk) }
+end
+
+# __literal is what a node says in so many words: a symbol, a text or a number.
+def __literal(node)
+  return nil unless node.is_a?(SusynthNode_)
+  case node.type
+  when :SYM, :STR, :INTEGER, :FLOAT, :LIT then node.children[0]
+  end
+end
+
+# __call_of is the name and the arguments of a call of a word (play 60).
+def __call_of(node)
+  return nil unless node.is_a?(SusynthNode_)
+  case node.type
+  when :FCALL
+    args = node.children[1]
+    args = args.children.find { |c| c.is_a?(SusynthNode_) && c.type == :LIST } if args.is_a?(SusynthNode_) && %i[BLOCK_PASS ARGSPUSH ARGSCAT].include?(args.type)
+    [node.children[0], args.is_a?(SusynthNode_) && args.type == :LIST ? args.children.compact : []]
+  when :VCALL then [node.children[0], []]
+  end
+end
+
+def __option(args, key)
+  h = args.last
+  return nil unless h.is_a?(SusynthNode_) && h.type == :HASH && h.children[0].is_a?(SusynthNode_)
+  h.children[0].children.each_slice(2) { |k, v| return v if __literal(k) == key }
+  nil
+end
+
+# The words that play nothing by themselves: a set with none but these at its
+# top has no part called main.
+QUIET = %i[use_bpm use_synth use_synth_defaults use_sample_defaults use_merged_synth_defaults use_merged_sample_defaults
+           use_random_seed use_random_source use_transpose use_octave use_debug use_cue_logging use_osc use_real_time
+           use_sched_ahead_time use_arg_checks use_timing_guarantees use_midi_defaults use_bpm_mul use_sample_bpm
+           load_sample load_samples set get define defonce ndefine comment puts print p require ring scale chord knit
+           range spread bools line note rand rand_i rrand rrand_i dice one_in choose shuffle set_volume! sleep wait sync cue].freeze
+
+# __inside_texts finds the lines of here-documents (<<~TEXT), which Ruby's tree
+# does not place.
+def __inside_texts(lines)
+  text = {}
+  ends = []
+  lines.each_with_index do |l, i|
+    if ends.empty?
+      l.sub(/(\A|\s)#.*/, "").scan(/<<[~-]?(["'`]?)([A-Za-z_]\w*)\1/) { ends << $2 }
+    else
+      text[i + 1] = true
+      ends.shift if l.strip == ends.first
+    end
+  end
+  text
+end
+
+# __reading is what a set's text says. source is code as Ruby reads it, and tree
+# its syntax tree; none, for a set Ruby cannot read.
+def __reading(code, source, tree)
+  got = { parts: [], comments: [], samples: [], synths: [], calls: [], tempo: 0.0, input: false }
+  lines = code.split("\n", -1)
+  lines = [""] if lines.empty?
+  text = __inside_texts(lines) # the lines that go on with a text begun on another: no comment starts there
+  loops = [] # [name, first, last], as they stand
+  main = []
+  if tree
+    __walk(tree) do |node, inside|
+      if %i[STR DSTR XSTR DXSTR DREGX].include?(node.type) && node.last_lineno > node.first_lineno
+        (node.first_lineno + 1..node.last_lineno).each { |n| text[n] = true }
+      end
+      name, args = node.type == :ITER ? __call_of(node.children[0]) : nil
+      if name == :live_loop && (n = __literal(args[0])).to_s != ""
+        loops << [n.to_s, node.first_lineno, node.last_lineno]
+        inside = n.to_s
+      elsif name == :in_thread && (n = __literal(__option(args, :name))).to_s != ""
+        loops << [n.to_s, node.first_lineno, node.last_lineno]
+        inside = n.to_s
+      end
+      word, args = __call_of(node)
+      if word
+        got[:calls] << [word, args, node.first_lineno]
+        case word
+        when :sample
+          got[:samples] << [args[0].children[0].to_s, node.first_lineno] if args[0].is_a?(SusynthNode_) && __literal(args[0]).is_a?(Symbol)
+        when :use_synth, :with_synth, :synth
+          got[:synths] << [args[0].children[0].to_s, node.first_lineno] if __literal(args[0]).is_a?(Symbol)
+          got[:input] ||= SOUND_IN.include?(__literal(args[0]).to_s)
+        when :live_audio then got[:input] = true
+        when :use_bpm
+          v = __literal(args[0])
+          got[:tempo] = v.to_f if inside.nil? && got[:tempo].zero? && v.is_a?(Numeric)
+        end
+        main << node.first_lineno if inside.nil? && !QUIET.include?(word) && !(%i[live_loop in_thread].include?(word) && loops.any? { |l| l[1] == node.first_lineno })
+      end
+      inside
+    end
+    got[:tempo] = 60.0 if got[:tempo].zero? # a set of Sonic Pi's that says none is at 60
+  else
+    lines.each_with_index do |l, i|
+      if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
+        loops << [m[1], i + 1, i + 1]
+      elsif loops.any? && !l.strip.empty? && l.match?(/\A\s/)
+        loops.last[2] = i + 1
+      elsif (m = l.match(/\A\s*use_bpm[ (]\s*(\d+(\.\d+)?)/))
+        got[:tempo] = m[1].to_f if got[:tempo].zero?
+      end
+    end
+  end
+  got[:tempo] = 0.0 unless got[:tempo].between?(MIN_TEMPO, MAX_TEMPO)
+  lines.each_with_index do |l, i|
+    body = l.strip
+    got[:comments] << { "Line" => i + 1, "Text" => body[1..].strip } if body.start_with?("#") && !text[i + 1]
+  end
+  got[:parts] = __parts_of(loops, main, lines.size)
+  got
+end
+
+# __parts_of has the parts in order and apart, each name once: of two loops of a
+# name the last, which is the one that plays, and of a loop inside another the
+# lines of its own.
+def __parts_of(loops, main, count)
+  last = {}
+  loops.each { |l| last[l[0]] = l }
+  spans = last.values.sort_by { |l| [l[1], -l[2]] }
+  out = []
+  spans.each do |name, a, b|
+    if (o = out.last) && a <= o["Last"]
+      next if a <= o["First"] # on one line with the loop it is in: played as that
+      o["Last"] = a - 1
+    end
+    out << { "Name" => name, "First" => a, "Last" => b, "Heard" => true }
+  end
+  unless main.empty? || last.key?("main")
+    n = main.min
+    n += 1 while n <= count && out.any? { |p| n.between?(p["First"], p["Last"]) }
+    if n <= count
+      stop = out.map { |p| p["First"] }.select { |f| f > n }.min || count + 1
+      ends = main.select { |x| x.between?(n, stop - 1) }.max || n
+      out << { "Name" => "main", "First" => n, "Last" => ends, "Heard" => true }
+      out.sort_by! { |p| p["First"] }
+    end
+  end
+  out
+end
+
+# __unknown is a set's names that nothing here or in susynth has.
+def __unknown(got, samples, voices)
+  out = []
+  got[:samples].uniq.each do |n, line|
+    next if $__names[:samples].key?(n) || samples.include?(n)
+    out << { "Line" => line, "Text" => "there is no sample :#{n}", "Warning" => true }
+  end
+  got[:synths].uniq.each do |n, line|
+    next if $__synthset.key?(n) || voices.include?(n) || SOUND_IN.include?(n)
+    out << { "Line" => line, "Text" => "there is no synth :#{n}: :beep plays instead", "Warning" => true }
+  end
+  out
+end
+
+# What a set may say that this module does not do yet, or does not do here.
+NOT_DONE = {
+  with_fx: "with_fx is not heard yet: its block plays without the effect",
+  control: "control is not heard yet: the sound plays on as it began",
+  live_audio: "live_audio is not played yet",
+  osc: "osc is not sent yet", osc_send: "osc is not sent yet",
+  midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
+  midi_cc: "midi is not sent yet", midi_pc: "midi is not sent yet", midi_pitch_bend: "midi is not sent yet",
+  run_file: "run_file cannot read a file from here", eval_file: "eval_file cannot read a file from here",
+  load_buffer: "load_buffer cannot read a file from here"
+}.freeze
+
+def __read_set(code)
+  source = __preparse(code)
+  tree = __parse(source)
+  [__reading(code, source, tree), []]
+rescue SyntaxError => e
+  line = __syntax_line(e).clamp(0, code.count("\n") + 1)
+  [__reading(code, source, nil), [{ "Line" => line, "Text" => __syntax_msg(e) }]]
+end
+
+def __read(code)
+  got, wrong = __read_set(code)
+  { "Parts" => got[:parts], "Comments" => got[:comments], "Tempo" => got[:tempo],
+    "Samples" => got[:samples].map(&:first).uniq, "Input" => got[:input], "Mistakes" => wrong }
+end
+
+def __hints(code)
+  got, wrong = __read_set(code)
+  return [] unless wrong.empty?
+  got[:calls].filter_map { |w, _, line| NOT_DONE[w] && { "Line" => line, "Text" => NOT_DONE[w], "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
+end
+
+MIN_TEMPO = 10
+MAX_TEMPO = 999
+
+def __description
+  words = lambda do |group, list|
+    list.map { |w, about| { "Text" => w, "Group" => group, "About" => about } }
+  end
+  { "Name" => "sonicpi", "Title" => "Sonic Pi", "Kind" => "notes", "Version" => "0.2.0", "Versions" => [],
+    "Extensions" => [".rb"], "CommentMark" => "#", "PartWord" => "loop", "NotesWord" => "play",
+    "MinTempo" => MIN_TEMPO, "MaxTempo" => MAX_TEMPO,
+    "Groups" => [{ "Name" => "play", "About" => "what makes a sound" }, { "Name" => "time", "About" => "when it is made" },
+                 { "Name" => "notes", "About" => "notes, scales and lists" }, { "Name" => "chance", "About" => "by chance, the same each time" }],
+    "Words" => words.("play", {
+      "play" => "play 60: a note, by its number or its name (:c4)",
+      "sample" => "sample :bd_haus: a sample",
+      "synth" => "synth :tb303, note: 40: a note on a synth",
+      "use_synth" => "use_synth :saw: the synth that plays from here on",
+      "with_fx" => "with_fx :reverb do ... end: an effect round what is in it"
+    }) + words.("time", {
+      "live_loop" => "live_loop :drums do ... end: plays round and round, and can be changed as it does",
+      "sleep" => "sleep 1: wait a beat",
+      "use_bpm" => "use_bpm 120: beats a minute",
+      "sync" => "sync :drums: wait for a cue",
+      "cue" => "cue :go: wake what waits for it",
+      "in_thread" => "in_thread do ... end: play beside what follows",
+      "at" => "at [0, 1, 3] do ... end: at each of these beats from now",
+      "stop" => "stop: end this loop"
+    }) + words.("notes", {
+      "chord" => "chord :e3, :minor: a chord's notes",
+      "scale" => "scale :c4, :major: a scale's notes",
+      "ring" => "ring 1, 2, 3: a list that goes round",
+      "tick" => ".tick: the next of a list, each time",
+      "look" => ".look: where tick has got to",
+      "spread" => "spread 3, 8: 3 hits spread over 8 steps"
+    }) + words.("chance", {
+      "rrand" => "rrand 60, 100: a number between two",
+      "choose" => "choose [60, 64, 67]: one of a list",
+      "one_in" => "one_in 3: true one time in three",
+      "use_random_seed" => "use_random_seed 42: other chances, the same each time"
+    }),
+    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect (with_fx) or change a sound as it plays (control) yet",
+                 "send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+end
+
+# ---- the answer ----------------------------------------------------------------------
+
+def __ask(question)
+  q = SusynthJSON.read(question)
+  play = q["play"] || {}
+  code = (q["code"] || "").dup
+  code.scrub!("\ufffd")
+  case q["ask"]
+  when "until" then __until(play["to"] || 0, play["most"] || 0)
+  when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play], "description" => __description })
+  when "read" then SusynthJSON.write({ "reading" => __read(code) })
+  when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], [], []) })
+  when "hints" then SusynthJSON.write({ "mistakes" => __hints(code) })
+  when "aimless" then "{}"
+  when "run" then SusynthJSON.write({ "mistakes" => __run_set(code, play["run"] || {}) })
+  when "came"
+    raise "nothing is said to have come in" unless play["came"]
+    __came(play["came"])
+    "{}"
+  when "stop"
+    __stop_part(play["at"] || 0, q["part"].to_s)
+    "{}"
+  else raise "this reader does not answer #{q["ask"].inspect}"
+  end
+rescue Exception => e
+  # in the set's own words where it can be, and never without an answer
+  SusynthJSON.write({ "error" => e.message.to_s.lines.first.to_s.strip })
+end
+
+# __names takes names.txt: the synths, what each has by default, and the samples
+# with their lengths.
+def __take_names(text)
+  synths, catalogue, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
+  $__synths = synths.split(",")
+  $__synthset = $__synths.to_h { |n| [n, true] }
+  ents, beats, units = catalogue.split("~", 3)
+  ents.split(",").each do |e|
+    n, note, kv = e.split("|", 3)
+    $__nat[n] = true
+    $__nnote[n] = note.to_f unless note.to_s.empty?
+    $__ndef[n] = kv.split(";").to_h { |x| k, v = x.split("=", 2); [k.to_sym, v.to_f] } unless kv.to_s.empty?
+  end
+  $__beatset = beats.split(",").to_h { |b| [b.to_sym, true] }
+  $__fxunits = units.split(",")
+  $__fxunitset = $__fxunits.to_h { |u| [u, true] }
+  $__sdur = samples.split(",").to_h { |x| n, d = x.split("=", 2); [n, d.to_f] }
+  $__samples = $__sdur.keys
+  $__sampleset = $__samples.to_h { |n| [n, true] }
+  $__names = { samples: $__sdur.dup.freeze }
+end
