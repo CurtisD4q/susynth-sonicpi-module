@@ -1,0 +1,26 @@
+# What is in Sonic Pi the language (reader.wasm) and has no entry in its lists of
+# licences (THIRD-PARTY.md and licenses/ in this folder). ../check-licences.py reads it.
+#
+# A line here is not an entry, and does not say that a thing may be given out. It
+# says that nobody has written down its licence yet, so that the check can fail
+# on anything new. Nothing is added here to make the check pass: write the entry, or
+# leave the thing out. When something gets its entry, or goes, its line goes too.
+#
+# The four gems (libraries of Ruby's, as Ruby programs) are in the file that npm gives, ruby.wasm,
+# in the folder /bundle. Its NOTICE says of them only: "Other bundled gems are licenced by their own
+# license declared in their gemspecs." What each source says was read on 27 December 2026.
+#
+# WHAT | what is known of it
+language: Prism, Ruby's parser | in Ruby's source, folder prism/. Ruby's LEGAL does not name it. github.com/ruby/prism has a LICENSE.md, the MIT text, "Copyright 2022-present, Ruby developers"
+language: Rust's standard library | the bytes name /rustc/ded5c06cf21d2b93bffd5d884aa6e96934ee4234/library/std. It comes with wasi-vfs, which is written in Rust. Which other Rust crates came with it was not looked up
+language: the gem js 2.10.1 | the ruby.wasm project's own, whose licence is in licenses/ruby.wasm-LICENSE (MIT). The page does not name the gem
+language: the gem logger 1.7.0 | its COPYING: Ruby's licence or the 2-clause BSDL
+language: the gem power_assert 2.0.3 | its COPYING: Ruby's licence or the 2-clause BSDL
+language: the gem test-unit 3.6.2 | its README: "new Ruby License or BSDL"; lib/test/unit/diff.rb "is a triple license of (the new Ruby license or BSDL) and PSF license"
+language: the holder Kazuki Tsujimoto | of power_assert
+language: the holder Kouhei Sutou | of test-unit
+language: the holder NAKAMURA, Hiroshi | of logger
+language: the holder Nathaniel Talbott | of test-unit
+language: the holder Python Software Foundation | of what test-unit's diff.rb is from
+language: the holder Stichting Mathematisch Centrum Amsterdam | in the Python licence that test-unit has with it
+language: the holder Sutou Kouhei | of test-unit
