@@ -101,8 +101,11 @@ def language(name, data):
                 r'"https://registry\.npmjs\.org/((?:@[\w.-]+/)?[\w.-]+)/-/[\w.-]+?-(\d+\.\d+\.\d+)\.tgz",\s*"([0-9a-f]{64})"', read(f)):
             lwant(f"{package} {version}", re.search(rf"`{re.escape(package)}` {re.escape(version)}\b", page) is not None)
 
-    # what the bytes say. A gem is a library of Ruby's, with its version in its folder's name
-    for gem in sorted({g.decode() for g in re.findall(rb"/bundle/gems/([A-Za-z][\w-]*-\d+(?:\.\d+)+)/", data)}):
+    # what the bytes say. A gem is a library of Ruby's, with its version in its folder's name,
+    # which is there by itself, and in the paths that Ruby would look for the gem at
+    gem_folder = rb"([A-Za-z][\w-]*-\d+(?:\.\d+)+)"
+    gems = re.findall(rb"/bundle/gems/" + gem_folder + b"/", data) + re.findall(rb"(?<=\0)" + gem_folder + rb"(?=\0)", data)
+    for gem in sorted({g.decode() for g in gems}):
         gem_name, version = gem.rsplit("-", 1)
         lwant(f"the gem {gem_name} {version}", re.search(rf"`{re.escape(gem_name)}` {re.escape(version)}\b", page) is not None)
     for part, sign, word in (("Rust's standard library", rb"/rustc/[0-9a-f]{40}/library/", "Rust's standard library"),

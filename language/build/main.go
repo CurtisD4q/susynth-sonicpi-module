@@ -16,7 +16,8 @@
 //     this build of Ruby can also be used from are joined into one file.
 //  3. That is started, here, and Ruby loads the runtime and the tables of
 //     random numbers (../chance).
-//  4. The tables Ruby brings that state no licence are made zeros (leaveout.go).
+//  4. The tables Ruby brings that state no licence are made zeros (leaveout.go),
+//     and so are the gems that come with it, which no set needs (gems.go).
 //  5. Ruby's memory as it is then is written into the file as its data. So a
 //     module starts where this left off, and loads nothing.
 //
@@ -153,6 +154,9 @@ func build(cache, tables string) ([]byte, error) {
 		return nil, err
 	}
 	if err := leaveOut(mem); err != nil {
+		return nil, err
+	}
+	if err := leaveGems(mem); err != nil {
 		return nil, err
 	}
 	return finish(joined, mem)

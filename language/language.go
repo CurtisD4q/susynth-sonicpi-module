@@ -59,6 +59,11 @@ var LeftOut = map[string]string{
 // otherwise.
 var Kept = []string{"US-ASCII>UTF-8", "UTF-16BE>UTF-8", ">universal_newline", ">xml_text_escape"}
 
+// Gems are the libraries that npm's Ruby has beside Ruby's own, in its folder
+// /bundle, and that this module leaves out: tests' and a browser's, which no set
+// asks for. A set's own require 'logger' is answered by stdlib.rb, as before.
+var Gems = []string{"js-2.10.1", "logger-1.7.0", "power_assert-2.0.3", "test-unit-3.6.2"}
+
 // Program is what Ruby evaluates before its memory is kept, one part after
 // another. tables is a folder with other tables of random numbers than the
 // module's own (white.s16 and the rest), or "".

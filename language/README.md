@@ -38,7 +38,7 @@ On two cores of a 2.3 GHz Xeon, in susynth's own sandbox:
 
 | | |
 | --- | --- |
-| the file | 41 MB; 23 MB zipped |
+| the file | 40 MB; 23 MB zipped |
 | the first start, once for each version | 13 s, which susynth keeps (76 MB) |
 | each start after | 0.4 s |
 | memory | about 205 MB for each time it is open. susynth opens it once to read and once to play |
