@@ -146,61 +146,6 @@ func init() {
 		stereo(out, in, st.run)
 	})
 
-	type crush struct {
-		count [2]float32 // single precision, as scsynth counts: when a hold lands depends on it
-		held  [2]float64
-		begun [2]bool
-		lp    [2]butter
-		ad    [2]adaa // the quantiser, anti-aliased, when the rate is not reduced
-	}
-	defFX("bitcrusher", 1, map[string]float64{"sample_rate": 10000, "bits": 8, "cutoff": 0},
-		func(sr float64) any { return &crush{} },
-		func(f *simpleFX, out, in []float32) {
-			st := f.st.(*crush)
-			rate, bits := f.g("sample_rate"), f.g("bits")
-			m := math.Pow(2, math.Max(1, math.Min(bits, 31))-1)
-			hz := midicps(f.g("cutoff"))
-			step := float32(rate) * float32(1/f.sr)
-			// at the full rate nothing is held, and only the steps of the
-			// quantiser fold back: those are anti-aliased (ADAA), at 4 bits
-			// from 24 dB under a tone to 34-40. A reduced rate folds back by design,
-			// and that stays sample for sample scsynth's.
-			full := step >= 1
-			if full {
-				st.ad[0].set(adaaCrush, m, 0)
-				st.ad[1].set(adaaCrush, m, 0)
-			}
-			stereo(out, in, func(ch int, x float64) float64 {
-				if full {
-					y := st.ad[ch].run(x)
-					if f.g("cutoff") > 0 {
-						y = st.lp[ch].low(y, hz, f.sr)
-					}
-					return y
-				}
-				if !st.begun[ch] { // Decimator's count starts one step in
-					st.begun[ch] = true
-					st.count[ch] = step
-				}
-				st.count[ch] += step
-				if st.count[ch] >= 1 {
-					st.count[ch]--
-					// scsynth's quantiser works on the magnitude and steps half a level
-					// down: a tiny positive input, and silence, come out as -0.5/m
-					if x >= 0 {
-						st.held[ch] = (math.Floor(x*m-0.5) + 0.5) / m
-					} else {
-						st.held[ch] = -(math.Floor(-x*m-0.5) + 0.5) / m
-					}
-				}
-				y := st.held[ch]
-				if f.g("cutoff") > 0 {
-					y = st.lp[ch].low(y, hz, f.sr)
-				}
-				return y
-			})
-		})
-
 	filt := func(name, freqKey string, def, defRes float64, hasRes, resConv, norm bool, run func(f *simpleFX, st *filtSt, ch int, x, hz, rq float64) float64) {
 		d := map[string]float64{freqKey: def}
 		if hasRes {
