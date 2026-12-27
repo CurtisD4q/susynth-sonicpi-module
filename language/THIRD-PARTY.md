@@ -13,7 +13,7 @@ not here, and is in the list "Left out" below. Nothing is included on a reading 
 | --- | --- | --- |
 | Ruby 4.0.0, compiled to WebAssembly | the npm package `@ruby/4.0-wasm-wasi` 2.10.1, `dist/ruby.wasm`. The package's SHA-256 is `48ba7538…c2ce`, whole in `build/main.go`, and nothing else is built with. Ruby gives its revision as `553f1675f3`, the commit of its tag `v4.0.0` | Ruby's `COPYING`: "You can redistribute it and/or modify it under either the terms of the 2-clause BSDL (see the file BSDL), or the conditions below" (`ruby-BSDL`; `COPYING` whole in `ruby.wasm-NOTICE`) |
 | what is inside that Ruby from others | the same file | Ruby's `LEGAL`, which is whole in `ruby.wasm-NOTICE`: "All the files in this distribution are covered under either the Ruby's license (see the file COPYING) or public-domain except some files mentioned below", and then each of those with its notice. What it names with no licence is left out: see below. The same page gives the licences of zlib, OpenSSL (Apache License 2.0), wasi-libc and wasi-vfs, which are in this Ruby; it names LibYAML too, which is not |
-| the ruby.wasm project's own code | the same file | "MIT" in its `package.json`; the text is `ruby.wasm-LICENSE` |
+| the ruby.wasm project's own code | the same file | "MIT" in its `package.json`; the text is `ruby.wasm-LICENSE`. The part of it written in C is compiled into Ruby itself, and is how `shim.wat` asks Ruby anything. The project calls it, with some Ruby files, the gem js 2.10.1; those files are left out: see below |
 | `runtime.rb`, `stdlib.rb` | `internal/rubyvm/` of [`CurtisD4q/susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi) at `269f15e`; git has them here first as they came, byte for byte, and then as changed. Its owner is this module's | GPL-3.0: that repository's `LICENSE`, by its owner's choice of 25 December 2026 |
 | in `runtime.rb`: the tables of chords and scales | Sonic Pi's `chord.rb` and `scale.rb`, which say "Ported from Overtone". Overtone is under "The MIT License", by its `LICENSE` | "Permission is granted for use, copying, modification, and distribution of modified versions of this work as long as this notice is included" (`sonic-pi.txt`, 1). The notice is at the tables too |
 | in `runtime.rb`: how a random number is read (`SPRng`), and `spread` | written again after Sonic Pi's `app/server/ruby/core.rb` and `lang/core.rb` | Sonic Pi's `LICENSE.md`: everything in `app/` but `app/web` and `app/plugin` "is under the MIT License" (`sonic-pi.txt`, 2). Both files have the notice above at their head as well |
@@ -31,6 +31,22 @@ not here, and is in the list "Left out" below. Nothing is included on a reading 
 | the rest of that kind: GBK, GB18030, Korean, the emoji of Japanese telephones, ISO-2022-JP, EBCDIC, CESU-8, UTF8-MAC | these state no licence of their own, and `LEGAL`'s words for the whole cover them. They are left out with the others because no set needs one | the same |
 | Sonic Pi's tables of random numbers (`etc/buffers/rand-stream*.wav`) | its `LICENSE.md` puts Sonic Pi as a whole under the AGPL, lists the parts that are under something else, and does not name these. Nor does the `README.md` beside them say | the five tables `chance/` makes. So a set that leaves something to chance plays other notes than in Sonic Pi |
 | 79.5898, the note of `sc808_cowbell` in the older program | it is the number of a design after "SC-808", of which Sonic Pi's `LICENSE.md` says that "the original carries no formal licence text" | 79.59, which `synthinfo.rb` has, under the MIT License |
+
+## Left out, for no set needs them
+
+npm's file has four gems (libraries written in Ruby) in a folder `/bundle`, beside Ruby's own files. `ruby.wasm-NOTICE`
+says of them only that they are "licenced by their own license declared in their gemspecs". They are not here:
+every file of that folder is zeros in `reader.wasm`, and Ruby finds an empty folder.
+
+| What | What it is for |
+| --- | --- |
+| test-unit 3.6.2, and power_assert 2.0.3, which it uses | tests of Ruby programs |
+| logger 1.7.0 | a log of what a program does. `require "logger"` in a set does what it did: nothing, and no mistake |
+| the Ruby files of js 2.10.1, and its source | using a browser's JavaScript from Ruby. There is none here |
+
+`build/gems.go` leaves them out, and does not build with a Ruby that has any other gem in that folder.
+
+## How the tables are left out
 
 `build/leaveout.go` makes Ruby's tables zeros in the file, and does not build with a Ruby that has a family
 of them nobody has looked at. A test asks for them. npm's file still has them, and it is only fetched, never given out.

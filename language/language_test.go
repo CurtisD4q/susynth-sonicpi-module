@@ -322,3 +322,22 @@ end
 		}
 	}
 }
+
+// The gems that npm's Ruby has beside its own files are not there: the folder
+// they were in is empty, and what is at their places is no file. Ruby's own
+// file is there, so that it is not this test that finds none.
+func TestTheGemsAreNotThere(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `puts Dir.children("/bundle").inspect, File.size("/usr/local/lib/ruby/4.0.0/wasm32-wasi/rbconfig.rb") > 1000
+%w[/bundle/setup.rb /bundle/gems/test-unit-3.6.2/lib/test-unit.rb /bundle/gems/js-2.10.1/lib/js.rb].each do |f|
+  begin
+    require f
+    puts "#{f} is there"
+  rescue LoadError
+    puts "none"
+  end
+end
+puts require("logger")
+`})
+	same(t, "the gems", plays(t, r, 1)[1:], []string{"0 main said: [] true", "0 main said: none", "0 main said: none", "0 main said: none", "0 main said: true"})
+}
