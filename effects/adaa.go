@@ -19,7 +19,6 @@ const (
 	adaaDistortion adaaKind = iota // (1+k) x / (1+k|x|)
 	adaaTanh                       // tanh(k x) / k * c
 	adaaKrush                      // krush's shaper of |x|, with gain g
-	adaaCrush                      // bitcrusher's quantiser, m steps a side
 )
 
 type adaa struct {
@@ -75,12 +74,6 @@ func (a *adaa) shape(x float64) float64 {
 	case adaaKrush:
 		g, s := a.k, math.Abs(x)
 		return (s*s + g*s) / (s*s + s*(g-1) + 1)
-	case adaaCrush:
-		m := a.k
-		if x >= 0 {
-			return (math.Floor(x*m-0.5) + 0.5) / m
-		}
-		return -(math.Floor(-x*m-0.5) + 0.5) / m
 	}
 	return x
 }
@@ -113,17 +106,6 @@ func (a *adaa) anti(x float64) float64 {
 			return -g
 		}
 		return g
-	case adaaCrush:
-		// the staircase, odd: its antiderivative even. With u = |x| m and
-		// n = floor(u - 1/2), the steps below are worth n^2/2, less the
-		// half step under the first
-		m := a.k
-		u := ax * m
-		if u < 0.5 {
-			return -0.5 * u / (m * m)
-		}
-		n := math.Floor(u - 0.5)
-		return (-0.25 + n*n/2 + (n+0.5)*(u-0.5-n)) / (m * m)
 	}
 	return x * x / 2
 }
