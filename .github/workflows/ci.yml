@@ -60,3 +60,8 @@ jobs:
           cmp dist/language/sonicpi/reader.wasm "$RUNNER_TEMP/again.wasm"
       - name: go test
         run: READER="$PWD/dist/language/sonicpi/reader.wasm" go test -count=1 -v ./language
+      # it is not given out yet; this is what would be
+      - name: Everything in it has an entry in the lists of licences
+        run: |
+          tar -C dist/language -czf "$RUNNER_TEMP/language.tar.gz" sonicpi
+          ./check-licences.py "$RUNNER_TEMP/language.tar.gz"

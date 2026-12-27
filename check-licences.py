@@ -4,6 +4,9 @@
   ./build.sh && tar -C dist -czf /tmp/sonicpi.tar.gz sonicpi
   ./check-licences.py /tmp/sonicpi.tar.gz
 
+  ./build-language.sh && tar -C dist/language -czf /tmp/language.tar.gz sonicpi
+  ./check-licences.py /tmp/language.tar.gz
+
 It opens the archive that is given out and looks at what is in it:
 
   - every file
@@ -12,18 +15,20 @@ It opens the archive that is given out and looks at what is in it:
   - every package of susynth's kit that a helper is built with
   - every effect a helper has: the one for this computer is asked, as susynth
     asks it
+  - Sonic Pi the language, in whichever file has Ruby in it: see language()
 
 Each has to be named in THIRD-PARTY.md, and code from elsewhere in
 LICENSE-TEXTS.txt too, at the version that is in it. What is not, fails this
 check, but for what licenses/missing.txt names: things known to have no entry. A
 line there is not an entry and does not say that anything is all right: it
 says what is missing. One that is no longer missing fails too, until its line
-is taken out.
+is taken out. The language has lists of its own, language/THIRD-PARTY.md and
+language/licenses, and its own language/missing.txt.
 
 It says whether there is an entry. It does not say whether the entry is true.
 It needs go.
 """
-import json, os, platform, re, subprocess, sys, tarfile, tempfile
+import glob, json, os, platform, re, subprocess, sys, tarfile, tempfile
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,7 +53,9 @@ def want(item, where, in_table, in_texts=True):
     looked += 1
     lists = [n for n, ok in (("THIRD-PARTY.md", in_table), ("LICENSE-TEXTS.txt", in_texts)) if not ok]
     if lists:
-        found.setdefault(item, (" or ".join(lists), []))[1].append(where)
+        places = found.setdefault(item, (" or ".join(lists), []))[1]
+        if where not in places:
+            places.append(where)
 
 
 def said(item):
@@ -62,6 +69,55 @@ def quoted(name):
 
 def run(args, **more):
     return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True, **more).stdout
+
+
+RUBY = b"/usr/local/lib/ruby/"  # where Ruby looks for its files: in every file that has Ruby in it
+
+
+def language(name, data):
+    """Look at the language: what the build puts into it, and what the bytes of
+    the file that has Ruby in it say is there."""
+    page = read("language/THIRD-PARTY.md")
+    kept = "".join(read(f) for f in sorted(glob.glob("language/licenses/*")))
+    joined = " ".join(kept.split())
+
+    def lwant(item, in_page, in_kept=True):
+        global looked
+        looked += 1
+        missing = [n for n, ok in (("language/THIRD-PARTY.md", in_page), ("language/licenses", in_kept)) if not ok]
+        if missing:
+            found.setdefault(f"language: {item}", (" or ".join(missing), [f"in {name}"]))
+
+    # what of this repository goes in: the files the build carries, and its packages
+    own = run(["go", "list", "-m"]).strip() + "/language"
+    files = run(["go", "list", "-deps", "-f", "{{$p := .ImportPath}}{{$p}}{{range .EmbedFiles}}\n{{$p}}/{{.}}{{end}}", "./language/build"])
+    for f in sorted(l[len(own) + 1:] for l in files.splitlines() if l.startswith(own + "/")):
+        # a package goes by its folder's one file: chance is chance/chance.go
+        lwant(f, f in ("build",) or f"`{f}`" in page or f"`{f}/{os.path.basename(f)}.go`" in page)
+
+    # what is fetched to build with, each held to a version and a SHA-256
+    for f in sorted(glob.glob("language/build/*.go")):
+        for package, version, sum256 in re.findall(
+                r'"https://registry\.npmjs\.org/((?:@[\w.-]+/)?[\w.-]+)/-/[\w.-]+?-(\d+\.\d+\.\d+)\.tgz",\s*"([0-9a-f]{64})"', read(f)):
+            lwant(f"{package} {version}", re.search(rf"`{re.escape(package)}` {re.escape(version)}\b", page) is not None)
+
+    # what the bytes say. A gem is a library of Ruby's, with its version in its folder's name
+    for gem in sorted({g.decode() for g in re.findall(rb"/bundle/gems/([A-Za-z][\w-]*-\d+(?:\.\d+)+)/", data)}):
+        gem_name, version = gem.rsplit("-", 1)
+        lwant(f"the gem {gem_name} {version}", re.search(rf"`{re.escape(gem_name)}` {re.escape(version)}\b", page) is not None)
+    for part, sign, word in (("Rust's standard library", rb"/rustc/[0-9a-f]{40}/library/", "Rust's standard library"),
+                             ("Prism, Ruby's parser", rb"/prism/prism\.c\0", "Prism"),
+                             ("wasi-vfs", rb"wasi_vfs_", "wasi-vfs"),
+                             ("wasi-libc", rb"Result not representable\0", "wasi-libc"),
+                             ("OpenSSL", rb"OpenSSL \d+\.\d+\.\d+ ", "OpenSSL"),
+                             ("zlib", rb"zlib", "zlib")):
+        if re.search(sign, data):
+            lwant(part, word in page, word in kept)
+    # and whoever it names as a holder has to be in the texts
+    for line in re.findall(rb"[Cc]opyright(?:::)?[ \t]*(?:[Cc]opyright)?[ \t]*(?:\([Cc]\)|\xc2\xa9)?[ \t]*\d{4}[-, \d]*(?:by )?([^\n\0]{3,70})", data):
+        holder = " ".join(re.split(r"[<.;(\t]| All ", line.decode("utf-8", "replace"))[0].split()).strip(" ,")
+        if holder:
+            lwant(f"the holder {holder}", True, holder in joined)
 
 
 if len(sys.argv) != 2:
@@ -80,10 +136,20 @@ with tempfile.TemporaryDirectory() as tmp:
                 f.write(tar.extractfile(m).read())
     for page in sorted(PAGES - set(names)):
         sys.exit(f"the archive has no {page}")
+    helpers = any(name.startswith(HELPER) for name in names)
+    known_in = ["licenses/missing.txt"] if helpers else []
     asked = False
     for name in sorted(names):
         if name in PAGES | OURS:
             continue
+        with open(f"{tmp}/{name}", "rb") as f:
+            data = f.read()
+        if RUBY in data:
+            language(name, data)
+            known_in.append("language/missing.txt")
+            if name == "reader.wasm":
+                want(name, "in the archive", f"`{name}`" in read("language/THIRD-PARTY.md"))
+                continue
         kind = re.fullmatch(re.escape(HELPER) + r"-(\w+)-(\w+)", name)
         want(name, "in the archive", quoted(HELPER) if kind else quoted(name))
         if not kind:
@@ -112,11 +178,11 @@ with tempfile.TemporaryDirectory() as tmp:
             for e in json.loads(re.search(r"^names\t(.*)$", answer, re.M).group(1)):
                 want(f"the effect {e['name']}", f"in {name}", f"\n| `{e['name']}` | " in table)
             asked = True
-    if not asked:
+    if helpers and not asked:
         sys.exit("no helper in the archive is for this computer, so its effects could not be asked for")
 
 known = {}
-for line in read("licenses/missing.txt").splitlines():
+for line in "".join(read(f) for f in known_in).splitlines():
     if line.strip() and not line.startswith("#"):
         item, _, why = line.partition(" | ")
         known[item.strip()] = why.strip()
@@ -128,7 +194,7 @@ for item in sorted(found.keys() - known.keys()):
     print(f"FAIL  {item} has no entry ({said(item)})")
     bad = 1
 for item in sorted(known.keys() - found.keys()):
-    print(f"FAIL  {item} is not missing any more: take its line out of licenses/missing.txt")
+    print(f"FAIL  {item} is not missing any more: take its line out of {' or '.join(known_in)}")
     bad = 1
 if bad:
     print("\nSay what it is, where it is from and its licence in the list. Where nothing states a licence,\n"
