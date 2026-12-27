@@ -53,6 +53,7 @@ susynth modules add dist/sonicpi
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
+| `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `language/`, `build-language.sh` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md) |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
@@ -100,4 +101,5 @@ as a whole is under AGPL-3.0 or later. `THIRD-PARTY.md` lists each effect, the f
 is in and that file's licence, and when they came in.
 
 susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
-and holds none of this code once the effects have left it.
+and holds none of the effects. [WHAT-CROSSES.md](WHAT-CROSSES.md) says exactly what passes
+between the two, and what they have in common.
