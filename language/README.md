@@ -22,13 +22,14 @@ susynth modules check sonicpi song.rb
 | `answer.rb` | what susynth asks, and the answers |
 | `names.txt` | the names of synths and samples, written by `names.sh` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's,** so a set that leaves something to chance plays the same each time, and other notes than in Sonic Pi |
-| `reader.sha256` | the SHA-256 of the file that this tree builds |
+| `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
+| `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
 | `THIRD-PARTY.md` | where every part is from, and its licence |
 
 ## The same file every time
 
 `go run ./language/build -o reader.wasm` gives the same bytes each time, here and on GitHub's
-computers: a test holds what it builds to `reader.sha256`. Change anything that goes into it, and the test
+computers: a test holds what it builds to `shut/reader.sha256`. Change anything that goes into it, and the test
 says the new sum to write there. Nothing in Ruby can tell one build from another: it is started with
 a clock that stands still, with no chances of its own, no files, no arguments and no environment.
 
@@ -47,6 +48,20 @@ On two cores of a 2.3 GHz Xeon, in susynth's own sandbox:
 | an hour of `blockgame`, the busiest example | 83 s; the longest answer 14 ms |
 
 Memory did not grow in those hours.
+
+## In the helper, shut in
+
+susynth is to run the language in this module's helper program, beside itself and not inside. `susynth-sonicpi-fx
+language` is that: it runs the `reader.wasm` that lies beside it, and no other file than the one it was built for.
+
+**The helper is not shut in, and a set is.** The helper is a program with the rights of whoever plays. What runs
+sets is a sandbox within it (wazero, as in susynth), which is given no folder, no connection, no arguments, no environment
+and nowhere to write: a clock, 512 MB, and the time susynth allows for each answer. The tests ask it for all of that
+in two ways: from Ruby, through the helper as it is given out, and from a guest that is not Ruby and has nothing
+between it and the sandbox. The second is needed, for Ruby carries a file system of its own and says "no such file"
+whatever the sandbox would give.
+
+susynth plays no set through it yet.
 
 ## What a set may do
 

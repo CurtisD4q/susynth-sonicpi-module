@@ -1,7 +1,8 @@
-// Command susynth-sonicpi-fx is the effects helper of susynth's Sonic Pi
-// module: the program susynth runs beside itself to make the sound of the
-// effects this module brings. susynth starts it; there is nothing to run
-// by hand.
+// Command susynth-sonicpi-fx is the helper of susynth's Sonic Pi module: the
+// program susynth runs beside itself to make the sound of the effects this
+// module brings. Started with the word "language" it is Sonic Pi's language
+// instead: it runs the reader.wasm that lies beside it, shut in
+// (language/shut). susynth starts each; there is nothing to run by hand.
 package main
 
 import (
@@ -10,12 +11,21 @@ import (
 	"runtime/debug"
 
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects"
+	"github.com/CurtisD4q/susynth-sonicpi-module/language/shut"
 	"github.com/CurtisD4q/susynth/kit/fxhelp"
+	"github.com/CurtisD4q/susynth/kit/langhelp"
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == langhelp.Arg {
+		if err := langhelp.Serve(shut.Beside(), os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "susynth-sonicpi-fx:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
-		fmt.Println("susynth-sonicpi-fx: the effects helper of susynth's Sonic Pi module. It is started by susynth; there is nothing to run by hand.")
+		fmt.Println("susynth-sonicpi-fx: the helper of susynth's Sonic Pi module. It is started by susynth; there is nothing to run by hand.")
 		return
 	}
 	// what the effects let go is given back to the system before the whole
