@@ -13,8 +13,9 @@ what is there. It is not legal advice, and draws no conclusion about any licence
   that is where the lines and the layout of the shared memory are defined. The kit is susynth's own code, under
   Apache-2.0. None of the effects are in susynth, but two small pieces of code and one table are in both
   (see "What the two have in common").
-- **All this is of the effects only.** Sonic Pi the language, which is in this repository and is
-  not given out yet, does not run beside susynth. It runs inside susynth: see the last part.
+- **All this is of the effects only.** Sonic Pi the language is in this repository and is not given out
+  yet. The owner has decided that it is to run in this module's helper program too. **That is not built yet:** as
+  the code is today, it would run inside susynth. See "Sonic Pi the language".
 
 ## The two programs
 
@@ -127,10 +128,17 @@ This is more than sound and numbers, so it is said here in full.
 
 Nothing in the lines or the memory is of Sonic Pi's but the names of the effects and of their options.
 
-## Sonic Pi the language is another matter
+## Sonic Pi the language
 
 `language/` builds `reader.wasm`: Ruby, with Sonic Pi's words, as one WebAssembly file under this module's
-GPL-3.0. **It is not in any release.** If it is added to susynth, it does not run as this page says:
+GPL-3.0. **It is not in any release.**
+
+**What is decided** (by the owner, 27 December 2026): the language is to run in this module's own helper program, beside
+susynth, and not inside susynth. **It is not built yet.** So what will cross then is not known, and is not said here. This
+page is to be read again against the code, and brought up to date, when it is built.
+
+**What the code does today.** If the language is built from this repository and added to susynth, it does not run as the rest of
+this page says:
 
 - It is not a program beside susynth. **susynth loads it into its own process** and runs it there, in a
   sandbox (wazero, which is compiled into susynth): `internal/modhost` in susynth.
@@ -140,8 +148,7 @@ GPL-3.0. **It is not in any release.** If it is added to susynth, it does not ru
   to the set come out, as JSON. The shapes of these are susynth's, defined in its `kit/modwire`, `kit/lang` and
   `kit/score`. `answer.rb` here reads and writes them. It is Ruby, and the kit, which is Go, is not built into the reader.
 
-So "a program of its own beside susynth" is true of the effects, and is not true of the language. That is for the
-owner to look at before the language is given out.
+So today "a program of its own beside susynth" is true of the effects, and not of the language.
 
 ## Where to look
 
