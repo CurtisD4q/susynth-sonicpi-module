@@ -101,5 +101,5 @@ as a whole is under AGPL-3.0 or later. `THIRD-PARTY.md` lists each effect, the f
 is in and that file's licence, and when they came in.
 
 susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
-and holds none of this code. [WHAT-CROSSES.md](WHAT-CROSSES.md) says exactly what passes
+and holds none of the effects. [WHAT-CROSSES.md](WHAT-CROSSES.md) says exactly what passes
 between the two, and what they have in common.
