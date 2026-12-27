@@ -1,37 +1,19 @@
-# susynth-sonicpi's Sonic Pi runtime. It runs inside the WebAssembly Ruby sandbox and
-# talks to the Go side over stdin/stdout, one tab-separated line per message.
+# Sonic Pi's language, in Ruby: play, sample, live_loop, sync and the rest, and
+# the scheduler that runs them. It was susynth-sonicpi's
+# (internal/rubyvm/runtime.rb at 269f15e; git keeps it here as it came). What
+# susynth asks and is answered is in answer.rb, which is loaded after this.
 #
-# Go -> Ruby                         Ruby -> Go
-#   run  id first last at mode nbytes  ran  id first last   (code accepted)
-#        + code (mode: swap or pass)
-#   kill name                          cue  name
-#   chk  nbytes + code                 err  line thread message
-#   adv  t                             ev   t thread line kind name k=v,... run
-#   stop                               log  text
-#   deck (mix in: the playing loops    bpm  value t
-#        become the old set)           thr+ / thr- name kind
-#   stopold                            ren  name newname
-#   syn  names / smp names             .    (end of reply)
+# Changing a live_loop that is playing starts a new version of it from the
+# beginning of the pass the old one is in. The new version runs silently until
+# the moment the change is heard from, then takes over, so it is heard in
+# place, in time. If it fails before that moment the old version simply keeps
+# playing; if it fails later, the last version that worked comes back, in time.
 #
-# Changing a live_loop that is playing (mode swap) starts a new version of it
-# from the beginning of the pass the old one is in. The new version runs
-# silently until the moment the change was asked for (the next beat or bar),
-# then takes over, so it is heard in place, in time. If it fails before that
-# moment the old version simply keeps playing; if it fails later, the last
-# version that worked comes back, in time. Mode pass is Sonic Pi's way: the
-# new code starts on the loop's next pass.
-#
-# Mixing in a set keeps the loops that are playing as the old set. Their
-# names, cues and syncs are kept apart from the new set's, so both can have
-# a :drums; the old set's tracks are called old/drums.
-#
-# Time is in seconds of the engine's sample clock. Every live_loop, in_thread
-# and run is a Fiber with its own virtual time; sleep moves that time forward
-# and hands control back to the scheduler, which always resumes the thread that
-# is furthest behind. Nothing here ever waits on a real clock.
+# Time is in seconds from the set's start. Every live_loop, in_thread and run is
+# a Fiber with its own virtual time; sleep moves that time forward and hands
+# control back to the scheduler, which always resumes the thread that is
+# furthest behind. Nothing here waits, or looks at a clock.
 
-$stdout.binmode
-$__out = +""
 $__synths = []
 $__synthset = {} # $__synths, to look up
 $__samples = []
@@ -40,74 +22,9 @@ $__sdur = {}
 $__warned = {}
 $__store = {}
 $__caps = []
-# The version of the line protocol with the Go side; vm.go checks it.
-$__protocol = 1
-
-# A field with a tab or a newline in it has them as spaces, so it stays one
-# field on one line. A note's line is sent on every note, so its fields'
-# text is joined in one go, and each is looked at only when one holds a tab
-# or a newline (the line has more tabs than fields, or a newline).
-def __send(*f)
-  t = f.map(&:to_s)
-  line = t.join("\t")
-  line = t.map { |x| x.tr("\t\n", "  ") }.join("\t") if line.count("\t") != f.size - 1 || line.include?("\n")
-  $__out << line << "\n"
-end
-
-# __send_ev sends a sound's line ("ev"): what __send does with these eight
-# fields, in one string. Interpolating takes each field's to_s, as __send
-# does; a field with a tab or a newline goes the long way (__send).
-def __send_ev(time, tname, line, kind, name, kv, run)
-  t = "ev\t#{time}\t#{tname}\t#{line}\t#{kind}\t#{name}\t#{kv}\t#{run}"
-  if t.count("\t") == 7 && !t.include?("\n")
-    $__out << t << "\n"
-  else
-    __send("ev", time, tname, line, kind, name, kv, run)
-  end
-end
-
-# __kv writes a sound's options as k=v,k=v: a Float to 5 places. Formatting
-# a Float is the costly part, and a set plays the same few values over and
-# over, so their text is kept (not 0.0, which -0.0 would find, nor what is
-# not finite).
-$__ftext = {}
-$__ktext = {} # "amp=" for :amp
-$__kctext = {} # ",amp=" for :amp
-def __kv(h)
-  s = +""
-  first = true
-  h.each do |k, v|
-    if first
-      s << ($__ktext[k] ||= "#{k}=".freeze)
-      first = false
-    else
-      s << ($__kctext[k] ||= ",#{k}=".freeze)
-    end
-    if v.is_a?(Float)
-      if (t = $__ftext[v])
-        s << t
-      elsif v != 0.0 && v.finite?
-        $__ftext.clear if $__ftext.size >= 4096
-        s << ($__ftext[v] = v.round(5).to_s.freeze)
-      else
-        s << v.round(5).to_s
-      end
-    else
-      s << (v.is_a?(String) ? v : "#{v}")
-    end
-  end
-  s
-end
-
-def __flush
-  $__out << ".\n"
-  $stdout.write($__out)
-  $stdout.flush
-  $__out = +""
-end
 
 # Whether this machine can do something optional (live audio in, plug-ins),
-# as the Go side said with "cap". Nothing uses it yet.
+# by its name in $__caps. Nothing is on: susynth does these itself, or not yet.
 def __cap?(name)
   $__caps.include?(name.to_s)
 end
@@ -115,7 +32,7 @@ end
 def __warn_once(key, msg)
   return if $__warned[key]
   $__warned[key] = true
-  __send("log", msg, "warn")
+  __said(msg)
 end
 
 # ---- threads and the scheduler ------------------------------------------------
@@ -137,6 +54,10 @@ $__stop_exc = SusynthStop.new
 $__nosleep_exc = SusynthNoSleep.new
 
 class SusynthThread
+  # part is the part of the set it plays as; old, whether it is of a run before
+  # the last; still and still_at, how often it has gone on with its time not
+  # moving (answer.rb)
+  attr_accessor :part, :old, :still, :still_at
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -152,8 +73,8 @@ $__cue_hist = Hash.new { |h, k| h[k] = [] }
 # it runs, but nothing it plays, cues or prints is sent.
 def __silent?(th) = !th.nil? && !th.mute_until.nil? && th.time < th.mute_until - 1e-9
 
-# __tname is the name the Go side knows a thread by.
-def __tname(th) = th.deck == $__deck ? th.name.to_s : "old/#{th.name}"
+# __tname is the name a thread is known by.
+def __tname(th) = th.name.to_s
 
 $__run = []
 $__waiting = Hash.new { |h, k| h[k] = [] }
@@ -165,12 +86,12 @@ $__nosleep_hit = false
 $__nosleep_line = 0
 $__nosleep_left = 0
 $__nosleep_n = 0
-$__nosleep_t0 = 0.0
 
-# A live_loop that never sleeps never yields its fiber, which used to wedge the
+# A live_loop that never sleeps never yields its fiber, which would wedge the
 # whole sandbox. While a fiber is resumed, count what its own code does (not
 # the runtime's) and abandon just that fiber if it runs on too long. Other
-# loops keep their place in the scheduler.
+# loops keep their place in the scheduler. It goes by the count alone, and not
+# by a clock as well, so that a set plays the same on a slow computer.
 #
 # Code that runs is armed (__arm): each block, lambda and method body
 # in it calls __btick, and each while/until/for pass __tick, so the count
@@ -183,12 +104,9 @@ $__nosleep_t0 = 0.0
 $__traced_runs = {}
 $__guard_on = false # true while __step resumes a fiber, until the guard fires
 $__guard = TracePoint.new(:line, :call, :b_call) do |tp|
-  next if $__nosleep_hit || tp.path == "-e"
+  next if $__nosleep_hit || tp.path.start_with?("-e")
   $__nosleep_n += 1
   overdue = $__nosleep_n >= 4_000
-  if !overdue && ($__nosleep_n & 15).zero?
-    overdue = Process.clock_gettime(Process::CLOCK_MONOTONIC) - $__nosleep_t0 > 0.25
-  end
   next unless overdue
   $__nosleep_hit = true
   $__nosleep_line = tp.lineno
@@ -205,9 +123,6 @@ def __btick
   return if !$__guard_on || $__nosleep_hit
   n = ($__nosleep_n += 4)
   overdue = n >= 4_000
-  if !overdue && (n & 15).zero?
-    overdue = Process.clock_gettime(Process::CLOCK_MONOTONIC) - $__nosleep_t0 > 0.25
-  end
   return unless overdue
   $__nosleep_hit = true
   $__nosleep_line = __buffer_line(caller_locations(1, 12))
@@ -217,14 +132,11 @@ def __btick
 end
 
 # An empty `while true; end` never changes line and never calls a method, so
-# the trace above does not see it. __arm_spins plants one __tick per pass in
+# the trace above does not see it. __planted plants one __tick per pass in
 # while/until/for; __tick shares the same budget and abandons the fiber.
 def __tick
   $__nosleep_n += 1
   overdue = $__nosleep_n >= 4_000
-  if !overdue && ($__nosleep_n & 15).zero?
-    overdue = Process.clock_gettime(Process::CLOCK_MONOTONIC) - $__nosleep_t0 > 0.25
-  end
   return unless overdue
   $__nosleep_hit = true
   $__nosleep_line = __buffer_line(caller_locations(1, 12))
@@ -232,57 +144,16 @@ def __tick
   raise $__nosleep_exc
 end
 
-def __walk_spins(node, edits)
-  return unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
-  case node.type
-  when :WHILE, :UNTIL
-    __mark_spin(node, node.children[1], edits)
-  when :FOR
-    __mark_spin(node, node.children[2], edits)
-  end
-  node.children.each do |c|
-    case c
-    when RubyVM::AbstractSyntaxTree::Node then __walk_spins(c, edits)
-    when Array then c.each { |x| __walk_spins(x, edits) }
-    end
-  end
-end
-
-def __mark_spin(node, _body, edits)
-  edits << node.last_lineno
-end
-
+# __arm_spins plants them, and nothing else, in code that is to be traced.
 def __arm_spins(code)
-  ast = __parse(code)
-  edits = []
-  __walk_spins(ast, edits)
-  __tick_lines(code, edits)
+  __planted(code, __parse(code), 1, nil, false)
 rescue SyntaxError
   code
 end
 
-# __tick_lines plants __tick on the lines __walk_spins found.
-def __tick_lines(code, edits)
-  return code if edits.empty?
-  lines = code.lines
-  edits.uniq.each do |ln|
-    i = ln - 1
-    next if i.negative? || i >= lines.size || lines[i].include?("__tick")
-    line = lines[i]
-    if line.match?(/\bend\b/)
-      # block form: the tick sits inside the body, on the end line, so an
-      # empty `while true; end` still calls __tick every pass
-      lines[i] = line.sub(/^(.*)\bend\b/, "\\1__tick; end")
-    elsif (m = line.match(/\A(.*)\b(while|until)\b(.*)\z/))
-      lines[i] = "(__tick; #{m[1].strip}) #{m[2]}#{m[3]}"
-    end
-  end
-  lines.join
-end
-
 # __arm plants __btick at the start of every block, lambda and method body
 # in code, on the line where the body starts, so line numbers stay as they
-# are, and __tick in each while/until/for as __arm_spins does. It returns nil
+# are, and __tick in each while/until/for. It returns nil
 # when code is not to be armed (it evaluates strings of code) or cannot be,
 # and the run is traced instead; if Ruby will not take what it returns,
 # __eval_armed falls back to tracing too.
@@ -293,7 +164,13 @@ end
 # tick.
 def __arm(code, ast = nil, first = 1, last = nil)
   return nil if __trace?(code)
-  ast ||= RubyVM::AbstractSyntaxTree.parse(code)
+  __planted(code, ast || RubyVM::AbstractSyntaxTree.parse(code), first, last, true)
+rescue SyntaxError, ArgumentError, NoMethodError, TypeError
+  nil
+end
+
+# __planted is code with its ticks: __btick only when bodies says so.
+def __planted(code, ast, first, last, bodies)
   last ||= first + code.count("\n")
   starts = [0]
   code.each_line { |l| starts << starts.last + l.bytesize }
@@ -302,40 +179,47 @@ def __arm(code, ast = nil, first = 1, last = nil)
   at = ->(line, col) { starts[line - first] + col }
   src = code.b
   ins = []
-  spins = []
-  __walk_arm(ast, src, at, first, last, ins, spins)
+  __walk_arm(ast, src, at, first, last, ins, bodies)
   out = src.dup
   # from the end, so each offset is still right when it is used
   ins.each_with_index.sort_by { |(o, _), i| [-o, -i] }.each { |(o, t), _| out.insert(o, t) }
   out.force_encoding(code.encoding)
-  return nil unless out.valid_encoding?
-  __tick_lines(out, spins.map { |ln| ln - first + 1 })
-rescue SyntaxError, ArgumentError, NoMethodError, TypeError
-  nil
+  raise ArgumentError, "a tick in the middle of a letter" unless out.valid_encoding?
+  out
 end
 
 # __walk_arm finds, in the nodes wholly on lines first..last, where to plant
-# __btick (ins: [offset, text]) and the lines __walk_spins would give __tick.
-def __walk_arm(node, src, at, first, last, ins, spins)
+# __btick and, in while, until and for, __tick (ins: [offset, text]).
+def __walk_arm(node, src, at, first, last, ins, bodies)
   return unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
   return if node.last_lineno < first || node.first_lineno > last
   inside = node.first_lineno >= first && node.last_lineno <= last
   if inside
     case node.type
-    when :WHILE, :UNTIL, :FOR
-      spins << node.last_lineno
+    when :WHILE, :UNTIL
+      # in what the loop asks before each pass, wherever it is written: before
+      # the loop's lines, or after them (x += 1 while y)
+      ask = node.children[0]
+      if ask.is_a?(RubyVM::AbstractSyntaxTree::Node)
+        ins << [at.(ask.first_lineno, ask.first_column), "(__tick; "]
+        ins << [at.(ask.last_lineno, ask.last_column), ")"]
+      end
+    when :FOR
+      # before its end, so that an empty one is counted too
+      e = at.(node.last_lineno, node.last_column) - 3
+      ins << [e, "; __tick; "] if e >= 0 && src.byteslice(e, 3) == "end"
     when :ITER, :LAMBDA
       scope = node.children.last
-      __plant(node, scope, src, at, ins, false) if scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
+      __plant(node, scope, src, at, ins, false) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
     when :DEFN, :DEFS
       scope = node.children.last
-      __plant(node, scope, src, at, ins, true) if scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
+      __plant(node, scope, src, at, ins, true) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
     end
   end
   node.children.each do |c|
     case c
-    when RubyVM::AbstractSyntaxTree::Node then __walk_arm(c, src, at, first, last, ins, spins)
-    when Array then c.each { |x| __walk_arm(x, src, at, first, last, ins, spins) }
+    when RubyVM::AbstractSyntaxTree::Node then __walk_arm(c, src, at, first, last, ins, bodies)
+    when Array then c.each { |x| __walk_arm(x, src, at, first, last, ins, bodies) }
     end
   end
 end
@@ -378,14 +262,14 @@ def __trace?(code) = code.match?(/\b(?:eval|instance_eval|class_eval|module_eval
 # compiling this very code (its path), raised where none of it is running.
 # Code that runs and compiles other code (run_code) and fails is an error
 # in the code, and is reported as one.
-def __eval_armed(armed, plain, path, line, run_id)
-  return __traced { TOPLEVEL_BINDING.eval(plain, path, line) } unless armed
+def __eval_armed(armed, plain, path, line, run_id, where = TOPLEVEL_BINDING)
+  return __traced { where.eval(plain, path, line) } unless armed
   begin
-    TOPLEVEL_BINDING.eval(armed, path, line)
+    where.eval(armed, path, line)
   rescue SyntaxError => e
     raise unless e.path == path && (e.backtrace_locations || []).none? { |l| l.path == path }
     $__traced_runs[run_id.to_i] = true if run_id
-    __traced { TOPLEVEL_BINDING.eval(__arm_spins(plain), path, line) }
+    __traced { where.eval(__arm_spins(plain), path, line) }
   end
 end
 
@@ -405,7 +289,8 @@ end
 
 # SPRng is Sonic Pi's random stream (SonicPi::Core::SPRand): every random
 # number is read from a fixed table of 441000 values, at seed + index, so the
-# same code makes the same choices as in Sonic Pi. Each thread has its own;
+# same code makes the same choices each time. The tables are this module's own
+# (chance/); with Sonic Pi's the choices are Sonic Pi's. Each thread has its own;
 # nidx counts the threads it has started, which seeds them.
 $__rstreams = {}
 class SPRng
@@ -485,14 +370,15 @@ def __report(e, th)
   msg = e.message.to_s.lines.first.to_s.strip
   msg = "#{e.class}: #{msg}" unless e.instance_of?(RuntimeError)
   if e.is_a?(NoMemoryError)
-    # Ruby has a fixed amount of memory (vm.go's memoryLimit)
+    # susynth gives Ruby a fixed amount of memory
     msg = "Ruby's memory is full: this keeps more than it can hold (#{msg})"
   end
   where = th.kind == :loop ? "live_loop :#{th.name}: " : ""
-  __send("err", line, __tname(th), where + msg)
+  __wrong(line, th, where + msg)
 end
 
 def __spawn(kind, name, parent, at, ctx: nil, &body)
+  __room_for_a_thread if kind != :run
   th = SusynthThread.new
   th.name, th.kind, th.alive = name, kind, true
   th.time = at
@@ -502,6 +388,8 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
+  th.still, th.still_at = 0, at
+  th.part = __part_of(name, kind, parent)
   # a run starts at seed 0, as each run does in Sonic Pi; threads seed theirs
   # from their parent's stream
   pc = parent ? parent.ctx : $__main_ctx
@@ -514,7 +402,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
       line = $__nosleep_line.to_i
       $__nosleep_hit = false
       where = th.kind == :loop ? "live_loop :#{th.name}: " : ""
-      __send("err", line, __tname(th), where + "did not sleep: add a sleep inside the loop")
+      __wrong(line, th, where + "did not sleep: add a sleep inside the loop")
       __loop_fallback(th) if th.kind == :loop
     rescue Exception => e
       __report(e, th)
@@ -522,7 +410,6 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
     :done
   end
   $__run << th
-  __send("thr+", __tname(th), kind)
   th
 end
 
@@ -533,7 +420,6 @@ def __finish(th)
   $__waiting.each_value { |list| list.delete(th) }
   key = [th.deck, th.name]
   $__loops.delete(key) if th.kind == :loop && $__loops[key].equal?(th)
-  __send("thr-", __tname(th), th.kind)
   __end_fiber(th)
 end
 
@@ -564,7 +450,7 @@ def __nosleep_finish(th)
     line = loc[1]
   end
   where = th.kind == :loop ? "live_loop :#{th.name}: " : ""
-  __send("err", line, __tname(th), where + "did not sleep: add a sleep inside the loop")
+  __wrong(line, th, where + "did not sleep: add a sleep inside the loop")
   __loop_fallback(th) if th.kind == :loop
   __finish(th)
 end
@@ -578,7 +464,6 @@ def __step(th)
   $__cur = th
   $__nosleep_hit = false
   $__nosleep_n = 0
-  $__nosleep_t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   traced = $__traced_runs.key?(th.run_id.to_i)
   $__guard_on = true
   $__guard.enable if traced
@@ -600,44 +485,11 @@ def __step(th)
   end
 end
 
-def __advance(limit)
-  steps = 0
-  idle = 0
-  $__waiting.values.flatten.each do |w|
-    __finish(w) if w.alive && w.retire_at && w.retire_at < limit
-  end
-  loop do
-    # at the same moment, a run goes first: a change timed for a beat must be
-    # in place before anything plays on that beat
-    th = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
-    break if th.nil? || th.time >= limit
-    before = th.time
-    catching_up = __silent?(th)
-    __step(th)
-    steps += 1 unless catching_up
-    # sleep 0 yields, so the line guard never sees a long run, but virtual
-    # time does not move and this loop would never reach `limit`.
-    if th.alive && th.time <= before + 1e-9
-      idle += 1
-    else
-      idle = 0
-    end
-    if th.alive && idle >= 48
-      __nosleep_finish(th)
-      idle = 0
-    elsif steps >= 4_000
-      stuck = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
-      __nosleep_finish(stuck) if stuck && stuck.time < limit
-      steps = 0
-    end
-  end
-end
-
 def __kill_named(name)
   name = name.to_s.sub(/\A:/, "")
   list = ($__run + $__waiting.values.flatten).uniq.select { |th| th.alive && __tname(th) == name }
   if list.empty?
-    __send("log", ":#{name} is not running")
+    __said(":#{name} is not running")
     return
   end
   list.each { |th| __finish(th) }
@@ -659,20 +511,6 @@ def __stop_all
 end
 
 def __threads = ($__run + $__waiting.values.flatten).uniq.select(&:alive)
-
-# __new_deck makes the loops that are playing the old set, ready for a set to
-# be mixed in. An old set that is still there stops first.
-def __new_deck
-  __threads.each { |th| __finish(th) if th.deck < $__deck }
-  names = __threads.map { |th| th.name.to_s }.uniq
-  $__deck += 1
-  names.each { |n| __send("ren", n, "old/#{n}") }
-  $__main_ctx = __default_ctx
-end
-
-def __stop_old
-  __threads.each { |th| __finish(th) if th.deck < $__deck }
-end
 
 # Settings made at the top level of a run (use_bpm, use_synth…) also become the
 # defaults for later runs, so ^E on a single loop keeps the file's tempo even
@@ -765,7 +603,6 @@ def __cue(name, val, log)
     end
   end
   $__waiting[key] = keep unless keep.empty?
-  __send("cue", deck == $__deck ? name.to_s : "old/#{name}") if log
   nil
 end
 
@@ -787,6 +624,7 @@ def live_loop(name = nil, **opts, &blk)
   end
   raise ArgumentError, "live_loop :#{name} needs a do ... end block" unless blk
   name = name.to_sym
+  return nil if $__stopped[name.to_s]
   $__section_loops << name if $__section_loops
   parent = __need_thread("live_loop")
   cur = $__loops[[parent.deck, name]]
@@ -804,6 +642,7 @@ def live_loop(name = nil, **opts, &blk)
     # The new version starts where the old one's pass started and is heard
     # from now (this run starts on the beat or bar the change waits for).
     cur.retire_at = parent.time
+    $__retiring << cur
     __loop_version(name, blk, parent.ctx, parent, cur.pass_start, prev: cur, mute_until: parent.time)
     return nil
   end
@@ -884,7 +723,7 @@ def __loop_fallback(me)
   if __silent?(me) && pv&.alive
     pv.retire_at = nil
     $__loops[key] = pv
-    __send("log", ":#{me.name} kept the old version")
+    __said(":#{me.name} kept the old version")
     return
   end
   gb = me.good_block
@@ -898,7 +737,7 @@ def __loop_fallback(me)
   fb.iteration = me.pass_iter
   fb.good_block, fb.good_ctx, fb.good_run = gb, me.good_ctx, me.good_run
   $__loops[key] = fb
-  __send("log", ":#{me.name} went back to the version that worked")
+  __said(":#{me.name} went back to the version that worked")
 end
 
 # ---- arrangement ------------------------------------------------------------
@@ -907,7 +746,7 @@ end
 # section starts, the loops it does not start again are stopped, and the
 # last section's loops stop when it ends (or the song goes round again with
 # repeat: true). Each section cues its name, so other code can sync on it.
-# This is susynth-sonicpi's own; Sonic Pi has no arrangement.
+# This is susynth's own; Sonic Pi has no arrangement.
 #
 #   song do
 #     section :intro, bars: 4 do
@@ -933,14 +772,6 @@ end
 # names, the one playing, and a jump that has been asked for.
 $__song = nil
 
-def __song_tell
-  s = $__song
-  return __send("sec", "", "0", "", "", "0") unless s
-  g = s[:goto]
-  nxt = g ? s[:names][g[:index]] : (s[:hold] ? s[:current] : nil)
-  __send("sec", s[:current].to_s, s[:bars].to_s, s[:names].join(","), nxt.to_s, (g ? g[:hold] : s[:hold]) ? "1" : "0")
-end
-
 # goto_section :chorus has the song that is playing go to that section when
 # the one playing now ends, instead of the next in order. at: :bar goes at
 # the next bar line; hold: true stays in the section, going round it, until
@@ -964,7 +795,6 @@ def goto_section(name, at: :end, hold: false)
         end
   raise ArgumentError, "the song has no section :#{n}; it has #{s[:names].map(&:inspect).join(', ')}" unless i
   s[:goto] = { index: i, at: at.to_s.to_sym, hold: hold ? true : false }
-  __song_tell
   nil
 end
 
@@ -997,8 +827,7 @@ def song(name: :song, repeat: false, &blk)
       playing = started
       cue sname
       st[:current], st[:bars] = sname, bars
-      __song_tell if $__song.equal?(st)
-      __send("log", "section :#{sname} (#{bars.to_i == bars ? bars.to_i : bars} bars)")
+      __said("section :#{sname} (#{bars.to_i == bars ? bars.to_i : bars} bars)")
       # a bar at a time, so a jump asked for at: :bar is taken at the next one
       done = 0.0
       while done < bars
@@ -1022,7 +851,6 @@ def song(name: :song, repeat: false, &blk)
     playing.each { |l| __kill_named(l) }
     if $__song.equal?(st)
       $__song = nil
-      __song_tell
     end
   end
   nil
@@ -1032,7 +860,11 @@ def in_thread(name: nil, delay: 0, sync: nil, seed: nil, **_opts, &blk)
   parent = __need_thread("in_thread")
   n = name ? name.to_sym : :thread
   rng = parent.ctx[:rng].child(seed) # before the name check, as in Sonic Pi
-  return nil if name && $__run.any? { |t| t.name == n }
+  return nil if name && $__stopped[n.to_s]
+  if name && (cur = __threads.find { |t| t.name == n })
+    return nil unless cur.old # one of this name is playing
+    __finish(cur) # the set before's: the new one takes its place
+  end
   __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
     sync(sync) if sync
     sleep(delay) if delay.to_f > 0
@@ -1132,7 +964,7 @@ def __grid_move(th, beat)
 end
 
 def __link_on(c)
-  __warn_once("nolink", "Link is off in Settings, so use_bpm :link keeps to susynth-sonicpi's own tempo") unless __cap?(:link)
+  __warn_once("nolink", "Link is off in Settings, so use_bpm :link keeps to susynth's own tempo") unless __cap?(:link)
   c[:link] = true
   c[:bpm] = __grid_bpm($__cur ? $__cur.time : 0.0)
 end
@@ -1155,10 +987,10 @@ end
 def link_sync(quantum = 4, phase = 0, **o) = link(quantum, phase, **o)
 
 # set_link_bpm! changes the tempo for everyone in the Link session (or, with
-# Link off, susynth-sonicpi's own tempo), from the time the code has reached.
+# Link off, susynth's own tempo), from the time the code has reached.
 def set_link_bpm!(bpm)
   raise ArgumentError, "set_link_bpm! needs a tempo, like set_link_bpm! 120" unless bpm.is_a?(Numeric) && bpm.positive?
-  __send("lbpm", bpm.to_f, format("%.6f", $__cur ? $__cur.time : 0))
+  __undone("set_link_bpm!", "set_link_bpm! does nothing in susynth")
   nil
 end
 
@@ -1181,7 +1013,7 @@ def use_bpm(b, &blk)
   b = b.to_f
   __top_set(:link, false)
   __top_set(:bpm, b)
-  __send("bpm", b, format("%.6f", $__cur ? $__cur.time : 0)) if $__cur.nil? || $__cur.kind == :run
+  __tempo(b) if $__cur&.kind == :run
   nil
 end
 
@@ -1231,7 +1063,18 @@ def note_info(n) = note(n)
 def midi_to_hz(n) = 440.0 * 2**((note(n) - 69) / 12.0)
 def hz_to_midi(f) = 69 + 12 * Math.log2(f.to_f / 440.0)
 
-# Sonic Pi's chords (app/server/ruby/lib/sonicpi/chord.rb), plus :power, :sus and :m7b9.
+# The two tables that follow, CHORDS and SCALES, are Sonic Pi's
+# (app/server/ruby/lib/sonicpi/chord.rb and scale.rb, "Ported from Overtone"), and
+# have its notice:
+#
+#   Copyright 2013, 2014, 2015, 2016 by Sam Aaron (http://sam.aaron.name).
+#   All rights reserved.
+#
+#   Permission is granted for use, copying, modification, and
+#   distribution of modified versions of this work as long as this
+#   notice is included.
+
+# Sonic Pi's chords, plus :power, :sus and :m7b9.
 CHORDS = {
   "1" => [0], "5" => [0, 7], "+5" => [0, 4, 8], "m+5" => [0, 3, 8], "sus2" => [0, 2, 7],
   "sus4" => [0, 5, 7], "6" => [0, 4, 7, 9], "m6" => [0, 3, 7, 9], "7sus2" => [0, 2, 7, 10],
@@ -1263,7 +1106,7 @@ CHORDS = {
   "m7b9" => [0, 3, 7, 10, 13]
 }.freeze
 
-# Sonic Pi's scales (app/server/ruby/lib/sonicpi/scale.rb) as steps between notes, plus
+# Sonic Pi's scales as steps between notes, plus
 # :natural_minor, :kumai and :gong_scale. The Turkish makams use fractions of a semitone.
 SCALES = {
   diatonic: [2, 2, 1, 2, 2, 2, 1], ionian: [2, 2, 1, 2, 2, 2, 1], major: [2, 2, 1, 2, 2, 2, 1],
@@ -1692,20 +1535,25 @@ end
 
 def current_synth = __ctx[:synth]
 def synth_names = $__synths.map(&:to_sym)
-def sample_names(*_a) = Ring.new($__samples.map(&:to_sym))
-def all_sample_names = sample_names
+# sample_names :ambi is the group's samples, in the order of their names
+def sample_names(group)
+  names = $__samples.select { |n| n.start_with?("#{group}_") }
+  raise ArgumentError, "there is no group of samples #{group.inspect}" if names.empty?
+  Ring.new(names.sort.map(&:to_sym))
+end
+def all_sample_names = Ring.new($__samples.map(&:to_sym))
 def fx_names = $__fxunits.map(&:to_sym)
 
 SOUND_IN = %w[sound_in sound_in_stereo].freeze
 SAMPLE_PLAYERS = %w[mono_player stereo_player basic_mono_player basic_stereo_player].freeze
 
 # __synth_name gives the synth to play: the name asked for, or :beep with a
-# warning when susynth-sonicpi hasn't got it, so the music carries on.
+# warning when susynth hasn't got it, so the music carries on.
 def __synth_name(s)
   n = s.to_s
   n = n.sub(/\A:/, "") if n.start_with?(":")
   return n.to_sym if $__synths.empty? || $__synthset.key?(n) || SOUND_IN.include?(n) || SAMPLE_PLAYERS.include?(n)
-  __warn_once("syn#{n}", "synth #{s.inspect} isn't in susynth-sonicpi; :beep plays instead")
+  __warn_once("syn#{n}", "synth #{s.inspect} isn't in susynth; :beep plays instead")
   :beep
 end
 
@@ -1733,7 +1581,7 @@ def with_fx(name, reps: 1, **opts, &blk)
   opts = opts.dup
   return __with_fx_unit(name, reps, opts, &blk) if $__fxunitset.key?(name.name)
   node = SusynthNode.new(:fx, name, nil, [], opts)
-  msg = FX_DRY.include?(name) ? "does nothing in susynth-sonicpi" : "isn't available in susynth-sonicpi"
+  msg = FX_DRY.include?(name) ? "does nothing in susynth" : "isn't available in susynth"
   __warn_once("fx#{name}", "with_fx #{name.inspect} #{msg}; the block plays without it")
   r = nil
   reps.to_i.times { r = blk.call(node) }
@@ -1775,7 +1623,7 @@ def __with_fx_unit(name, reps, opts, &blk)
   if name == :record || name == "record"
     b = __buffer_of(opts[:buffer])
     unless b
-      __warn_once("fxrecord", "with_fx :record does nothing in susynth-sonicpi without a buffer: (buffer(:name, seconds)); the block plays without it")
+      __warn_once("fxrecord", "with_fx :record does nothing in susynth without a buffer: (buffer(:name, seconds)); the block plays without it")
       r = nil
       reps.to_i.times { r = blk.call(SusynthNode.new(:fx, name, nil, [], opts)) }
       return r
@@ -1823,8 +1671,7 @@ def __fx_emit(kind, name, kv, line = nil)
     line = __buffer_line(caller_locations(2, 3))
     line = __buffer_line(caller_locations(2, 12)) if line.zero?
   end
-  s = __kv(kv)
-  __send_ev(format("%.6f", th.time), __tname(th), line, kind, name, s, th.run_id.to_i)
+  __event(kind, name, kv, th, line)
 end
 
 def __beats(o, k, bpm) = o.key?(k) ? o[k].to_f * 60.0 / bpm : nil
@@ -1844,9 +1691,8 @@ def __emit(kind, name, o, delay = 0.0)
   # the caller's caller is nearly always the code itself: one frame first
   l = caller_locations(2, 1)&.first
   line = l && l.path == "buffer" ? l.lineno : __buffer_line(caller_locations(2, 12))
-  kv = __kv(o)
   return if __silent?(th)
-  __send_ev(format("%.6f", th.time + delay), __tname(th), line, kind, name, kv, th.run_id.to_i)
+  __event(kind, name, o, th, line, delay)
 end
 
 # A node stands for a sound that has started (a note, a sample or an effect),
@@ -1888,7 +1734,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   o = c[:sdef].merge(opts)
   return nil if o.key?(:on) && !o[:on]
   sn = o.delete(:synth) || c[:synth]
-  __warn_once("outbus", "out_bus: / in_bus: aren't in susynth-sonicpi; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
+  __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   if (pl = c[:plugin]) && !opts.key?(:synth) && __cap?(:plugins)
     return __plugin_play(pl, none ? :__none : n, opts, c)
   end
@@ -2064,7 +1910,7 @@ def sample(name = nil, *rest, **opts, &_blk)
     if !$__sampleset.key?(n) && $__buffers.key?(n)
       n = $__buffers[n].sample_name # a recording by its name: sample :take
     elsif !$__samples.empty? && !$__sampleset.key?(n)
-      __warn_once("smp#{n}", "sample #{name.inspect} isn't in susynth-sonicpi yet; it is skipped")
+      __warn_once("smp#{n}", "sample #{name.inspect} isn't in susynth; it is skipped")
       return nil
     end
   when String
@@ -2083,7 +1929,7 @@ def sample(name = nil, *rest, **opts, &_blk)
     return nil
   else raise ArgumentError, "sample needs a name like :bd_haus or a path to a .wav file"
   end
-  __warn_once("outbus", "out_bus: / in_bus: aren't in susynth-sonicpi; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
+  __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   bpm = c[:bpm]
   st, fi = __sample_region(o)
   ev = { amp: (o[:amp] || 1).to_f * (o[:pre_amp] || 1).to_f, pan: (o[:pan] || 0).to_f, rate: __sample_rate(n, o, bpm) }
@@ -2100,7 +1946,7 @@ def sample(name = nil, *rest, **opts, &_blk)
   ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
   ev[:r] = o[:release].to_f * 60.0 / bpm if o.key?(:release)
   ev.delete(:s) if ev[:s] && ev[:s] < 0 # sustain: -1 is Sonic Pi's "to the end"
-  __warn_once("smpon", "sample onset: isn't in susynth-sonicpi; the whole sample plays") if o[:onset]
+  __warn_once("smpon", "sample onset: isn't in susynth; the whole sample plays") if o[:onset]
   ev[:bus] = __ctx[:bus] if __ctx[:bus]
   __sends(ev, __ctx)
   pitch = o[:pitch]
@@ -2333,19 +2179,6 @@ def __osc_to(host, port)
   [h, p]
 end
 
-def __osc_arg(a)
-  case a
-  when Integer then "i:#{a.clamp(-2**31, 2**31 - 1)}"
-  when Float then "f:#{a}"
-  when true then "T:"
-  when false then "F:"
-  when nil then "N:"
-  when Symbol, String then "s:#{a.to_s.tr("\t\n", "  ")}"
-  else
-    a.respond_to?(:to_f) ? "f:#{a.to_f}" : "s:#{a.to_s.tr("\t\n", "  ")}"
-  end
-end
-
 def __osc_send(host, port, path, args)
   th = __need_thread("osc")
   path = path.to_s
@@ -2355,7 +2188,7 @@ def __osc_send(host, port, path, args)
   # the caller's caller is nearly always the code itself: one frame first
   l = caller_locations(2, 1)&.first
   line = l && l.path == "buffer" ? l.lineno : __buffer_line(caller_locations(2, 12))
-  __send("osc", format("%.6f", th.time), __tname(th), line, h, p, path, *args.map { |a| __osc_arg(a) })
+  __event("osc", path, { host: h, port: p, args: args }, th, line)
   nil
 end
 
@@ -2397,13 +2230,12 @@ def __ext_cue(path, t, val)
         if (s = $__song)
           s[:hold] = !s[:hold]
           s[:goto] = nil
-          __song_tell
         end
       else
         goto_section(name, at: at || "end", hold: hold == "hold")
       end
     rescue ArgumentError => e
-      __send("log", e.message, "warn")
+      __said(e.message)
     end
     return
   end
@@ -2428,22 +2260,7 @@ def __ext_cue(path, t, val)
     end
     keep.empty? ? $__waiting.delete(k) : ($__waiting[k] = keep)
   end
-  __send("cue", path) if $__cue_log
   nil
-end
-
-def __decode_args(f)
-  f.map do |a|
-    t, v = a.split(":", 2)
-    case t
-    when "i" then v.to_i
-    when "f" then v.to_f
-    when "T" then true
-    when "F" then false
-    when "N" then nil
-    else v.to_s
-    end
-  end
 end
 
 %i[use_debug use_arg_checks use_timing_guarantees use_real_time use_sched_ahead_time
@@ -2481,14 +2298,14 @@ end
 
 def puts(*a)
   return nil if __silent?($__cur)
-  __send("log", a.map(&:to_s).join(" "))
+  __said(a.map(&:to_s).join(" "))
   nil
 end
 
 def print(*a) = puts(*a)
 
 def p(*a)
-  __send("log", a.map(&:inspect).join(" ")) unless __silent?($__cur)
+  __said(a.map(&:inspect).join(" ")) unless __silent?($__cur)
   a.size <= 1 ? a.first : a
 end
 
@@ -2502,10 +2319,12 @@ class String
   def ring = Ring.new(chars)
   def tick(*a, **o) = ring.tick(*a, **o)
   def look(*a, **o) = ring.look(*a, **o)
+  def shuffle = chars.shuffle.join
 end
 
 class Symbol
   def ring = to_s.ring
+  def shuffle = to_s.shuffle.to_sym
   def +(o) = rest? ? self : note(self) + (o.is_a?(Symbol) ? note(o) : o)
   def -(o) = rest? ? self : note(self) - (o.is_a?(Symbol) ? note(o) : o)
   def to_f = rest? ? 0.0 : note(self).to_f
@@ -2694,7 +2513,7 @@ end
 
 # track_level, track_filter and track_mute do in code what the live keys do
 # to a track (Alt+- and =, Alt+, and ., Alt+u), at the time the code reaches.
-# They are susynth-sonicpi's own (Sonic Pi has no track mixer); Alt+w writes the
+# They are susynth's own (Sonic Pi has no track mixer); Alt+w writes the
 # moves played live as code that uses them.
 def __track_ctl(name, op, v)
   n = name.to_s.sub(/\A:/, "")
@@ -2736,7 +2555,7 @@ end
 def track_mute(name, on = true) = __track_ctl(name, :mute, on ? 1 : 0)
 
 # Plug-ins: third-party instruments (CLAP) played from code. They are
-# susynth-sonicpi's own words; Sonic Pi does not host plug-ins.
+# susynth's own words; Sonic Pi does not host plug-ins.
 #
 #   use_plugin "Surge XT"        # play and synth-less notes now go to it
 #   play :e3, sustain: 2, vel: 0.9
@@ -2765,7 +2584,7 @@ def __plugin_key(k) = k.to_s.downcase.gsub(/[^a-z0-9]/, "")
 def __plugin_want(name, preset = nil)
   return unless name
   unless __cap?(:plugins)
-    __warn_once("noplug", "plug-ins can't run here (the susynth-sonicpi-plughost helper is missing, or this system isn't supported yet); the built-in synth plays instead")
+    __warn_once("noplug", "plug-ins can't run here from code: name one in a comment line; the built-in synth plays instead")
     return
   end
   if preset
@@ -2800,7 +2619,7 @@ end
 # sending, and with a block the send lasts for the block. What is sent is
 # the note as its loop's fader leaves it (a muted loop sends nothing),
 # before any with_fx around it. Stop ends the buses; running the set makes
-# them again. bus and send are susynth-sonicpi's own.
+# them again. bus and send are susynth's own.
 $__buses = {}
 def bus(name, fx = nil, plugin: nil, preset: nil, sidechain: nil, **opts)
   key = name.to_s.sub(/\A:/, "")
@@ -2809,7 +2628,7 @@ def bus(name, fx = nil, plugin: nil, preset: nil, sidechain: nil, **opts)
   if plugin
     n = __plugin_name(plugin)
     unless __cap?(:plugins)
-      __warn_once("noplug", "plug-ins can't run here (the susynth-sonicpi-plughost helper is missing, or this system isn't supported yet); the built-in synth plays instead")
+      __warn_once("noplug", "plug-ins can't run here from code: name one in a comment line; the built-in synth plays instead")
       # the bus is there, so send to it works; with no effect in it, what
       # is sent to it is not heard, as with a plug-in that is missing
       $__buses[key] ||= { id: __node_id, fx: "plugin:#{n}" }
@@ -2904,7 +2723,7 @@ def with_plugin_fx(name, preset: nil, **opts, &blk)
   n = __plugin_name(name)
   raise ArgumentError, "with_plugin_fx needs a plug-in's name, like with_plugin_fx \"Dragonfly Hall Reverb\" do ... end" unless n
   unless __cap?(:plugins)
-    __warn_once("noplug", "plug-ins can't run here (the susynth-sonicpi-plughost helper is missing, or this system isn't supported yet); the built-in synth plays instead")
+    __warn_once("noplug", "plug-ins can't run here from code: name one in a comment line; the built-in synth plays instead")
     return blk.call(SusynthNode.new(:fx, n, nil, [], opts))
   end
   wanted = n
@@ -3037,7 +2856,7 @@ end
 # once those beats have passed, in time, because the recording starts as
 # late as the input arrives (the delay Settings shows for Audio input).
 # monitor: true lets the input be heard while it records, stereo: false
-# records the left input on both sides. It is susynth-sonicpi's own word; in Sonic
+# records the left input on both sides. It is susynth's own word; in Sonic
 # Pi the same is with_fx :record around a sound_in.
 def record_input(name, beats = 4, monitor: false, stereo: true)
   raise ArgumentError, "record_input needs a name for the recording, like record_input :take, 4" if name.nil? || name.to_s.empty?
@@ -3093,7 +2912,7 @@ end
 
 %i[run_file eval_file load_buffer load_example load_synthdef load_synthdefs].each do |m|
   define_method(m) do |*_a, **_o|
-    __warn_once("file#{m}", "#{m} can't read other files from inside susynth-sonicpi; it is skipped")
+    __warn_once("file#{m}", "#{m} can't read other files from inside susynth; it is skipped")
     nil
   end
 end
@@ -3147,7 +2966,7 @@ def midi_pc(program, **o) = midi_program_change(program, **o)
    track_control track_midi track_midi_all_notes_off track_midi_cc track_midi_note_off
    track_midi_note_on track_midi_pitch_bend].each do |m|
   define_method(m) do |*_a, **_o|
-    __warn_once("io#{m}", "#{m} needs Sonic Pi's app or a device; it does nothing in susynth-sonicpi")
+    __warn_once("io#{m}", "#{m} needs Sonic Pi's app or a device; it does nothing in susynth")
     nil
   end
 end
@@ -3168,13 +2987,13 @@ end
 # the samples folder in Settings instead, so these carry on with a note.
 %i[use_sample_pack use_sample_pack_as].each do |m|
   define_method(m) do |*_a, **_o|
-    __warn_once("pack#{m}", "#{m} isn't in susynth-sonicpi; put the samples in the Settings samples folder")
+    __warn_once("pack#{m}", "#{m} isn't in susynth; put the samples in the Settings samples folder")
     nil
   end
 end
 %i[with_sample_pack with_sample_pack_as].each do |m|
   define_method(m) do |*_a, **_o, &blk|
-    __warn_once("pack#{m}", "#{m} isn't in susynth-sonicpi; put the samples in the Settings samples folder")
+    __warn_once("pack#{m}", "#{m} isn't in susynth; put the samples in the Settings samples folder")
     blk&.call
   end
 end
@@ -3191,8 +3010,7 @@ def __mixer_set(**kv)
   # the caller's caller is nearly always the code itself: one frame first
   l = caller_locations(2, 1)&.first
   line = l && l.path == "buffer" ? l.lineno : __buffer_line(caller_locations(2, 12))
-  s = __kv(kv)
-  __send_ev(format("%.6f", th.time), __tname(th), line, "x", "mixer", s, th.run_id.to_i)
+  __event("x", "mixer", kv, th, line)
 end
 
 def set_volume!(vol, _now = false, _silent = false)
@@ -3312,122 +3130,3 @@ def __parse(code)
   RubyVM::InstructionSequence.compile(code, "buffer", "buffer", 1)
   RubyVM::AbstractSyntaxTree.parse(code)
 end
-
-# first/last are 1-based inclusive lines chosen by the editor (so the highlight
-# and the code that runs can't disagree). first <= 0 runs the whole buffer and
-# resets top-level defaults, the way Sonic Pi's Run does.
-def __run(id, first, last, at, swap, code)
-  $__warned = {} # each run says once what it can't play
-  code = __preparse(code)
-  begin
-    ast = __parse(code)
-  rescue SyntaxError => e
-    __send("err", __syntax_line(e), "", __syntax_msg(e))
-    __send("ran", id, 0, 0)
-    return
-  end
-  lines = code.lines
-  full = first <= 0
-  if full
-    first, last = 1, lines.size
-    $__main_ctx = __default_ctx
-  end
-  if last < first || lines.empty? || first > lines.size
-    __send("ran", id, 0, 0)
-    return
-  end
-  last = lines.size if last > lines.size
-  slice = lines[(first - 1)..(last - 1)].join
-  armed = __arm(slice, ast, first, last)
-  if armed.nil?
-    $__traced_runs[id.to_i] = true
-    slice = __arm_spins(slice)
-  end
-  $__swap = swap
-  th = __spawn(:run, :main, nil, at) do
-    __send("bpm", 60.0, format("%.6f", at)) if full # until the code's own use_bpm
-    __eval_armed(armed, slice, "buffer", first, id)
-  end
-  th.run_id = id.to_i
-  __send("ran", id, first, last)
-end
-
-def __check(code)
-  __parse(__preparse(code))
-rescue SyntaxError => e
-  __send("err", __syntax_line(e), "", __syntax_msg(e))
-end
-
-def __main
-  while (line = $stdin.gets)
-    cmd, *args = line.chomp.split("\t", -1)
-    case cmd
-    when "run"
-      code = $stdin.read(args[5].to_i).to_s.force_encoding("UTF-8")
-      __run(args[0], args[1].to_i, args[2].to_i, args[3].to_f, args[4] != "pass", code)
-    when "chk"
-      __check($stdin.read(args[0].to_i).to_s.force_encoding("UTF-8"))
-    when "adv"
-      __advance(args[0].to_f)
-      # Ruby's collections so far, so a slow step can be told apart: Ruby
-      # collecting its garbage, or Ruby waiting for a processor
-      __send("gc", GC.count, GC.stat(:major_gc_count))
-    when "stop"
-      __stop_all
-    when "deck"
-      __new_deck
-    when "stopold"
-      __stop_old
-    when "kill"
-      __kill_named(args[0])
-    when "syn"
-      $__synths = args[0].to_s.split(",")
-      $__synthset = $__synths.to_h { |n| [n, true] }
-    when "cat"
-      ents, beats, units = args[0].to_s.split("~", 3)
-      $__nat = {}
-      $__nnote = {}
-      $__ndef = {}
-      ents.to_s.split(",").each do |e|
-        n, note, kv = e.split("|", 3)
-        $__nat[n] = true
-        $__nnote[n] = note.to_f unless note.to_s.empty?
-        next if kv.to_s.empty?
-        $__ndef[n] = kv.split(";").to_h { |p| k, v = p.split("=", 2); [k.to_sym, v.to_f] }
-      end
-      $__beatset = beats.to_s.split(",").to_h { |b| [b.to_sym, true] }
-      $__fxunits = units.to_s.split(",")
-      $__fxunitset = $__fxunits.to_h { |u| [u, true] }
-    when "smp"
-      # name or name=seconds (its length at rate 1)
-      $__sdur = {}
-      $__samples = args[0].to_s.split(",").map do |e|
-        n, d = e.split("=", 2)
-        $__sdur[n] = d.to_f if d
-        n
-      end
-      $__sampleset = $__samples.to_h { |n| [n, true] }
-    when "rnd"
-      $__rstreams[args[0].to_sym] = $stdin.read(args[1].to_i).b
-    when "cap"
-      $__caps = args[0].to_s.split(",")
-    when "grid"
-      __grid_put(args[0].to_f, args[1].to_f, args[2].to_f)
-    when "xcue"
-      vals = __decode_args(args[2..] || [])
-      __ext_cue(args[1], args[0].to_f, vals)
-    when "ping"
-      __send("pong", RUBY_VERSION, $__protocol)
-    when "rest"
-      # Go keeps a copy of Ruby as it is now, with nothing running, to start
-      # the next Ruby from (snapshot.go), then calls __main again
-      __flush
-      return
-    when "fibers"
-      __send("fibers", ObjectSpace.each_object(Fiber).count(&:alive?))
-    end
-    __flush
-  end
-end
-
-__main

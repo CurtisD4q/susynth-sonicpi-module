@@ -26,10 +26,31 @@ jobs:
       - name: go vet
         run: go vet ./...
       - name: go test
-        run: go test ./...
+        run: go test -count=1 $(go list ./... | grep -v /language$)
       - name: LICENSE-TEXTS.txt is what license-texts.sh writes
         run: ./license-texts.sh && git diff --exit-code -- LICENSE-TEXTS.txt
       - name: RELEASE-NOTES.md can be a release's text
         run: ./release-notes.sh > /dev/null
       - name: build.sh
         run: ./build.sh
+
+  # Sonic Pi the language: Ruby is built into a reader, which is held to the
+  # sum in language/reader.sha256, and asked all that susynth will ask it.
+  language:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: build-language.sh
+        run: ./build-language.sh
+      - name: built again, it is the same file
+        run: |
+          go run ./language/build -o "$RUNNER_TEMP/again.wasm"
+          cmp dist/language/sonicpi/reader.wasm "$RUNNER_TEMP/again.wasm"
+      - name: go test
+        run: READER="$PWD/dist/language/sonicpi/reader.wasm" go test -count=1 -v ./language

@@ -1,2 +1,6 @@
-github.com/CurtisD4q/susynth v1.5.3-0.20261225224952-19403c94523e h1:e+Xp+xQK9nd1Q+zqafvbfkLB+B2DAPmY3lJ6H8HTP/g=
-github.com/CurtisD4q/susynth v1.5.3-0.20261225224952-19403c94523e/go.mod h1:q9qxyNy7R+p/o61wAMcXRL0RActG6uM4EEmFomMJels=
+github.com/CurtisD4q/susynth v1.5.3-0.20261227023514-c4e9d71e6395 h1:QeRH1OHBreIR2LTQiOGg9nozR7OwqQTGbQLjdP1N5j0=
+github.com/CurtisD4q/susynth v1.5.3-0.20261227023514-c4e9d71e6395/go.mod h1:VqHz9RiCIj0K4A8yKvFpa2m3Mvvjpf1c3tc2U/TSyuU=
+github.com/tetratelabs/wazero v1.12.0 h1:DuWcpNu/FzgEXgGBDp8J1Spc+CWOvvtvVyjKlaZopYU=
+github.com/tetratelabs/wazero v1.12.0/go.mod h1:LvKtzl2RqO4gyF27BiXU+nKAjcV8f38U+kP/q2vgxh0=
+golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
+golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

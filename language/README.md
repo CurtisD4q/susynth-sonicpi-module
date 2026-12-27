@@ -1,0 +1,83 @@
+# Sonic Pi, the language
+
+`reader.wasm`: Ruby, with Sonic Pi's words loaded, as one WebAssembly file that susynth asks as it
+asks any language. It reads a set (`.rb`), says what is wrong in it, and gives its notes ahead of time
+(`lang.NotePlayer`, in susynth's `kit/lang/ahead.go`). It makes no sound.
+
+**It is not given out yet.** susynth 2.0.3 reads a language's sets and does not play its notes. To try it:
+
+```sh
+./build-language.sh
+susynth modules add dist/language/sonicpi      # -replace where the effects are added: they have one name
+susynth modules check sonicpi song.rb
+```
+
+## What is in it
+
+| File | What it is |
+| --- | --- |
+| `build/` | makes `reader.wasm`. What it does, step by step, is at the top of `main.go` |
+| `runtime.rb` | Sonic Pi's words and the scheduler that runs them, from `susynth-sonicpi` |
+| `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
+| `answer.rb` | what susynth asks, and the answers |
+| `names.txt` | the names of synths and samples, written by `names.sh` |
+| `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's,** so a set that leaves something to chance plays the same each time, and other notes than in Sonic Pi |
+| `reader.sha256` | the SHA-256 of the file that this tree builds |
+| `THIRD-PARTY.md` | where every part is from, and its licence |
+
+## The same file every time
+
+`go run ./language/build -o reader.wasm` gives the same bytes each time, here and on GitHub's
+computers: a test holds what it builds to `reader.sha256`. Change anything that goes into it, and the test
+says the new sum to write there. Nothing in Ruby can tell one build from another: it is started with
+a clock that stands still, with no chances of its own, no files, no arguments and no environment.
+
+## What it costs
+
+On two cores of a 2.3 GHz Xeon, in susynth's own sandbox:
+
+| | |
+| --- | --- |
+| the file | 43 MB; 24 MB zipped |
+| the first start, once for each version | 13 s, which susynth keeps (76 MB) |
+| each start after | 0.4 s |
+| memory | about 205 MB for each time it is open. susynth opens it once to read and once to play |
+| reading a set of 55 lines | 12 to 15 ms |
+| an hour of `acid`, asked for a tenth of a second at a time | 41 s to work out; the longest answer 10 ms |
+| an hour of `blockgame`, the busiest example | 83 s; the longest answer 14 ms |
+
+Memory did not grow in those hours.
+
+## What a set may do
+
+- **A mistake as it plays** ends its loop, or gives way to the version of the loop that worked, and is said
+  with its line.
+- **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
+  and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
+  computer plays the same notes.
+- **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is left to
+  susynth's limit on an answer. The reader is then started again, and the set has to be run again.
+- **It has no files, no network and no programs.**
+
+## Not yet, or not as Sonic Pi
+
+- `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
+  sent. Each is said once as the set plays, and by `check`.
+- **A sleep or a `time_warp` below 0** asks for a sound before the time that has been played. It plays at once
+  instead, late by that much, and that is said. Two of Sonic Pi's examples do it, by 40 and 48 ms
+  (`lorezzed`, `rerezzed`).
+- What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:
+  a set's comment lines do that in susynth.
+
+## Notes, as susynth gets them
+
+A note's `voice` is the synth or the sample. Its `options` have Sonic Pi's names, and those that are
+times are in seconds. `level` is `amp:` kept between 0.001 and 1, and `amp` itself is among the
+options as the set has it. A part is a `live_loop` or a named `in_thread` that the set names in so many words;
+everything else is of the part that started it, or of `main`.
+
+## Tests
+
+`go test ./language` builds the reader and asks it. `READER=file` takes one that is built,
+and `READER_CACHE=folder` keeps it compiled between runs. `langtest.CheckNotes`, susynth's test for a
+language that gives notes, asks for each of five songs in pieces of every size, by some 14,500 questions.
