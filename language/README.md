@@ -4,7 +4,7 @@
 asks any language. It reads a set (`.rb`), says what is wrong in it, and gives its notes ahead of time
 (`lang.NotePlayer`, in susynth's `kit/lang/ahead.go`). It makes no sound.
 
-**It is not given out yet.** susynth 2.0.3 reads a language's sets and does not play its notes. To try it:
+**It is not given out yet,** and susynth 2.0.3 does not take a module with it: it needs a later one, which knows `module.json`'s form 2. To try it:
 
 ```sh
 ./build.sh whole
@@ -69,7 +69,7 @@ open no file, start no program and call nowhere, whatever became of the sandbox,
 system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
 another, and has no such wall: it opens memory to share with susynth as it goes.
 
-susynth plays no set through it yet.
+susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi's synths are not here yet.
 
 ## What a set may do
 
@@ -78,8 +78,9 @@ susynth plays no set through it yet.
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
   and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
   computer plays the same notes.
-- **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is left to
-  susynth's limit on an answer. The reader is then started again, and the set has to be run again.
+- **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
+  limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
+  moment that has come, and leaves it stopped after three times in a row.
 - **It has no files, no network and no programs.**
 
 ## Not yet, or not as Sonic Pi
