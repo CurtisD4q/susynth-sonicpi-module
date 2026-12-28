@@ -1654,6 +1654,7 @@ def __with_fx_unit(name, reps, opts, &blk)
     line = __buffer_line(caller_locations(1, 3))
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
+  num = FX_OWN[name.to_s].merge(num) if c[:bpm] != 60 && FX_OWN.key?(name.to_s)
   fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, c[:bpm]), outer, th ? th.part : "main", line, 0, false, false, nil)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
@@ -1684,6 +1685,13 @@ SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :
 
 # The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
 FX_BEATS = %w[phase max_phase decay].freeze
+# and what each effect has of them where a set gives none, in beats too: at another
+# tempo than 60 they are told.
+FX_OWN = {
+  "echo" => { phase: 0.25, max_phase: 2, decay: 2 }, "ping_pong" => { phase: 0.25, max_phase: 1 },
+  "slicer" => { phase: 0.25 }, "panslicer" => { phase: 0.25 }, "wobble" => { phase: 0.5 },
+  "ixi_techno" => { phase: 4 }, "flanger" => { phase: 4 }, "tremolo" => { phase: 4 }
+}.freeze
 def __fx_opts(name, num, bpm)
   num.to_h do |k, v|
     k = k.to_s

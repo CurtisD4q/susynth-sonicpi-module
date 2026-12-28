@@ -51,6 +51,7 @@ func main() {
 
 // sound sounds the notes of the language, until susynth is done.
 func sound() error {
+	debug.SetMemoryLimit(effects.MostMemory + effects.MostMemory/2) // the effects of its sets, and the samples
 	self, err := os.Executable()
 	if err != nil {
 		return err
