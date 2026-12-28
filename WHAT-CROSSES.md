@@ -1,7 +1,7 @@
 # What crosses between susynth and this module
 
 What susynth and this module's program give each other while they run, and what they have in common.
-Read from the code of both on 27 December 2026: susynth at `70c4716`, this module at `20e31e4`. It says
+Read from the code of both on 27 December 2026: susynth at `c031e69`, this module at `c7d3452`. It says
 what is there. It is not legal advice, and draws no conclusion about any licence.
 
 **In short.**
@@ -13,21 +13,21 @@ what is there. It is not legal advice, and draws no conclusion about any licence
   that is where the lines and the layout of the shared memory are defined. The kit is susynth's own code, under
   Apache-2.0. None of the effects are in susynth, but two small pieces of code and one table are in both
   (see "What the two have in common").
-- **All this is of the effects only.** Sonic Pi the language is in this repository and is not given out
-  yet. The owner has decided that it is to run in this module's helper program too. **That is not built yet:** as
-  the code is today, it would run inside susynth. See "Sonic Pi the language".
+- **That is so of the effects, which are what is given out.** Sonic Pi the language, which is not given out yet, runs in the
+  same program, in a process of its own, and more passes for it: **the text of a set goes to it, and notes and words come
+  back.** The parts that follow are of the effects; the last is of the language.
 
 ## The two programs
 
 | | susynth | the helper, `susynth-sonicpi-fx` |
 | --- | --- | --- |
-| Whose code | susynth's | this module's effects, round susynth's kit |
+| Whose code | susynth's | this module's effects, and what runs its language, round susynth's kit |
 | Licence | Apache-2.0 | GPL-3.0 |
 | Given out | in susynth's releases | in this module's releases, never in susynth's |
-| Built with the other's source | nothing of this module's | four of susynth's packages: `kit/beside`, `kit/fpu`, `kit/fx`, `kit/fxhelp` |
+| Built with the other's source | nothing of this module's | five of susynth's packages: `kit/beside`, `kit/fpu`, `kit/fx`, `kit/fxhelp`, `kit/langhelp`; and one file of its own, copied (see "Sonic Pi the language") |
 
 They are two files, two processes, and neither loads the other. susynth starts the helper the first time it
-needs to know of an effect, with no arguments. susynth can run without it: a person whose set asks for an effect is then
+needs to know of an effect, with no arguments. (For the language it starts it again, with one.) susynth can run without it: a person whose set asks for an effect is then
 told that it is not there.
 
 ## Over the pipes
@@ -131,24 +131,60 @@ Nothing in the lines or the memory is of Sonic Pi's but the names of the effects
 ## Sonic Pi the language
 
 `language/` builds `reader.wasm`: Ruby, with Sonic Pi's words, as one WebAssembly file under this module's
-GPL-3.0. **It is not in any release.**
+GPL-3.0. **It is not in any release.** `./build.sh whole` makes a module with it, which a susynth later than 2.0.3 takes.
 
-**What is decided** (by the owner, 27 December 2026): the language is to run in this module's own helper program, beside
-susynth, and not inside susynth. **It is not built yet.** So what will cross then is not known, and is not said here. This
-page is to be read again against the code, and brought up to date, when it is built.
+**It runs in this module's helper, and not in susynth.** By the owner's decision of 27 December 2026, and as the code is
+built. susynth starts the same program a second time, with one argument, the word `language`. That process runs
+`reader.wasm`, which lies beside it, in a sandbox of its own, and makes no sound. The effects are in the other. susynth loads
+nothing of the language: it holds `reader.wasm` to its SHA-256 and does not run it.
 
-**What the code does today.** If the language is built from this repository and added to susynth, it does not run as the rest of
-this page says:
+**More crosses than for an effect: the whole text of a set goes to the helper, and notes, mistakes and words come back.**
+Over the pipes, as for the effects, with no memory shared:
 
-- It is not a program beside susynth. **susynth loads it into its own process** and runs it there, in a
-  sandbox (wazero, which is compiled into susynth): `internal/modhost` in susynth.
-- The sandbox keeps the two apart: the reader has its own memory and cannot see susynth's. susynth copies a question
-  in, calls one function (`susynth_call`), and copies the answer out.
-- **Much more crosses than for an effect:** the whole text of the set goes in, and notes, mistakes, words and changes
-  to the set come out, as JSON. The shapes of these are susynth's, defined in its `kit/modwire`, `kit/lang` and
-  `kit/score`. `answer.rb` here reads and writes them. It is Ruby, and the kit, which is Go, is not built into the reader.
+| Line | What is in it |
+| --- | --- |
+| `hello susynth-lang 1` | from the helper, its first line |
+| `open` | from susynth: a number for a copy of the language, how long opening it may take, and **the path of a folder** in susynth's cache to keep what is compiled in |
+| `opened` | the copy of this number is open |
+| `ask` | from susynth: a copy's number, the question's number, how long the answer may take, and **the question, as JSON** |
+| `answer` | the copy's number, the question's, and **the answer, as JSON**, on one line |
+| `stopped` | the copy of this number is no more, and why, in words |
+| `close` | from susynth: the copy of this number is done with |
 
-So today "a program of its own beside susynth" is true of the effects, and not of the language.
+This is a real exchange, recorded as susynth read a set of one loop with one copy and played it with another. Answers are cut
+short, and only the first of the 58 `until` questions is shown. (susynth also sends the names of the effects it has with
+each question. They are left out here.)
+
+```
+helper   hello susynth-lang 1
+susynth  open     1  60000  /home/…/.cache/susynth/compiled/ae171f6c…
+helper   opened   1
+susynth  ask      1  1  10000  {"ask":"describe"}
+helper   answer   1  1  {"wire":1,"can":["check","play"],"description":{"Name":"sonicpi","Title":"Sonic Pi", …
+susynth  ask      1  2  10000  {"ask":"read","code":"live_loop :beat do\n  sample :bd_haus\n  sleep 0.5\nend\n"}
+helper   answer   1  2  {"reading":{"Parts":[{"Name":"beat","First":1,"Last":4,"Heard":true}], …
+susynth  open     2  60000  /home/…/.cache/susynth/compiled/ae171f6c…
+helper   opened   2
+susynth  ask      2  2  2000  {"ask":"run","code":"live_loop :beat do\n  sample :bd_haus\n  sleep 0.5\nend\n", …
+helper   answer   2  2  {"mistakes":[]}
+susynth  ask      2  3  2000  {"ask":"until","play":{"to":0.26,"most":8192}}
+helper   answer   2  3  {"given":{"events":[{"at":0.0,"kind":"tempo","tempo":60.0},{"at":0.0,"kind":"note","part":"beat", …
+susynth  close    2
+```
+
+- **The shapes of the questions and answers are susynth's**, defined in its `kit/modwire`, `kit/lang` and `kit/score`.
+  `answer.rb` here reads and writes them. It is Ruby, and those three packages, which are Go, are in neither the helper nor
+  the reader. The lines are `kit/langhelp`'s, which is in both programs.
+- **No code crosses**, and no pointer or object of either program's. What a set is, a program in Ruby, crosses as its text,
+  to the helper.
+- **susynth checks what comes back**, as it does for any language: an answer in time, notes in their order, plain
+  names.
+- **The helper's rights.** The process is a program with the person's rights. What runs a set in it has none of them (a sandbox),
+  and on Linux the process gives its own up before it runs a set: `language/README.md`.
+- **The end.** susynth kills this process when it is done with it or when it does not answer. It ends by itself when susynth
+  does. The environment is the one above, without `GOGC`.
+- **What the two have in common for it:** `kit/langhelp`; one file copied from susynth into `language/shut/grow_unix.go`, under
+  Apache-2.0, which says so; and wazero, a library by others under Apache-2.0, of which each has a copy of its own compiled in.
 
 ## Where to look
 
@@ -159,9 +195,13 @@ So today "a program of its own beside susynth" is true of the effects, and not o
 | starting the helper and handing it sound | `internal/fxhost/` | |
 | the helper's `main` | | `cmd/susynth-sonicpi-fx/main.go` |
 | the effects | | `effects/` |
+| the language's lines | `kit/langhelp/` | the same, at the version `go.mod` names |
+| asking the language, and checking what it says | `internal/langhost/`, `internal/modhost/` | |
+| running the language, shut in | | `language/shut/` |
+| the questions and answers | `kit/modwire/` | `language/answer.rb` |
 
 ## Not checked
 
 - The line by line comparison finds lines that are the same. Code that was written again in other words would not be found so.
-- The recording is of one set, on Linux on an amd64 computer. The rest is read from the code.
+- Each recording is of one set, on Linux on an amd64 computer. The rest is read from the code.
 - A person can add a changed helper of their own. What such a program sends or takes is not said here.

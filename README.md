@@ -18,7 +18,8 @@ program of susynth's own that runs CLAP and VST3 plug-ins beside it). susynth ma
 block at a time, a few thousand samples; it hands the program each block and waits for the
 answer, so the effects sound exactly as they did compiled in, and are never late.
 
-That program is a program like any other: it is **not** shut in, and runs with your rights.
+That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language, which
+is to follow, runs in it too, in a process of its own. There the sets are shut in: [language/README.md](language/README.md).)
 susynth says so when you add the module, and will not run a helper whose file is not the one
 `module.json` names by its SHA-256.
 
@@ -51,7 +52,7 @@ susynth modules add dist/sonicpi
 | Path | What it is |
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
-| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` |
+| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language, `kit/langhelp` |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
@@ -101,5 +102,5 @@ as a whole is under AGPL-3.0 or later. `THIRD-PARTY.md` lists each effect, the f
 is in and that file's licence, and when they came in.
 
 susynth itself is under Apache 2.0. It talks to this program over a pipe and shared memory
-and holds none of the effects. [WHAT-CROSSES.md](WHAT-CROSSES.md) says exactly what passes
+and holds none of the effects, nor of the language. [WHAT-CROSSES.md](WHAT-CROSSES.md) says exactly what passes
 between the two, and what they have in common.
