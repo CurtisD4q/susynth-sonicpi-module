@@ -666,7 +666,7 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  with_fx: "with_fx is not heard yet: its block plays without the effect",
+  with_fx: "with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one",
   control: "control is not heard yet: the sound plays on as it began",
   live_audio: "live_audio is not played yet",
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
@@ -737,9 +737,19 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect (with_fx) or change a sound as it plays (control) yet",
+    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect round a block (with_fx) or change a sound as it plays (control) yet: a comment puts a loop through an effect",
                  "send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
 end
+
+# The effects of this module, by which a set's comments can put a part, or a bus,
+# through one (# drums through echo phase 0.25). They are not this code's own: a
+# test holds the list to effects/. What other modules bring susynth says with its
+# question.
+EFFECTS = %w[
+  autotuner band_eq bitcrusher bpf compressor distortion echo eq filter flanger gverb hpf ixi_techno krush level lpf
+  mono nbpf nhpf nlpf normaliser nrbpf nrhpf nrlpf octaver pan panslicer ping_pong pitch_shift rbpf reverb rhpf
+  ring_mod rlpf slicer tanh tremolo vowel whammy wobble
+].freeze
 
 # ---- the answer ----------------------------------------------------------------------
 
@@ -750,11 +760,12 @@ def __ask(question)
   code.scrub!("\ufffd")
   case q["ask"]
   when "until" then __until(play["to"] || 0, play["most"] || 0)
-  when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play], "description" => __description })
+  when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play fx-names], "description" => __description })
   when "read" then SusynthJSON.write({ "reading" => __read(code) })
   when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], [], []) })
   when "hints" then SusynthJSON.write({ "mistakes" => __hints(code) })
   when "aimless" then "{}"
+  when "fx-names" then SusynthJSON.write({ "names" => (EFFECTS + (q["effects"] || []).map(&:to_s)).uniq.sort })
   when "run" then SusynthJSON.write({ "mistakes" => __run_set(code, play["run"] || {}) })
   when "came"
     raise "nothing is said to have come in" unless play["came"]

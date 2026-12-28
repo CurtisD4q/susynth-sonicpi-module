@@ -87,6 +87,9 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 
 - `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
   sent. Each is said once as the set plays, and by `check`.
+- **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
+  `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
+  in beats, and frequencies in Hz.
 - **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
   set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
   a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or
