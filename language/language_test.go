@@ -11,6 +11,9 @@ import (
 	"github.com/CurtisD4q/susynth/kit/lang"
 	"github.com/CurtisD4q/susynth/kit/lang/langtest"
 	"github.com/CurtisD4q/susynth/kit/modwire"
+	"github.com/CurtisD4q/susynth/kit/songmodel"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/effects"
 )
 
 // What every language is held to, as a reader.
@@ -162,11 +165,48 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		got != "2 true there is no sample :bd_house\n1 true there is no synth :saww: :beep plays instead" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect\n7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one\n7 true midi is not sent yet" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {
 		t.Errorf("a question that is none: %v", err)
+	}
+}
+
+// namer is the reader with the names of effects it gives, as susynth has it.
+type namer struct {
+	reader
+	t *testing.T
+}
+
+func (n namer) FXNames() []string {
+	a, err := n.Ask(modwire.Question{Ask: modwire.AskFXNames, Effects: []string{"reverb", "another_modules"}})
+	if err != nil {
+		n.t.Fatal(err)
+	}
+	return a.Names
+}
+
+// A set's comments put a loop or a bus through an effect by its name: the ones
+// this module has, and what susynth says others bring.
+func TestASetNamesTheEffects(t *testing.T) {
+	r := open(t)
+	a, err := r.Ask(modwire.Question{Ask: modwire.AskDescribe})
+	if err != nil || !slices.Contains(a.Can, modwire.CanFXNames) {
+		t.Errorf("it can %q (%v)", a.Can, err)
+	}
+	n := namer{r, t}
+	want := append(effects.Source.Names(), "another_modules")
+	slices.Sort(want)
+	if got := n.FXNames(); !slices.Equal(got, want) {
+		t.Errorf("the effects it names are %q, want %q", got, want)
+	}
+	set := songmodel.For(n, "# drums through echo phase 0.25 mix 0.6\n# bus hall reverb room 0.8\n# drums sends 0.8 to hall\n# drums through Some Plug-in\nlive_loop :drums do\n  sample :bd_tek\n  sleep 1\nend")
+	if len(set.Plugs) != 2 || !set.Plugs[0].Builtin || set.Plugs[0].Name != "echo" || set.Plugs[0].Opts["phase"] != 0.25 || set.Plugs[1].Builtin {
+		t.Errorf("a loop goes through %+v", set.Plugs)
+	}
+	if len(set.Buses) != 1 || set.Buses[0].FX != "reverb" || set.Buses[0].Bad != "" || len(set.Sends) != 1 || set.Sends[0].Bus != "hall" {
+		t.Errorf("its buses are %+v, and what is sent %+v", set.Buses, set.Sends)
 	}
 }
 
