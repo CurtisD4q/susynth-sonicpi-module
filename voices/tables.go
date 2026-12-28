@@ -131,13 +131,12 @@ func triBL(p, dt float64) float64 {
 	return triTabs[blIndex(dt)].at(p)
 }
 
-// pulseRamp is a band-limited pulse of width w (0..1) at phase p: one ramp
-// less another a width behind, -2w+... as blepPulse was: 2(w-1) for the
-// first w of the cycle, 2w for the rest, so it has no lean.
+// pulseRamp is a band-limited pulse of width w (0..1) at phase p: one ramp less another: 2w until the
+// last w of the cycle, and 2(w-1) for that, so it has no lean.
 func pulseRamp(p, dt, w float64) float64 {
-	q := p + (1 - w)
+	q := p + w
 	q -= math.Floor(q)
-	return rampBL(p, dt) - rampBL(q, dt)
+	return rampBL(q, dt) - rampBL(p, dt)
 }
 
 const (

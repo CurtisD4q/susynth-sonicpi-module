@@ -1,7 +1,6 @@
 // Package voicetest has the notes the synths are held to: many of each, with
 // its options and control changes picked by a fixed throw of dice, so that they
-// are the same every time. The tests of voices play them here, and ./older has
-// the older program play the same ones.
+// are the same every time.
 package voicetest
 
 import (
@@ -70,26 +69,6 @@ var of = map[string][]option{
 	"organ_tonewheel": {{"bass", 0, 8}, {"quint", 0, 8}, {"fundamental", 0, 8}, {"oct", 0, 8}, {"nazard", 0, 8},
 		{"blockflute", 0, 8}, {"tierce", 0, 8}, {"larigot", 0, 8}, {"sifflute", 0, 8}, {"rs_freq", 0, 9}, {"rs_delay", 0, 0.3},
 		{"rs_onset", 0, 0.3}, {"rs_freq_var", 0, 0.5}, {"rs_amplitude_depth", 0, 0.5}, {"rs_pan_depth", 0, 1}, {"rs_pitch_depth", 0, 0.05}},
-}
-
-const (
-	design = "Sonic Pi's own design, in place of one of the older program's"
-	leak   = "SuperCollider's Saw and Pulse sink where they are held, as here now"
-)
-
-// Changed are the synths that are not to sound as they did in the older program,
-// and why. The sums of these are of what they play here. How loud a synth is has
-// changed for all of them, and is left out of the comparison (./older).
-var Changed = map[string]string{
-	"saw": design, "mod_saw": design, "square": design, "pulse": design, "mod_pulse": design, "dpulse": design,
-	"tri": design, "mod_tri": design, "dtri": design, "fm": design, "mod_fm": design, "mod_sine": design, "mod_beep": design,
-	"dark_ambience": "SuperCollider's GVerb, as in Sonic Pi's design, in place of a reverb of the older program's own",
-	"pluck":         "SuperCollider's Pluck, as in Sonic Pi's design, in place of one of the older program's own",
-	"mod_dsaw":      "the triangle of mod_wave: starts from the top, as in Sonic Pi's design; its level in the design is 1.3; " + leak,
-	"pnoise":        "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
-	"dsaw":          leak, "bass_foundation": leak, "bass_highend": leak, "winwood_lead": leak, "tb303": leak,
-	"subpulse": leak, "chiplead": leak, "growl": "SuperCollider's PitchShift, in place of the swell that it gives; " + leak, "prophet": leak,
-	"rodeo": "its compressor is off unless a set turns it on, as in Sonic Pi's compiled design; " + leak,
 }
 
 // any are options that more than one synth has. One that does not have it goes

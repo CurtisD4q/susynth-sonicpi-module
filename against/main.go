@@ -5,6 +5,7 @@
 //	go run ./against synths     # how loud each synth is: voices/testdata/sonicpi.tsv
 //	go run ./against effects    # nine of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
+//	go run ./against mixer      # what the mixers do to a part, but for the limiter
 //
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
 // since, and is in Sonic Pi's own engine too. For effects, its LFUGens plug-in was built again
@@ -33,6 +34,7 @@ var commands = map[string]func(server, bool) error{
 	"synths":  synths,
 	"effects": throughEffects,
 	"samples": samplePlayers,
+	"mixer":   mixers,
 }
 
 func main() {
@@ -53,7 +55,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths, effects or samples")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, effects, samples or mixer")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {

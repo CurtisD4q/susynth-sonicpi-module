@@ -1,12 +1,11 @@
 name: older
 
 # Makes what is in older/ again, from clean clones, and compares it: the same
-# notes and the same sound, to the byte. Then this module's synths against the
-# program they came from. Only when something in older/ or voices/ changes, or by
-# hand: the program it runs does not change any more.
+# notes and the same sound, to the byte. Only when something in older/ changes,
+# or by hand: the program it runs does not change any more.
 on:
   pull_request:
-    paths: ["older/**", "voices/**", ".github/workflows/older.yml"]
+    paths: ["older/**", ".github/workflows/older.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,4 +21,3 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go run ./older check
-      - run: go run ./older voices

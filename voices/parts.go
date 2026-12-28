@@ -140,28 +140,14 @@ type leaky struct {
 	on bool
 }
 
-func (l *leaky) run(x float64) float64 {
+// run takes the next of a wave, and up is the level that it starts at: that is where SuperCollider's has nothing.
+// A Pulse of width w starts high, at w, and a Saw in the middle of its jump, at 0.
+func (l *leaky) run(x, up float64) float64 {
 	if !l.on {
-		l.on, l.x1, l.coef = true, x, 0.999
+		l.on, l.x1, l.coef = true, up, 0.999
+		return 0
 	}
 	return l.leakDC.run(x)
-}
-
-// dcBlock is a one-pole high-pass: it takes out a steady lean to one
-// side, and nothing that is heard. Its zero value has its corner at 3 Hz
-// for 48 kHz (a C1 loses 0.04 dB).
-type dcBlock struct{ x1, y1, pole float64 }
-
-const dcPole3Hz = 1 - 2*math.Pi*3/48000
-
-func (d *dcBlock) run(x float64) float64 {
-	p := d.pole
-	if p == 0 {
-		p = dcPole3Hz
-	}
-	y := x - d.x1 + p*d.y1
-	d.x1, d.y1 = x, y
-	return y
 }
 
 // normalizer is SuperCollider's Normalizer (and, with limit set, Limiter):
@@ -229,44 +215,6 @@ func (e *curveEnv) at(t float64) float64 {
 	return cur
 }
 
-// adsrLin is Sonic Pi's straight-line envelope, for the synths that keep
-// several of their own: times in seconds.
-type adsrLin struct{ a, d, s, r, al, dl, sl float64 }
-
-func adsrOf(o func(string, float64) float64, a, d, s, r, sl float64) adsrLin {
-	p := adsrLin{a: o("attack", a), d: o("decay", d), s: o("sustain", s), r: o("release", r),
-		al: o("attack_level", 1), sl: o("sustain_level", sl)}
-	if p.dl = o("decay_level", -1); p.dl < 0 {
-		p.dl = p.sl
-	}
-	return p
-}
-
-// shaped is the envelope with every move on one SuperCollider
-// shape, t seconds in.
-func (p adsrLin) shaped(t float64, shape int) float64 {
-	seg := func(from, to, dur float64) (float64, bool) {
-		if t >= dur {
-			t -= dur
-			return 0, false
-		}
-		return shapeAt(shape, 0, from, to, t/dur), true
-	}
-	if v, ok := seg(0, p.al, p.a); ok {
-		return v
-	}
-	if v, ok := seg(p.al, p.dl, p.d); ok {
-		return v
-	}
-	if v, ok := seg(p.dl, p.sl, p.s); ok {
-		return v
-	}
-	if v, ok := seg(p.sl, 0, p.r); ok {
-		return v
-	}
-	return 0
-}
-
 // SuperCollider's low-frequency oscillators, from a phase in 0..1.
 func lfTriAt(p float64) float64 { // starts at 0, rising
 	p -= math.Floor(p)
@@ -286,11 +234,11 @@ func lfSawAt(p float64) float64 { // starts at 0, rising to 1, then wraps to -1
 }
 
 // sawBL is SuperCollider's Saw at phase p (0..1) and phase step dt:
-// band-limited, and half the size of an LFSaw (measured against scsynth).
-func sawBL(p, dt float64) float64 { return 0.5 * rampBL(p, dt) }
+// band-limited, and half the size of an LFSaw. It jumps up at phase 0 and falls from there.
+func sawBL(p, dt float64) float64 { return -0.5 * rampBL(p, dt) }
 
 // pulseBL is SuperCollider's Pulse of width w: band-limited, with no DC, and
-// half the size of an LFPulse.
+// half the size of an LFPulse. It is up from phase 0 on, and down for the last w of the cycle.
 func pulseBL(p, dt, w float64) float64 {
 	if w >= 1 { // scsynth takes the fraction of a width past one (1.2 plays as 0.2)
 		w -= math.Floor(w)
@@ -307,10 +255,12 @@ func lfTriBL(p, dt float64) float64 {
 // osc is a phase accumulator.
 type osc struct{ p float64 }
 
+// step is the phase now, and dt on.
 func (o *osc) step(dt float64) float64 {
+	p := o.p
 	o.p += dt
 	o.p -= math.Floor(o.p)
-	return o.p
+	return p
 }
 
 // delayC is a delay line read with cubic interpolation (SuperCollider's

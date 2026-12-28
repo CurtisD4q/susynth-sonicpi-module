@@ -63,7 +63,7 @@ func newBassFoundation(v *Voice, o func(string, float64) float64) *native {
 			t := float64(n) / v.sr
 			n++
 			x := sawBL(sx.step(v.freq/v.sr), v.freq/v.sr)
-			return f.run(leak.run(x), cut.hz()*bassFilterEnv(t)+100, rq, v.sr)
+			return f.run(leak.run(x, 0), cut.hz()*bassFilterEnv(t)+100, rq, v.sr)
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -94,7 +94,7 @@ func newBassHighend(v *Voice, o func(string, float64) float64) *native {
 				dt := v.freq * m / v.sr
 				x += sawBL(s[i].step(dt), dt) * [3]float64{0.5, 0.4, 0.1}[i]
 			}
-			y := os.run(f.run(leak.run(x), cut.hz()*bassFilterEnv(t)+100, rq, v.sr), shape)
+			y := os.run(f.run(leak.run(x, 0), cut.hz()*bassFilterEnv(t)+100, rq, v.sr), shape)
 			y = peak.run(shelf.run(y))
 			return y * 2
 		},
@@ -126,7 +126,7 @@ func newWinwoodLead(v *Voice, o func(string, float64) float64) *native {
 			f1 := v.freq * ramp * (1 + width*l)
 			f2 := f1 * 1.001
 			x := (pulseBL(p1.step(f1/v.sr), f1/v.sr, 0.2) + pulseBL(p2.step(f2/v.sr), f2/v.sr, 0.19)) * 0.5
-			return shelf.run(f.run(leak.run(x), cut.hz(), rq, v.sr))
+			return shelf.run(f.run(leak.run(x, 0.195), cut.hz(), rq, v.sr))
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -234,7 +234,7 @@ func newSubpulse(v *Voice, o func(string, float64) float64) *native {
 	return &native{
 		next: func() float64 {
 			dt := v.freq / v.sr
-			x := leak.run(pulseBL(p.step(dt), dt, pw))
+			x := leak.run(pulseBL(p.step(dt), dt, pw), pw)
 			x += sub * math.Sin(2*math.Pi*s.step(v.freq*math.Pow(2, det/12)/v.sr))
 			if hz := cut.hz(); hz != last {
 				keep := lpq
@@ -266,7 +266,7 @@ func newChiplead(v *Voice, o func(string, float64) float64) *native {
 			// its harmonics kept under 0.4 of the sample rate: the
 			// oversampler's filters let through what is above, and the
 			// clip would fold it back
-			return os.run(leak.run(pulseBL(p.step(dt), dt/0.8, w)), softclip) * 0.8
+			return os.run(leak.run(pulseBL(p.step(dt), dt/0.8, w), w), softclip) * 0.8
 		},
 	}
 }
@@ -318,11 +318,11 @@ func newTB303(v *Voice, o func(string, float64) float64) *native {
 			var x float64
 			switch wave {
 			case 1:
-				x = leak.run(pulseBL(p.step(dt), dt, pw))
+				x = leak.run(pulseBL(p.step(dt), dt, pw), pw)
 			case 2:
 				x = 2 * lfTriAt(p.step(dt))
 			default:
-				x = leak.run(sawBL(p.step(dt), dt))
+				x = leak.run(sawBL(p.step(dt), dt), 0)
 			}
 			return f.run(x, midicps(cmin)+fe.at(t)*cut.hz(), rq, v.sr)
 		},
@@ -342,7 +342,7 @@ func newGrowl(v *Voice, o func(string, float64) float64) *native {
 	ps.Set(1, 0, 0.001)
 	return &native{
 		next: func() float64 {
-			a := leak.run(sawBL(sw.step(0.25*v.freq/v.sr), 0.25*v.freq/v.sr))
+			a := leak.run(sawBL(sw.step(0.25*v.freq/v.sr), 0.25*v.freq/v.sr), 0)
 			b := math.Sin(2 * math.Pi * sn.step(1.01*v.freq/v.sr))
 			x := lp.run((a + b) * 0.5)
 			// the pitch stays as it is, and the grains are up to 1 ms apart. They
@@ -443,8 +443,8 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 			al := sn * 0.5 * math.Sqrt(rq)
 			r := 1 / (1 + al)
 			a0, a1, b1, b2 := (1-cs)*0.5*r, (1-cs)*r, 2*cs*r, -(1-al)*r
-			hi := 0.3 * leak2.run(pulseBL(p2.step(6.92429*v.freq/v.sr), 6.92429*v.freq/v.sr, 0.1))
-			lo := 0.7 * leak1.run(pulseBL(p1.step(v.freq/v.sr), v.freq/v.sr, 0.2))
+			hi := 0.3 * leak2.run(pulseBL(p2.step(6.92429*v.freq/v.sr), 6.92429*v.freq/v.sr, 0.1), 0.1)
+			lo := 0.7 * leak1.run(pulseBL(p1.step(v.freq/v.sr), v.freq/v.sr, 0.2), 0.2)
 			a := run(1, run(0, lo, a0, a1, b1, b2), a0, a1, b1, b2)
 			b := run(3, run(2, hi, a0, a1, b1, b2), a0, a1, b1, b2)
 			if !useComp {
@@ -473,7 +473,6 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 }
 
 func newOrgan(v *Voice, o func(string, float64) float64) *native {
-	env := adsrOf(o, 0.01, 0, 1, 0.01, 1)
 	bars := [9]float64{o("bass", 8), o("quint", 8), o("fundamental", 8), o("oct", 8), o("nazard", 0),
 		o("blockflute", 0), o("tierce", 0), o("larigot", 0), o("sifflute", 0)}
 	discs := [9]float64{0.5, 1.5, 1, 2, 3, 4, 5, 6, 8}
@@ -502,7 +501,7 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 		lr: func() (float64, float64) {
 			t := float64(n) / v.sr
 			n++
-			eg := env.shaped(t, 3)
+			eg := v.envNow
 			pitch := v.freq * (1 + pv.next(t))
 			var x float64
 			for i := range ph {
@@ -551,10 +550,11 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 			cl := func(w float64) float64 { return w }
 			s := pulseBL(c, dt, cl(w1)) + pulseBL(c, dt, cl(w2)) + pulseBL(c, dt, cl(w3)) + pulseBL(c, dt, cl(w4))
 			s += 0.5 * pulseBL(p5.step(dt/2), dt/2, cl(w5))
+			up := w1 + w2 + w3 + w4 + 0.5*w5
 			// scsynth's Pulse drifts in phase as its width moves, which lowers the
 			// summed peaks the Normalizer sees; this trim matches the level measured
 			// from the compiled synthdef (./against).
-			s = nz.run(leak.run(s)*0.2) * 0.92
+			s = nz.run(leak.run(s, up)*0.2) * 0.95
 			y := rl.run(env*s*s, cut.hz(), rq, v.sr)
 			return dc.run(1.5 * env * y)
 		},
@@ -568,8 +568,9 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 func newBeep(v *Voice, o func(string, float64) float64) *native {
 	p := 2 * math.Pi * o("phase_offset", 0)
 	return &native{next: func() float64 {
+		y := math.Sin(p)
 		p += v.freq * 2 * math.Pi / v.sr
-		return float64(float32(math.Sin(p)))
+		return y
 	}}
 }
 
@@ -600,7 +601,7 @@ func sawWave(v *Voice, _ func(string, float64) float64) func() float64 {
 	var leak leaky
 	return func() float64 {
 		dt := v.freq / v.sr
-		return leak.run(sawBL(p.step(dt), dt))
+		return leak.run(sawBL(p.step(dt), dt), 0)
 	}
 }
 
@@ -609,7 +610,7 @@ func squareWave(v *Voice, _ func(string, float64) float64) func() float64 {
 	var leak leaky
 	return func() float64 {
 		dt := v.freq / v.sr
-		return leak.run(pulseBL(p.step(dt), dt, 0.5))
+		return leak.run(pulseBL(p.step(dt), dt, 0.5), 0.5)
 	}
 }
 
@@ -619,7 +620,7 @@ func pulseWave(v *Voice, o func(string, float64) float64) func() float64 {
 	var leak leaky
 	return func() float64 {
 		dt := v.freq / v.sr
-		return leak.run(pulseBL(p.step(dt), dt, w))
+		return leak.run(pulseBL(p.step(dt), dt, w), w)
 	}
 }
 
@@ -643,7 +644,7 @@ func two(wave func(p, dt float64) float64, leaks bool) func(v *Voice, o func(str
 			d2 := d1 * math.Pow(2, det/12)
 			s := wave(a.step(d1), d1) + wave(b.step(d2), d2)
 			if leaks {
-				s = leak.run(s)
+				s = leak.run(s, 0)
 			}
 			return 0.5 * s
 		}
@@ -661,7 +662,7 @@ func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
 	return func() float64 {
 		d1 := v.freq / v.sr
 		d2 := d1 * math.Pow(2, det/12)
-		return leak.run(pulseBL(a.step(d1), d1, w1)+pulseBL(b.step(d2), d2, w2)) / 2
+		return leak.run(pulseBL(a.step(d1), d1, w1)+pulseBL(b.step(d2), d2, w2), w1+w2) / 2
 	}
 }
 
@@ -716,46 +717,21 @@ func newBellSynth(parts []bellPart) nativeMaker {
 	return func(v *Voice, o func(string, float64) float64) *native {
 		att, dec, sus, rel := o("attack", 0), o("decay", 0), o("sustain", 0), o("release", 1)
 		al, sl := o("attack_level", 1), o("sustain_level", 1)
-		ph := make([]osc, len(parts))
-		n := 0
+		ph, env := make([]osc, len(parts)), make([]Envelope, len(parts))
+		for i, p := range parts {
+			env[i] = Envelope{st: newStages(v.sr/blockLen, 0, [4]float64{al, sl, sl, 0}, [4]float64{att, dec * p.mult, sus * p.mult, rel * p.mult}, 1)}
+		}
 		return &native{
 			own: true,
 			next: func() float64 {
-				t := float64(n) / v.sr
-				n++
 				var s float64
 				for i, p := range parts {
-					e := bellEnv(t, att, dec*p.mult, sus*p.mult, rel*p.mult, al, sl)
-					if e == 0 {
-						continue
-					}
-					s += p.level * e * math.Sin(2*math.Pi*ph[i].step(v.freq*p.ratio/v.sr))
+					s += p.level * float64(env[i].Next()) * math.Sin(2*math.Pi*ph[i].step(v.freq*p.ratio/v.sr))
 				}
 				return s
 			},
 		}
 	}
-}
-
-// bellEnv is the linear envelope of one bell partial: 0 up to the attack
-// level, down to the sustain level over the decay, held, then to 0.
-func bellEnv(t, a, d, s, r, al, sl float64) float64 {
-	if t < a {
-		return al * t / a
-	}
-	t -= a
-	if t < d {
-		return al + (sl-al)*t/d
-	}
-	t -= d
-	if t < s {
-		return sl
-	}
-	t -= s
-	if t < r {
-		return sl * (1 - t/r)
-	}
-	return 0
 }
 
 // ringz is SuperCollider's Ringz: a resonator that rings for ring seconds.

@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/CurtisD4q/susynth-sonicpi-module/against/sound"
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices"
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices/voicetest"
 )
@@ -17,7 +18,7 @@ func synths(s server, record bool) error {
 	const apart = voicetest.Apart
 	var out strings.Builder
 	out.WriteString("synth\tnote\tLUFS\tpeak\n")
-	fmt.Println("synth            note  Sonic Pi         here             louder here by")
+	fmt.Println("synth            note  Sonic Pi         here             louder here by  the sounds apart")
 	for _, name := range voices.Names() {
 		design, times := "sonic-pi-"+name, voicetest.Times(name)
 		if d, ok := map[string]string{"sine": "sonic-pi-beep", "mod_beep": "sonic-pi-mod_sine"}[name]; ok {
@@ -43,7 +44,7 @@ func synths(s server, record bool) error {
 			if err := errors.Join(s.keep(file+"sonicpi", x), s.keep(file+"here", y)); err != nil {
 				return err
 			}
-			fmt.Printf("%-16s %4g  %6.2f (%.3f)   %6.2f (%.3f)   %6.2f dB\n", name, note, lufs, peak, l, p, l-lufs)
+			fmt.Printf("%-16s %4g  %6.2f (%.3f)   %6.2f (%.3f)   %6.2f dB  %6.1f dB\n", name, note, lufs, peak, l, p, l-lufs, sound.Apart(y, x))
 		}
 	}
 	if !record {

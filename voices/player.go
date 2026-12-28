@@ -48,19 +48,16 @@ type Player struct {
 	shift              [2]*ugens.PitchShift
 	comp               [5]lagged // threshold, slope_below, slope_above, clamp_time, relax_time
 	lowEnv, highEnv    stages
-	useLow, useHigh    bool // filters
-	moveLow, moveHigh  bool // and their envelopes
+	moveLow, moveHigh  bool // the filters' envelopes
 	low, high          [2]blockFilter
 	norm               [2]*normalizer
 	compress           compander
 	doNorm, doCompress bool
 
-	level    float64    // the envelope as the last block ended
-	gain     [2]float64 // the sides' gains as the last block ended
-	pn, am   float64
-	havePan  bool
-	stereo   bool
-	sideWork [2][]float64
+	level   float64    // the envelope as the last block ended
+	gain    [2]float64 // the sides' gains as the last block ended
+	havePan bool
+	stereo  bool
 }
 
 const blockLen = 64
@@ -555,6 +552,13 @@ type blockFilter struct {
 
 // run filters a block. Where it is not heard, the block stays as it was.
 func (f *blockFilter) run(x *[blockLen]float64, hz, sr float64, high, heard bool) {
+	f.filter(x[:], hz, sr, high, heard)
+}
+
+// runs filters some sound, which can be less than a block where the cutoff stays as it is.
+func (f *blockFilter) runs(x []float64, hz, sr float64, high bool) { f.filter(x, hz, sr, high, true) }
+
+func (f *blockFilter) filter(x []float64, hz, sr float64, high, heard bool) {
 	const steps = blockLen / 3
 	var a0, b1, b2, da, d1, d2 float64
 	moves := !f.on || hz != f.hz
@@ -696,6 +700,7 @@ type stages struct {
 	level, time [4]float64
 	kr          float64
 	shape, i    int
+	curve       float64
 	seg         segments
 	done        bool
 }
@@ -713,7 +718,7 @@ func (e *stages) next() float64 {
 			e.seg.level = e.level[e.i-1]
 			break
 		}
-		e.seg.begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, 0)
+		e.seg.begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, e.curve)
 		e.i++
 	}
 	if e.done {

@@ -116,10 +116,22 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 func (s server) design(name string) (string, error) {
 	path := filepath.Join(s.compiled, name+".scsyndef")
 	b, err := os.ReadFile(path)
-	if err != nil || len(b) < 14 || string(b[:4]) != "SCgf" || binary.BigEndian.Uint32(b[4:]) != 3 {
+	if err != nil || len(b) < 14 || string(b[:4]) != "SCgf" {
 		return path, err
 	}
-	path = filepath.Join(s.work, name+".scsyndef")
+	own := filepath.Join(s.work, name+".scsyndef")
+	if scope := []byte("\x09ScopeOut2"); bytes.Contains(b, scope) {
+		// it draws on a screen, and without one it falls over: here it writes to a bus that nobody hears
+		b = bytes.Replace(b, scope, []byte("\x09OffsetOut"), 1)
+		if err := os.WriteFile(own, b, 0o644); err != nil {
+			return "", err
+		}
+		path = own
+	}
+	if binary.BigEndian.Uint32(b[4:]) != 3 {
+		return path, nil
+	}
+	path = own
 	two := append([]byte("SCgf\x00\x00\x00\x02"), b[8:10]...)
 	return path, os.WriteFile(path, append(two, b[14:]...), 0o644)
 }
