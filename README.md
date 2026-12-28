@@ -20,7 +20,7 @@ block at a time, a few thousand samples; it hands the program each block and wai
 answer, so the effects sound exactly as they did compiled in, and are never late.
 
 That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language, which
-is to follow, runs in it too, in a process of its own. There the sets are shut in: [language/README.md](language/README.md).)
+is to follow, runs in it too, in a process of its own, and its synths and samples in a third. Where the language runs the sets are shut in: [language/README.md](language/README.md).)
 susynth says so when you add the module, and will not run a helper whose file is not the one
 `module.json` names by its SHA-256.
 
@@ -53,13 +53,13 @@ susynth modules add dist/sonicpi
 | Path | What it is |
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
-| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language, `kit/langhelp` |
-| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are not in the module yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
+| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language and its sounds, `kit/langhelp` and `kit/voicehelp` |
+| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are given out with the language: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
-| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
-| `voices/` | the sound of 41 of Sonic Pi's synths, and its sample player, which are not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it, and with its synths and samples |
+| `voices/` | the sound of 41 of Sonic Pi's synths, and its sample player, which are given out with the language: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out. `voices/play` plays them as susynth asks for the notes of a set |
 | `against/` | what holds the module to Sonic Pi itself: its own compiled designs, played by SuperCollider (`go run ./against`). Not in the module |
 | `addons/` | what others have made, which is not in the module or its download: [addons/README.md](addons/README.md). Empty for now |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |

@@ -79,7 +79,7 @@ func (p *player) synth(ev lang.Event, opt map[string]float64) (voicehelp.Voice, 
 	if err != nil {
 		return nil, err
 	}
-	return sounding{v}, nil
+	return p.sounding(v), nil
 }
 
 // notPlayers are what the language says of a sample and its player has no such option for.
@@ -100,7 +100,7 @@ func (p *player) sample(ev lang.Event, opt map[string]float64) (voicehelp.Voice,
 	if err != nil {
 		return nil, fmt.Errorf("the sample :%s: %w", ev.Drum, err)
 	}
-	return sounding{v}, nil
+	return p.sounding(v), nil
 }
 
 // seed is where a note's noise begins: from the note itself, so that a set sounds the same each time it is made.
@@ -110,24 +110,37 @@ func seed(ev lang.Event) uint32 {
 	return h.Sum32()
 }
 
-// sounding is a Voice or a Player as susynth's kit asks for it.
+// sounding is a Voice or a Player as susynth's kit asks for it, with what Sonic Pi's
+// mixers do to it: a run's, RunLevel, and the main one's bass. Both come after the run's effects there.
+// No effect of the code's is in here yet; when they are, both have to move behind them.
 type sounding struct {
 	v interface {
 		Next() (left, right float32)
 		Done() bool
 	}
+	bass *voices.Bass
+	ring int // how many frames the bass has to ring on once v is over
 }
 
-// Make adds the next frames, at the level a run has in Sonic Pi. That comes after the run's
-// effects there. No effect of the code's is in here yet; when they are, RunLevel has to move behind them.
-func (s sounding) Make(out []float32) (more bool) {
+func (p *player) sounding(v interface {
+	Next() (left, right float32)
+	Done() bool
+}) *sounding {
+	return &sounding{v, voices.NewBass(p.rate), p.rate / 10}
+}
+
+// Make adds the next frames.
+func (s *sounding) Make(out []float32) (more bool) {
 	for i := 0; i+1 < len(out); i += 2 {
-		if s.v.Done() {
+		var l, r float32
+		if !s.v.Done() {
+			l, r = s.v.Next()
+		} else if s.ring--; s.ring < 0 {
 			return false
 		}
-		l, r := s.v.Next()
-		out[i] += l * voices.RunLevel
-		out[i+1] += r * voices.RunLevel
+		l, r = s.bass.Run(l*voices.RunLevel, r*voices.RunLevel)
+		out[i] += l
+		out[i+1] += r
 	}
-	return !s.v.Done()
+	return true
 }

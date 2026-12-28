@@ -58,15 +58,17 @@ func TestANoteIsTheSynths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < len(got); i += 2 {
+	mixer := voices.NewBass(rate)
+	for i, after := 0, 0; i < len(got); i += 2 {
 		if want.Done() {
-			if got[i] != 0 {
+			if after++; after > rate/10 && got[i] != 0 || math.Abs(float64(got[i])) > 0.001 {
 				t.Fatalf("it goes on at frame %d", i/2)
 			}
 			continue
 		}
-		if l, r := want.Next(); got[i] != l*voices.RunLevel || got[i+1] != r*voices.RunLevel {
-			t.Fatalf("frame %d is %v and %v, want %v and %v", i/2, got[i], got[i+1], l*voices.RunLevel, r*voices.RunLevel)
+		l, r := want.Next()
+		if l, r = mixer.Run(l*voices.RunLevel, r*voices.RunLevel); got[i] != l || got[i+1] != r {
+			t.Fatalf("frame %d is %v and %v, want %v and %v", i/2, got[i], got[i+1], l, r)
 		}
 	}
 	if !want.Done() {
@@ -133,11 +135,13 @@ func TestASample(t *testing.T) {
 		t.Fatal(err)
 	}
 	var peak float32
+	mixer := voices.NewBass(rate)
 	for i := 0; i < len(got) && !want.Done(); i += 2 {
-		l, _ := want.Next()
-		if peak = max(peak, l); got[i] != l*voices.RunLevel {
-			t.Fatalf("frame %d is %v, want %v", i/2, got[i], l*voices.RunLevel)
+		l, r := want.Next()
+		if l, _ = mixer.Run(l*voices.RunLevel, r*voices.RunLevel); got[i] != l {
+			t.Fatalf("frame %d is %v, want %v", i/2, got[i], l)
 		}
+		peak = max(peak, got[i])
 	}
 	if peak < 0.05 {
 		t.Errorf("it is at %v", peak)

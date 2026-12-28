@@ -90,7 +90,7 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence;
 
 | Here | What | Licence |
 | --- | --- | --- |
-| `parts.go` | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
+| `parts.go`, and `bass.go` with it | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `envelope.go` | the shapes of SuperCollider's envelope segments (`EnvGen`, `LFUGens.cpp`) | the same |
 | `voice.go`, `control.go`, `sweep.go`, `tables.go`, `oversample.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 
@@ -116,7 +116,8 @@ it is here now too (`leaky` in `parts.go`).
   the voices of a run up has to apply it, after the effects.
 - The main mixer then takes some of the lowest sounds: a high-pass filter at 29 Hz (MIDI note 22), one at 10 Hz, and `LeakDC` at its 0.995.
   Together 8.3 dB at 27.5 Hz (A0), 5.9 at 32.7 (C1), 2.5 at 50, 0.6 at 100, and 0.1 at 220. So a deep bass or a kick drum
-  is that much quieter beside the rest there. This is not here: susynth's own mixer has no such filter on.
+  is that much quieter beside the rest there. `Bass` in `bass.go` is those three filters, and `voices/play` runs each sound of a set through it, after its
+  0.3: susynth's own mixer has no such filter on. Its low-passes, at 20.5 and 21.1 kHz, are not here.
 - Last is a limiter with a ceiling of 0.99, which looks 1.5 ms ahead and turns both sides down alike. Its gain is one for the whole sum, so
   the balance stays. susynth's has the same ceiling, look-ahead and release of 50 ms; Sonic Pi's
   release goes to 400 ms where the sum stays too loud for long.

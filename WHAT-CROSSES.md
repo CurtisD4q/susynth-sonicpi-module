@@ -15,7 +15,8 @@ what is there. It is not legal advice, and draws no conclusion about any licence
   (see "What the two have in common").
 - **That is so of the effects, which are what is given out.** Sonic Pi the language, which is not given out yet, runs in the
   same program, in a process of its own, and more passes for it: **the text of a set goes to it, and notes and words come
-  back.** The parts that follow are of the effects; the last is of the language.
+  back.** Its synths and samples run in it too, in a third process: **notes go to it, and sound comes back.** The parts that
+  follow are of the effects; the last two are of the language and its sounds.
 
 ## The two programs
 
@@ -24,10 +25,10 @@ what is there. It is not legal advice, and draws no conclusion about any licence
 | Whose code | susynth's | this module's effects, and what runs its language, round susynth's kit |
 | Licence | Apache-2.0 | GPL-3.0 |
 | Given out | in susynth's releases | in this module's releases, never in susynth's |
-| Built with the other's source | nothing of this module's | five of susynth's packages: `kit/beside`, `kit/fpu`, `kit/fx`, `kit/fxhelp`, `kit/langhelp`; and one file of its own, copied (see "Sonic Pi the language") |
+| Built with the other's source | nothing of this module's | nine of susynth's packages: `kit/beside`, `kit/fpu`, `kit/fx`, `kit/fxhelp`, `kit/langhelp`, and for the sounds of the language `kit/voicehelp`, `kit/lang`, `kit/music`, `kit/score`; and one file of its own, copied (see "Sonic Pi the language") |
 
 They are two files, two processes, and neither loads the other. susynth starts the helper the first time it
-needs to know of an effect, with no arguments. (For the language it starts it again, with one.) susynth can run without it: a person whose set asks for an effect is then
+needs to know of an effect, with no arguments. (For the language it starts it again, with one, and once more for its sounds.) susynth can run without it: a person whose set asks for an effect is then
 told that it is not there.
 
 ## Over the pipes
@@ -173,8 +174,8 @@ susynth  close    2
 ```
 
 - **The shapes of the questions and answers are susynth's**, defined in its `kit/modwire`, `kit/lang` and `kit/score`.
-  `answer.rb` here reads and writes them. It is Ruby, and those three packages, which are Go, are in neither the helper nor
-  the reader. The lines are `kit/langhelp`'s, which is in both programs.
+  `answer.rb` here reads and writes them. It is Ruby, and has none of those packages, which are Go, in it. (Two of them
+  are in the helper for the sounds: see below.) The lines are `kit/langhelp`'s, which is in both programs.
 - **No code crosses**, and no pointer or object of either program's. What a set is, a program in Ruby, crosses as its text,
   to the helper.
 - **susynth checks what comes back**, as it does for any language: an answer in time, notes in their order, plain
@@ -185,6 +186,38 @@ susynth  close    2
   does. The environment is the one above, without `GOGC`.
 - **What the two have in common for it:** `kit/langhelp`; one file copied from susynth into `language/shut/grow_unix.go`, under
   Apache-2.0, which says so; and wazero, a library by others under Apache-2.0, of which each has a copy of its own compiled in.
+
+## Sonic Pi's synths and samples
+
+`voices/` has the synths and the sample player, and `samples.zip`, beside the helper in the whole module, the samples. **They
+are not in any release either.** susynth starts the same program a third time for them, with the word `voices`. That
+process sounds the notes that the language gave. susynth has none of the synths, and does not open `samples.zip` but to
+hold it to its SHA-256.
+
+**Notes cross, and sound comes back. The text of the set does not cross to this process.** Over the pipes:
+
+| Line | What is in it |
+| --- | --- |
+| `hello susynth-voices 1` | from the helper, its first line |
+| `names` | from susynth, a question; and the answer: the names of the synths and the samples, as JSON |
+| `open` | from susynth: a player's number, the sample rate, and **the path of its shared memory** |
+| `opened`, `refused` | the player is there, or why it is not, in words |
+| `notes` | from susynth: a player's number, and **notes, as JSON**, with the time up to which all are given. A note is as the language gave it: when, which part and line it is from, the name of the synth or sample, the pitch, and its options, names with a number each |
+| `restart` | from susynth: forget it all, and count from this frame |
+| `wrong`, `late`, `say` | words for the person: a note that cannot be played, with its line; how many came too late; anything else |
+| `close` | from susynth: the player of this number is done with |
+
+**In the shared memory**, 8,392,704 bytes for each set that plays: 4096 bytes of numbers (how far the sound is made, how far
+it is read, and until when each part sounds), and then 64 rings of 16,384 frames of sound, one for each part, left and right
+in turn as 32-bit numbers. susynth makes it, in `/dev/shm`, and its name is taken away once both have it open. The helper
+writes the sound about a tenth of a second ahead, and susynth copies it out. susynth does not wait for the helper as it does for an effect.
+
+- **What the two have in common for it:** `kit/voicehelp`, which has the lines and the layout, and `kit/lang`, whose `Event`
+  is a note. `kit/music` and `kit/score` come with that. `voices/play` is written to `voicehelp`'s interfaces, as the
+  effects are to `kit/fx`.
+- **No code crosses**, and no pointer or object of either program's.
+- **The helper's rights** are the person's, as for the effects: it is not shut in. It runs none of a set's code.
+- **The end** is as for the effects.
 
 ## Where to look
 
@@ -199,6 +232,9 @@ susynth  close    2
 | asking the language, and checking what it says | `internal/langhost/`, `internal/modhost/` | |
 | running the language, shut in | | `language/shut/` |
 | the questions and answers | `kit/modwire/` | `language/answer.rb` |
+| the lines for the sounds, and that memory | `kit/voicehelp/`, `docs/voices.md` | the same, at the version `go.mod` names |
+| starting the sounds and taking them | `internal/voicehost/` | |
+| the synths and the samples | | `voices/`, `voices/play/` |
 
 ## Not checked
 
