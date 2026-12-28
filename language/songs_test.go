@@ -41,6 +41,37 @@ end
 		Wrong: "live_loop :lead do\n  play :e3\n  sleep 0.5\n",
 	},
 	{
+		Name: "back in time, and a change to a set that is not",
+		Code: `use_bpm 110
+live_loop :early do
+  t = rrand(0.01, 0.2)
+  sleep -t
+  play :c3, note_slide: t
+  sleep 0.5 + t
+  cue :over if one_in 2
+end
+live_loop :beat do
+  sample :bd_haus
+  with_swing(-0.05, 2) { sample :sn_dub }
+  sleep 0.5
+end
+live_loop :answer do
+  sync :over
+  play rrand(60, 70)
+end
+`,
+		Change: `use_bpm 70
+live_loop :beat do
+  sample :bd_haus
+  sleep 0.3
+end
+live_loop :answer do
+  sync :beat
+  play rrand(60, 70)
+end
+`,
+	},
+	{
 		Name: "what waits and what comes in",
 		Code: `live_loop :beat do
   sample :bd_haus

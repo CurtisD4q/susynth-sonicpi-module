@@ -276,14 +276,61 @@ func TestASoundsOptions(t *testing.T) {
 	}
 }
 
-// A sound asked for before the time that has been played is played now, and
-// that is said: it cannot be put back into what has been given.
+// A set can go back in time, and what it plays then is at that time, however it
+// is asked for (songs_test.go has such sets too).
 func TestASleepBelowZero(t *testing.T) {
+	for _, step := range []float64{3, 0.01} {
+		r := open(t)
+		run(t, r, lang.Run{Code: "back = 0.05\nlive_loop :a do\n  sleep -back\n  play 60\n  sleep 1 + back\nend\nlive_loop :b do\n  play 50\n  sleep 0.5\nend\nsleep 1\ntime_warp(-0.2) { play 70 }"})
+		var got []string
+		for to := step; to < 3+step/2; to += step {
+			got = append(got, plays(t, r, to)...)
+		}
+		same(t, fmt.Sprintf("in steps of %g", step), got, []string{"0 tempo 60",
+			// there is nothing before the start of a set
+			"0 a said: a sound is asked for 50 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+			"0 a beep 60", "0 b beep 50", "0.5 b beep 50", "0.8 main beep 70", "0.95 a beep 60", "1 b beep 50", "1.5 b beep 50",
+			"1.95 a beep 60", "2 b beep 50", "2.5 b beep 50", "2.95 a beep 60"})
+	}
+}
+
+// Where nothing in its text says that a set goes back, the first sound that does
+// is late, which is said, and there is room for the rest. Further back than there
+// is room for, a sound is late each time.
+func TestASleepBelowZeroThatIsNotSeen(t *testing.T) {
 	r := open(t)
-	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.25\nplay 60\nsleep 0.5\nplay 61"})
-	same(t, "a sleep below 0", plays(t, r, 3), []string{"0 tempo 60",
-		"1 main said: a sound is asked for 250 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
-		"1 main beep 60", "1.25 main beep 61"})
+	run(t, r, lang.Run{Code: "back = 0 - 0.1\n3.times do\n  sleep 1\n  sleep back\n  play 60\nend"})
+	same(t, "not seen", plays(t, r, 4), []string{"0 tempo 60",
+		"1 main said: a sound is asked for 100 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"1 main beep 60", "1.8 main beep 60", "2.7 main beep 60"})
+	r = open(t)
+	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.4\nplay 60\nsleep 0.5\nplay 61"})
+	same(t, "too far", plays(t, r, 3), []string{"0 tempo 60",
+		"0.75 main said: a sound is asked for 150 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"0.75 main beep 60", "1.1 main beep 61"})
+}
+
+// What is told of a set that goes back takes hold a quarter of a second after
+// its time, as the set was worked out up to there; stopping does not wait.
+func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
+	const back = "live_loop :a do\n  play 60\n  sleep 0.2\nend\nsleep 9\nsleep -0.1"
+	r := open(t)
+	run(t, r, lang.Run{Code: back})
+	run(t, r, lang.Run{At: 1, Code: "live_loop :a do\n  play 70\n  sleep 0.2\nend"})
+	run(t, r, lang.Run{At: 2, Code: "live_loop :a do\n  play 80\n  sleep 0.2\nend"})
+	var at []string
+	for _, l := range plays(t, r, 3) {
+		if f := strings.Fields(l); f[1] != "tempo" && (len(at) == 0 || !strings.HasSuffix(at[len(at)-1], f[len(f)-1])) {
+			at = append(at, f[0]+" "+f[len(f)-1])
+		}
+	}
+	same(t, "changes", at, []string{"0 60", "1.4 70", "2 80"})
+	r = open(t)
+	run(t, r, lang.Run{Code: back})
+	if err := r.Stop(1, ""); err != nil {
+		t.Fatal(err)
+	}
+	same(t, "a stop", plays(t, r, 3), []string{"0 tempo 60", "0 a beep 60", "0.2 a beep 60", "0.4 a beep 60", "0.6 a beep 60", "0.8 a beep 60"})
 }
 
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.
