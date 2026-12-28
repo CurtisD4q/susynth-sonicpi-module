@@ -158,6 +158,6 @@ the older one began with a block. And the owner's ear, on five: `acid`, `lorezze
 
 ## Not known
 
-- What 22 effects cost beside the voices. A reverb alone was not measured in this process.
-- Whether 128 frames is the right block. Smaller is nearer to Sonic Pi, whose blocks are 64, and dearer.
+- What effects cost (28 December 2026, a computer of 2.3 GHz with other work on it, so roughly): a second through each of the 40 takes 130 ms for all of them
+  together in blocks of 128 frames, and 160 ms in blocks of 64. The options are read each 64 frames in both, as in Sonic Pi, so 128 stays.
 - Whether an effect that opens each time round needs its memory kept for the next (`cloud_beat` opens up to 17 in a second).
