@@ -1,0 +1,186 @@
+// Package voicetest has the notes the synths are held to: many of each, with
+// its options and control changes picked by a fixed throw of dice, so that they
+// are the same every time. The tests of voices play them here, and ./older has
+// the older program play the same ones.
+package voicetest
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+	"hash/fnv"
+	"math"
+	"math/rand"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/voices"
+)
+
+const (
+	Rate = 48000
+	// Notes is how many notes of each synth are played.
+	Notes = 40
+	// most is the longest a note is listened to, in frames.
+	most = 3 * Rate
+)
+
+// Note is one note, and what control does to it as it sounds.
+type Note struct {
+	Synth       string
+	Delay, Gate int // frames
+	Seed        uint32
+	Params      voices.Params
+	Slides      *[4]float64 // note, amp, pan, cutoff
+	Changes     []Change
+}
+
+// Change is what control asks for, At frames in.
+type Change struct {
+	voices.Control
+	At int
+}
+
+// Sound is a note as it sounds.
+type Sound interface {
+	Next() (float32, float32)
+	Done() bool
+}
+
+type option struct {
+	name   string
+	lo, hi float64
+}
+
+// of are each synth's own options and what they are picked from.
+var of = map[string][]option{
+	"tb303": {{"cutoff_min", 20, 80}, {"wave", 0, 2.99}, {"cutoff_attack", 0, 0.5}, {"cutoff_decay", 0, 0.5},
+		{"cutoff_sustain", 0, 0.5}, {"cutoff_release", 0, 0.5}, {"cutoff_attack_level", 0, 1}, {"cutoff_decay_level", 0, 1},
+		{"cutoff_sustain_level", 0, 1}, {"cutoff_env_curve", -7, 7}},
+	"zawa": {{"phase", 0.05, 2}, {"wave", 0, 3.99}, {"range", 0, 48}, {"disable_wave", 0, 1.99}, {"invert_wave", 0, 1.99},
+		{"phase_offset", 0, 1}},
+	"subpulse":     {{"sub_amp", 0, 2}, {"sub_detune", -24, 0}},
+	"winwood_lead": {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
+	"bass_highend": {{"drive", 0.5, 5}},
+	"chiplead":     {{"width", 0, 2.99}},
+	"chipnoise":    {{"freq_band", 0, 15.99}},
+	"rodeo":        {{"rq", 0.1, 1}, {"use_chorus", 0, 1.99}, {"use_compressor", 0, 1.99}},
+	"organ_tonewheel": {{"bass", 0, 8}, {"quint", 0, 8}, {"fundamental", 0, 8}, {"oct", 0, 8}, {"nazard", 0, 8},
+		{"blockflute", 0, 8}, {"tierce", 0, 8}, {"larigot", 0, 8}, {"sifflute", 0, 8}, {"rs_freq", 0, 9}, {"rs_delay", 0, 0.3},
+		{"rs_onset", 0, 0.3}, {"rs_freq_var", 0, 0.5}, {"rs_amplitude_depth", 0, 0.5}, {"rs_pan_depth", 0, 1}, {"rs_pitch_depth", 0, 0.05}},
+}
+
+// any are options that more than one synth has. One that does not have it goes
+// on as if it were not there.
+var any = []option{{"detune", -1, 12}, {"divisor", 0.2, 5}, {"depth", 0, 10}, {"pulse_width", 0, 1}, {"dpulse_width", -1, 1}}
+
+var mod = []option{{"mod_range", -12, 12}, {"mod_phase", 0.02, 0.5}, {"mod_wave", 0, 3.99}, {"mod_pulse_width", 0.1, 0.9},
+	{"mod_phase_offset", 0, 1}, {"mod_invert_wave", 0, 1.99}}
+
+// Of are the notes of one synth. The first is as plain as can be.
+func Of(synth string) []Note {
+	h := fnv.New32a()
+	h.Write([]byte(synth))
+	r := rand.New(rand.NewSource(int64(h.Sum32())))
+	in := func(lo, hi float64) float64 { return lo + (hi-lo)*r.Float64() }
+	maybe := func(one int) bool { return r.Intn(one) == 0 }
+	out := []Note{plain(synth)}
+	for n := 1; n < Notes; n++ {
+		x := Note{Synth: synth, Delay: r.Intn(300), Seed: r.Uint32()}
+		p := &x.Params
+		p.Note = math.Round(in(20, 110)*4) / 4
+		if n%7 == 0 {
+			p.Note = in(0, 135)
+		}
+		p.Amp, p.Pan = in(0.1, 2), in(-1.2, 1.2)
+		p.Attack, p.Decay, p.Release = in(0, 0.2), in(0, 0.2), in(0.005, 0.5)
+		sustain := in(0, 0.3)
+		x.Gate = int((p.Attack + p.Decay + sustain) * Rate)
+		p.EnvShape, p.EnvCurve = voices.Shape(synth, float64(1+r.Intn(7)), n%3 == 1)
+		p.Opt = map[string]float64{"attack": p.Attack, "decay": p.Decay, "sustain": sustain, "release": p.Release}
+		if n%4 == 2 {
+			p.AttackLevel, p.DecayLevel, p.SustainLevel = in(0.01, 1.5), in(0.01, 1), in(0.01, 1)
+			p.Opt["attack_level"], p.Opt["decay_level"], p.Opt["sustain_level"] = p.AttackLevel, p.DecayLevel, p.SustainLevel
+		}
+		options := append(append([]option{}, any...), of[synth]...)
+		if n%5 == 0 {
+			options = append(options, mod...)
+		}
+		if voices.OwnFilter(synth) {
+			options = append(options, option{"cutoff", 20, 130}, option{"res", 0, 0.99})
+		} else if n%2 == 0 {
+			p.Cutoff, p.Res = in(40, 15000), in(0, 1)
+			if n%4 == 0 {
+				p.CutoffMin = in(20, p.Cutoff)
+				p.CutoffEnv = voices.EnvTimes{Attack: p.Attack, Decay: p.Decay, Sustain: sustain, Release: p.Release, AttackLevel: 1}
+			}
+		}
+		for i, o := range options {
+			if v := in(o.lo, o.hi); maybe(2) || n%5 == 0 && i >= len(any)+len(of[synth]) {
+				p.Opt[o.name] = v
+			}
+		}
+		if n%3 == 0 {
+			if n%2 == 0 {
+				x.Slides = &[4]float64{in(0, 0.1), in(0, 0.1), in(0, 0.1), in(0, 0.1)}
+			}
+			for range 1 + r.Intn(3) {
+				c := Change{Control: voices.NoControl(), At: r.Intn(12000)}
+				for _, f := range []struct {
+					to     *float64
+					lo, hi float64
+				}{{&c.Note, 20, 110}, {&c.Amp, 0.1, 2}, {&c.Pan, -1, 1}, {&c.Cutoff, 20, 135},
+					{&c.NoteSlide, 0, 0.1}, {&c.AmpSlide, 0, 0.1}, {&c.PanSlide, 0, 0.1}, {&c.CutoffSlide, 0, 0.1}} {
+					if v := in(f.lo, f.hi); maybe(2) {
+						*f.to = v
+					}
+				}
+				c.Kill = maybe(9)
+				x.Changes = append(x.Changes, c)
+			}
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
+// plain is middle C for a second, with nothing else said.
+func plain(synth string) Note {
+	x := Note{Synth: synth, Params: voices.Params{Note: 60, Amp: 1, Release: 1}}
+	x.Params.EnvShape, x.Params.EnvCurve = voices.Shape(synth, 1, false)
+	return x
+}
+
+// Start starts the note on the synths of this module.
+func (n Note) Start() (Sound, error) {
+	v, err := voices.New(n.Synth, Rate, n.Delay, n.Gate, n.Params, n.Seed)
+	if err != nil {
+		return nil, err
+	}
+	if s := n.Slides; s != nil {
+		v.SetSlides(s[0], s[1], s[2], s[3])
+	}
+	for _, c := range n.Changes {
+		v.Control(c.Control, c.At)
+	}
+	return v, nil
+}
+
+// Sum is a SHA-256 of the sound of every note of a synth, as start starts them,
+// each frame to the bit. peak is the loudest of it.
+func Sum(synth string, start func(Note) (Sound, error)) (sum string, peak float64, err error) {
+	h := sha256.New()
+	var b [8]byte
+	for _, n := range Of(synth) {
+		s, err := start(n)
+		if err != nil {
+			return "", 0, err
+		}
+		for i := 0; i < most && !s.Done(); i++ {
+			l, r := s.Next()
+			binary.LittleEndian.PutUint32(b[:], math.Float32bits(l))
+			binary.LittleEndian.PutUint32(b[4:], math.Float32bits(r))
+			h.Write(b[:])
+			peak = max(peak, math.Abs(float64(l)), math.Abs(float64(r)))
+		}
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), peak, nil
+}

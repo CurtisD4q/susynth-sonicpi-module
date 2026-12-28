@@ -28,6 +28,7 @@ go run ./older notes -work /tmp/older   # writes the lists of notes to /tmp/olde
 go run ./older check -work /tmp/older   # a check that keeps notes/, levels/ and sound/ in /tmp/older
 go run ./older make                     # writes this folder's checksums anew, but for language.tsv
 go run ./older language                 # holds the language here to the older program's notes: a minute and a half
+go run ./older voices                   # holds this module's synths against the older program's: 3 minutes
 ```
 
 The folder after `-work` is a new or empty one, and has to be outside this repository. The check says which
@@ -53,6 +54,17 @@ as it was released), 1.25.1 and 1.26.8, and with 1, 2 and 4 threads. It was not 
 without the FMA instruction, tried by telling Go there is none: 7 examples differ, each sample by
 one step of 24 bits at most (-138 dB). Their notes and their levels stay as they are. arm64, macOS and Windows were not tried; for the effects, arm64 is known to
 differ (this repository's `README.md`).
+
+## This module's synths
+
+`voices/` has the synths' code, which came from the older program. `go run ./older voices` checks that nothing was lost
+on the way:
+
+- The older program's own code plays 40 notes of each synth, with options and control changes. The sums of what comes of
+  it are in `voices/testdata/sound.txt`, and the module's own test holds the synths here to them.
+- The older program is built again with a change (`into/`, and `handOver` in `voices.go`): where this module has a synth,
+  it plays the note. All 34 examples must still have the sound that is in `sound.tsv`. What the module does not have
+  is played as before.
 
 ## How to read the notes
 

@@ -1,0 +1,172 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// "older voices" holds this module's synths (voices/) against the older
+// program they came from, in two ways:
+//
+//   - the older program's own code plays the notes of voices/voicetest, and
+//     voices/testdata/sound.txt has the sums of what comes of it;
+//   - the older program is built again to play its notes on this module's synths,
+//     and must give the 34 examples the sound that is kept in sound.tsv.
+//
+// What this module does not have (samples, effects and the synths that are left
+// out) is the older program's own in both.
+
+const (
+	here  = "github.com/CurtisD4q/susynth-sonicpi-module/voices"
+	there = "github.com/susynth/susynth-sonicpi/internal/voices"
+	sums  = "voices/testdata/sound.txt"
+)
+
+// apart are the examples that are not to sound as they did, and why.
+var apart = map[string]string{}
+
+func voicesCheck(work string, record bool) error {
+	s, err := prepare(work)
+	if err != nil {
+		return err
+	}
+	if err := bring("voices", filepath.Join(s.src, "internal", "voices")); err != nil {
+		return err
+	}
+	synth := filepath.Join(s.src, "internal", "synth")
+	if err := bring("older/into", synth); err != nil {
+		return err
+	}
+
+	fmt.Println("the notes of voices/voicetest, on the older program's own code")
+	own := filepath.Join(work, "sound.txt")
+	if err := run(append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-mod=vendor", "GOWORK=off", "VOICES="+own),
+		"go", "test", "-C", s.src, "-count=1", "-tags", "older", "-run", "^TestRecord$", "./internal/synth"); err != nil {
+		return err
+	}
+	b, err := os.ReadFile(own)
+	if err != nil {
+		return err
+	}
+	if record {
+		if err := write(sums, b); err != nil {
+			return err
+		}
+	}
+	want, err := os.ReadFile(sums)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(b, want) {
+		return fmt.Errorf("%s is not what the older program gives", sums)
+	}
+	fmt.Printf("%s has the sums of what it plays for %d synths\n", sums, bytes.Count(b, []byte("\n")))
+
+	fmt.Println("building it to play its notes on this module's synths")
+	if err := handOver(filepath.Join(synth, "voices.go"), filepath.Join(synth, "control.go")); err != nil {
+		return err
+	}
+	p := player{bin: filepath.Join(work, "bin-voices", "susynth-sonicpi"), home: filepath.Join(work, "home-voices"), tags: "older"}
+	if err := p.build(s.src); err != nil {
+		return err
+	}
+	was, err := readSums(filepath.Join(kept, "sound.tsv"))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("playing %d examples, %d seconds of each\n", len(s.names), seconds)
+	same := make([]bool, len(s.names))
+	if err := each(s.names, func(i int, name string) error {
+		wav := filepath.Join(work, "sound", name+".wav")
+		if err := p.render(filepath.Join(s.sets, name+".rb"), wav); err != nil {
+			return err
+		}
+		sum, _, err := measureWAV(wav)
+		same[i] = sum == was[name]
+		return errors.Join(err, os.Remove(wav))
+	}); err != nil {
+		return err
+	}
+	var wrong []string
+	for i, name := range s.names {
+		why, other := apart[name]
+		switch {
+		case !same[i] && !other:
+			wrong = append(wrong, name)
+			fmt.Println("DIFFERS", name)
+		case !same[i]:
+			fmt.Printf("not as it was, as it should be: %s (%s)\n", name, why)
+		case other:
+			wrong = append(wrong, name)
+			fmt.Printf("AS IT WAS %s, and should not be (%s)\n", name, why)
+		}
+	}
+	if len(wrong) > 0 {
+		return fmt.Errorf("%d examples are not as they should be", len(wrong))
+	}
+	fmt.Printf("%d of %d have the sound that is kept, to the byte\n", len(s.names)-len(apart), len(s.names))
+	return nil
+}
+
+// bring copies the Go files under from into to, with the name that this
+// module's synths have there.
+func bring(from, to string) error {
+	return filepath.WalkDir(from, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+			return err
+		}
+		if strings.HasPrefix(path, "voices") && strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(from, path)
+		if err != nil {
+			return err
+		}
+		return write(filepath.Join(to, rel), bytes.ReplaceAll(b, []byte(here), []byte(there)))
+	})
+}
+
+// handOver has the older program's voice hand a note that this module's synths
+// play over to them, and all that is asked of it after.
+func handOver(files ...string) error {
+	for _, e := range []struct{ after, add string }{
+		{"type Voice struct {\n", "\tmoved *voices.Voice\n"},
+		{"\tv.freq = 440 * math.Pow(2, (note-69)/12) * v.speed\n", "\tif v.moved = moved(v, note, p, seed); v.moved != nil {\n\t\treturn v, nil\n\t}\n"},
+		{"func (v *Voice) SetDelay(frames int) { ", "if v.moved != nil { v.moved.SetDelay(frames); return }; "},
+		{"func (v *Voice) Kill() {\n", "\tif v.moved != nil {\n\t\tv.moved.Kill()\n\t\treturn\n\t}\n"},
+		{"func (v *Voice) Next() (float32, float32) {\n", "\tif v.moved != nil {\n\t\tl, r := v.moved.Next()\n\t\tv.done = v.moved.Done()\n\t\treturn l, r\n\t}\n"},
+		{"func (v *Voice) Control(c Control, wait int) {\n", "\tif v.moved != nil {\n\t\tv.moved.Control(movedControl(c), wait)\n\t\treturn\n\t}\n"},
+		{"func (v *Voice) SetSlides(note, amp, pan, cutoff, rate float64) {\n", "\tif v.moved != nil {\n\t\tv.moved.SetSlides(note, amp, pan, cutoff)\n\t\treturn\n\t}\n"},
+		{"package synth\n\nimport (\n", "\t\"github.com/susynth/susynth-sonicpi/internal/voices\"\n"},
+	} {
+		found := 0
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+			before, after, ok := bytes.Cut(b, []byte(e.after))
+			if !ok {
+				continue
+			}
+			found++
+			if err := os.WriteFile(f, slices.Concat(before, []byte(e.after), []byte(e.add), after), 0o644); err != nil {
+				return err
+			}
+		}
+		if found != 1 {
+			return fmt.Errorf("the older program has %q in %d of the files it was looked for in, not one", e.after, found)
+		}
+	}
+	return nil
+}
