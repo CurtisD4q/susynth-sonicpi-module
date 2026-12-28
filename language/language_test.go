@@ -572,7 +572,7 @@ func TestWhatASynthHasOfItsOwn(t *testing.T) {
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
-	run(t, r, lang.Run{Code: "use_bpm 120\nuse_synth :tb303\nplay :e3, amp: 2, attack: 1, release: 2, cutoff: 80, note_slide: 1, wave: 1\nsample :loop_amen, beat_stretch: 4, sustain: 1\nplay 60, amp: 0"})
+	run(t, r, lang.Run{Code: "use_bpm 120\nuse_synth :tb303\nplay :e3, amp: 2, attack: 1, release: 2, cutoff: 80, note_slide: 1, wave: 1\nsample :loop_amen, beat_stretch: 4, sustain: 1, lpf: 90, lpf_slide: 1, lpf_slide_shape: 3, lpf_attack: 1, norm: true\nplay 60, amp: 0"})
 	g, err := r.Until(1, 0)
 	if err != nil || len(g.Events) != 4 {
 		t.Fatalf("%+v %v", g, err)
@@ -589,7 +589,8 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 {
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 ||
+		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}
 	// 0 would be a note that does not say how hard it is played

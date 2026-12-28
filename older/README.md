@@ -102,12 +102,13 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`) and builds a reader with them, in the folder it works in. The reader
 that is given out has other numbers, and makes other choices.
 
-**29 of the 34 have the same notes**, by a checksum of what both say. Among them are the six whose set names
+**28 of the 34 have the same notes**, by a checksum of what both say. Among them are five of the six whose set names
 something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
 and `blockgame`. A name that is left out is still in the notes.
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |
+| `incubation/dark_neon` | 30 samples (line 14) | `window_size:` and `time_dis:` of the sample are told | the language |
 | `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
 | `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
 | `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
@@ -122,6 +123,8 @@ Who is right was read in Sonic Pi's source, at the commit above:
 - **`sonic_dreams`** shuffles the letters of a word, given as a string and as a symbol. Sonic Pi can (`shuffle`
   of `String` and `Symbol` in its `core.rb`); the older program says `undefined method 'to_a'`, and two of its loops
   stop. Its first 57 seconds are the same in both.
+- **`dark_neon`** gives a sample `window_size:` and `time_dis:`, which Sonic Pi's players have (`synthinfo.rb`). The older
+  program leaves them out, and says nothing.
 - **`acid`** plays `:prophet`, whose design has an attack of 0.01 (`retro.clj`, `synthinfo.rb`). The older program's own list
   of what a synth has by default is without it.
 - **`ambient`** asks for the names of one group of samples, `ambi`. Sonic Pi gives the group's names in the order of the

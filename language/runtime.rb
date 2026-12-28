@@ -2013,12 +2013,22 @@ def sample(name = nil, *rest, **opts, &_blk)
     __warn_once("stmode", "stretch_mode: goes with pitch_stretch: (the beats to fit the sample to); alone it does nothing")
   end
   __fx(ev, bpm, sample: true, pitch: pitch)
+  # the rest are the player's: how options slide, its filters' envelopes, norm:,
+  # compress: and so on. Of these Sonic Pi has only the slides in beats (__options)
+  o.each do |k, v|
+    v = v ? 1 : 0 if v == true || v == false
+    ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
+  end
   id = __node_id
   ev[:id] = id
   __slides(o, ev, bpm)
   __emit("s", n, ev)
   SusynthNode.new(:sample, n, nil, __told(id))
 end
+
+# what sample has made its own of, or is only for it to read
+SAMPLE_DONE = %i[amp pre_amp pan cutoff lpf hpf res attack decay sustain release rate rpitch pitch start finish slice
+                 num_slices onset beat_stretch pitch_stretch stretch_mode slide on out_bus in_bus].to_h { |k| [k, true] }.freeze
 
 # __sample_region is the part of a sample to play, as fractions: start:,
 # finish:, and slice: of num_slices: (16 by default).
