@@ -1,6 +1,7 @@
 package play_test
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -167,5 +168,26 @@ func TestANoteIsChanged(t *testing.T) {
 	loudest(480) // it is let go in 5 ms
 	if x := make([]float32, 960); v.Make(x) || slices.Max(x) != 0 {
 		t.Error("killed, it goes on")
+	}
+}
+
+// What a second of every effect costs, in blocks of 64 and of 128 frames.
+func BenchmarkEffects(b *testing.B) {
+	for _, frames := range []int{64, 128} {
+		b.Run(fmt.Sprint(frames), func(b *testing.B) {
+			x := tone(rate)
+			for _, name := range effects.Source.Names() {
+				ev := note(name)
+				e, err := play.New(nil).Open(rate).(voicehelp.Effects).Effect(ev, 0)
+				if err != nil {
+					b.Fatal(err)
+				}
+				b.Run(name, func(b *testing.B) {
+					for b.Loop() {
+						through(e, x, frames)
+					}
+				})
+			}
+		})
 	}
 }

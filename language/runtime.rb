@@ -1680,8 +1680,9 @@ end
 # and the effect ends with the last. given is whether susynth has been told of it:
 # what a new version of a loop opens as it catches up is told with the first note
 # that is heard. again is the one that took its place, where a loop whose effect
-# has ended comes back.
-SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again)
+# has ended comes back. sounds is the part that has played into it, or true where that
+# has been said to be several.
+SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds)
 
 # The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
 FX_BEATS = %w[phase max_phase decay].freeze

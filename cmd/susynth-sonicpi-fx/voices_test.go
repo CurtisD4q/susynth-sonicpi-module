@@ -65,7 +65,10 @@ func TestTheNotesOfASetAreSounded(t *testing.T) {
 live_loop(:synth) { synth :prophet, note: :c3, release: 0.4; sleep 0.5 }
 live_loop(:sample) { sample :bd_tek; sleep 0.5 }
 live_loop(:changed) { sample :ambi_choir, rate: 0.5, start: 0.1, attack: 0.1, lpf: 90, pan: 1; sleep 1 }
-live_loop(:quiet) { play 60, amp: 0; sleep 1 }`
+live_loop(:quiet) { play 60, amp: 0; sleep 1 }
+with_fx :reverb do
+  with_fx(:pan, pan: 1) { live_loop(:right) { play 60; sleep 0.5 } }
+end`
 	m, err := c.Run(lang.Run{Code: set, Voices: names.Voices, Samples: names.Samples})
 	if err != nil || len(m) > 0 {
 		t.Fatalf("%v %+v", err, m)
@@ -74,10 +77,15 @@ live_loop(:quiet) { play 60, amp: 0; sleep 1 }`
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := []string{"synth", "sample", "changed", "quiet"}
+	parts := []string{"synth", "sample", "changed", "quiet", "right"}
 	var notes []voicehelp.Note
 	for _, ev := range g.Events {
-		if ev.Kind != lang.EventNote {
+		switch ev.Kind {
+		case lang.EventEffect, lang.EventEffectEnd, lang.EventChange:
+			notes = append(notes, voicehelp.Note{Slot: -1, Event: ev})
+			continue
+		case lang.EventNote:
+		default:
 			continue
 		}
 		if ev.Drum != "" && !slices.Contains(names.Samples, ev.Drum) || ev.Drum == "" && !slices.Contains(names.Voices, ev.Voice) {
@@ -100,7 +108,7 @@ live_loop(:quiet) { play 60, amp: 0; sleep 1 }`
 		into[i] = make([]float32, 2*block)
 	}
 	for at := 0; at < rate; at += block {
-		if !p.Render(int64(at), block, []int{0, 1, 2, 3}, into, 10*time.Second) {
+		if !p.Render(int64(at), block, []int{0, 1, 2, 3, 4}, into, 10*time.Second) {
 			t.Fatalf("no sound at frame %d (%v)", at, l.Err())
 		}
 		for i, b := range into {
@@ -119,6 +127,10 @@ live_loop(:quiet) { play 60, amp: 0; sleep 1 }`
 		case "changed":
 			if left > 1e-6 || right < 0.01 {
 				t.Errorf("%s, which is all on the right: %v", name, peak[i])
+			}
+		case "right": // in a pan, and that in a reverb, which puts a little of it on the left
+			if left == 0 || right < 4*left {
+				t.Errorf("%s, in its effects: %v", name, peak[i])
 			}
 		default:
 			if left < 0.05 || right < 0.05 || left > 0.6 || right > 0.6 {

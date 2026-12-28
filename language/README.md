@@ -93,10 +93,13 @@ A sample of the person's own is played by its name, by susynth.
 
 ## Not yet, or not as Sonic Pi
 
-- **`with_fx`, `control` and options that slide** are told to what makes the sound, which is this module's voices. What is
-  told: an effect that opens, one that ends, a change, and which effect a note plays into. As in Sonic Pi a loop that begins
-  inside an effect plays through it, and the effect ends after the last. With susynth's own voice they are not heard, and
-  that is said. `sidechain:` is not heard, nor are `:record`, `:sound_out` and `:chorus`.
+- **An effect of `with_fx` is each loop's own.** In Sonic Pi loops that play into one `with_fx` go through one effect together. susynth
+  has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
+  sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,
+  `:normaliser`, `:octaver`, `:tanh`): the set is told of those, once.
+- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A sample
+  of the person's own, or a loop that plays an instrument by a comment, plays without the effects round it. Each is said.
+- With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or

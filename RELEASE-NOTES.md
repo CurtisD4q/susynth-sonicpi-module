@@ -11,8 +11,9 @@ written in Sonic Pi's own words, in files that end in `.rb`. Up to 0.1.1 it held
 
 **The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
 that leaves something to chance plays the same each time, and other notes than in Sonic Pi.
-What is not here yet is said at the line that asks for it: `with_fx` (what is in it plays without the effect), `control` and options that slide, MIDI and
-`live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
+`with_fx`, one in another too, `control` and options that slide sound as in Sonic Pi, but that each loop has an effect of its own:
+two loops in one `:distortion` do not grate against each other.
+What is not here yet is said at the line that asks for it: MIDI and `live_audio`, and a sample of your own inside a `with_fx` plays without the effect. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 
 **42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
 licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.

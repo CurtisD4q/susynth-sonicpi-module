@@ -709,6 +709,9 @@ func TestTheEffectsOfASet(t *testing.T) {
 		{"one that is none, and one that needs more", "with_fx :nosuch do\n  play 60\nend\nwith_fx :record do\n  play 61\nend", 1, []string{
 			"0 with_fx :nosuch isn't available in susynth; the block plays without it", "0 main 60 into 0",
 			"0 with_fx :record isn't available in susynth; the block plays without it", "0 main 61 into 0"}},
+		{"loops in one that goes by how loud they are", "with_fx :distortion do\n  with_fx :lpf do\n    live_loop(:a) { play 60; sleep 2 }\n    live_loop(:b) { play 61; sleep 2 }\n  end\nend", 1, []string{
+			"0 distortion 1 into 0", "0 lpf 2 into 1", "0 a 60 into 2",
+			"0 with_fx :distortion is each loop's own here: :a and :b go through one each, and not through one together as in Sonic Pi", "0 b 61 into 2"}},
 	} {
 		r := open(t)
 		run(t, r, lang.Run{Code: c.code, Voices: voices})

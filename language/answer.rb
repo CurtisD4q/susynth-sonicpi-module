@@ -317,6 +317,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
     if (fx = o[:bus])
       __fx_give(fx, th)
       e[:into] = fx.id
+      __fx_shared(fx, th.part) unless fx.sounds == th.part || fx.sounds == true
     end
     if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
@@ -348,6 +349,30 @@ def __fx_give(fx, th)
   e = { kind: "effect", part: fx.part, line: fx.line, voice: fx.name, id: fx.id, options: fx.opts.dup, fx: fx }
   e[:into] = fx.into.id if fx.into
   __push(th.time, e)
+end
+
+# The effects that go by how loud a sound is: two loops in one are not the two in one
+# each. In susynth each part has an effect of its own, as it has a track of its own.
+BY_LEVEL = %w[autotuner bitcrusher compressor distortion krush normaliser octaver tanh].to_h { |n| [n, true] }.freeze
+
+# __fx_shared says so, once in a run, where a second part plays into one of these.
+def __fx_shared(fx, part)
+  while fx
+    if fx.sounds.nil?
+      fx.sounds = part
+    elsif fx.sounds != true && fx.sounds != part
+      if BY_LEVEL.key?(fx.name)
+        text = "with_fx :#{fx.name} is each loop's own here: :#{fx.sounds} and :#{part} go through one each, and not through one together as in Sonic Pi"
+        key = "shared#{fx.name}#{fx.line}"
+        unless $__warned[key]
+          $__warned[key] = true
+          __push($__cur.time, { kind: "said", part: fx.part, line: fx.line, text: text })
+        end
+      end
+      fx.sounds = true
+    end
+    fx = fx.into
+  end
 end
 
 # __fx_ended is of an effect that nothing plays into any more: at the time of the
