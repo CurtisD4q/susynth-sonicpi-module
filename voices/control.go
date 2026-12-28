@@ -49,9 +49,8 @@ func (g *glide) moving() bool { return g.n > 0 }
 // times each change takes unless the control says otherwise.
 type controlled struct {
 	note, amp, pan, cutoff glide
+	filter                 bool       // control has moved the cutoff
 	slide                  [4]float64 // note, amp, pan, cutoff (seconds)
-	hasFilter              bool
-	natCut                 bool // the cutoff is the synth's own
 }
 
 type pendingCtl struct {
@@ -83,13 +82,8 @@ func (v *Voice) initCtl() {
 	c.note.cur = 69 + 12*math.Log2(math.Max(v.freq, 1e-9)/440)
 	c.amp.cur = v.amp0
 	c.pan.cur = v.pan0
-	if v.nat != nil && v.nat.cur != nil {
+	if v.nat.cur != nil {
 		c.cutoff.cur = v.nat.cur()
-	} else if v.fl[0].Active() {
-		c.hasFilter = true
-		c.cutoff.cur = 69 + 12*math.Log2(v.lpf0/440)
-	} else {
-		c.cutoff.cur = 130
 	}
 	v.ctl = c
 }
@@ -120,18 +114,8 @@ func (v *Voice) applyCtl(c Control) {
 	if !math.IsNaN(c.Pan) {
 		k.pan.set(math.Max(-1, math.Min(1, c.Pan)), frames(c.PanSlide, 2))
 	}
-	if !math.IsNaN(c.Cutoff) && v.nat != nil {
-		if v.nat.cut != nil {
-			k.natCut = true
-			k.cutoff.set(math.Max(0, math.Min(c.Cutoff, 130)), frames(c.CutoffSlide, 3))
-		}
-	} else if !math.IsNaN(c.Cutoff) {
-		if !k.hasFilter {
-			for ch := range v.fl {
-				v.fl[ch] = NewLowPass(440*math.Pow(2, (k.cutoff.cur-69)/12), v.res0, v.sr)
-			}
-			k.hasFilter = true
-		}
+	if !math.IsNaN(c.Cutoff) && v.nat.cut != nil {
+		k.filter = true
 		k.cutoff.set(math.Max(0, math.Min(c.Cutoff, 130)), frames(c.CutoffSlide, 3))
 	}
 	v.ctlUpdate(true)
@@ -148,18 +132,7 @@ func (v *Voice) ctlUpdate(force bool) {
 		ang := (pan + 1) * math.Pi / 4
 		v.gl, v.gr = float32(g*math.Cos(ang)), float32(g*math.Sin(ang))
 	}
-	if k.hasFilter && (force || k.cutoff.moving() && v.t%sweepEvery == 0) {
-		if !force {
-			for i := 0; i < sweepEvery-1; i++ {
-				k.cutoff.next()
-			}
-		}
-		hz := 440 * math.Pow(2, (k.cutoff.next()-69)/12)
-		for ch := range v.fl {
-			v.fl[ch].Set(math.Min(hz, v.sr*0.45), v.res0, v.sr)
-		}
-	}
-	if k.natCut && (force || k.cutoff.moving()) {
+	if k.filter && (force || k.cutoff.moving()) {
 		v.nat.cut(k.cutoff.next())
 	}
 }

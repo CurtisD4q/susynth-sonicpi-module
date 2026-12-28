@@ -40,7 +40,7 @@ func TestRecord(t *testing.T) {
 			q := n.Params
 			p := Params{Wave: sy.Wave, Speed: 1, Note: q.Note, Gain: q.Amp, Pan: q.Pan, Attack: q.Attack, Decay: q.Decay, Release: q.Release,
 				AttackLevel: q.AttackLevel, DecayLevel: q.DecayLevel, SustainLevel: q.SustainLevel, EnvShape: q.EnvShape, EnvCurve: q.EnvCurve,
-				LPF: q.Cutoff, Res: q.Res, CutoffMin: q.CutoffMin, CutoffEnv: EnvTimes(q.CutoffEnv), Opt: map[string]float64{}}
+				Opt: map[string]float64{}}
 			for k, x := range q.Opt {
 				p.Opt[k] = x
 				if s, ok := short[k]; ok {
