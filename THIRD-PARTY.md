@@ -151,8 +151,8 @@ Public License 2.0; it did not name a Secondary License yet.
   32-bit floats as `LFUGens.cpp` does, a level or a cutoff goes to its new value over a control block (`BinaryOpUGens.cpp`, `PanUGens.cpp`,
   `FilterUGens.cpp`), all read at `0f84e2c`.
 - **`reverb`** follows SuperCollider's `FreeVerb2`, which its design calls: its comment names it, and its 24
-  delay lengths and the way `room` and `damp` are used are the same. (What goes round a delay line comes back one sample
-  sooner in ours.) `FreeVerb2` is in
+  delay lengths and the way `room` and `damp` are used are the same. (Until 28 December 2026 what goes round a delay line came back one sample
+  sooner in ours, and so the reverb rang otherwise.) `FreeVerb2` is in
   `server/plugins/ReverbUGens.cpp` (read at `0f84e2c`, 27 December 2026). That file's notice says "Copyright (c)
   2005 blackrain", and that it is under the GNU General Public License, "either version 2 of the
   License, or (at your option) any later version". This module is under version 3.

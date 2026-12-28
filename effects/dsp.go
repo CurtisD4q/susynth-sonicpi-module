@@ -114,21 +114,25 @@ type normalizer struct {
 	n, pos        int
 	mid, cur, out []float64
 	prevMax, cMax float64
-	gA, gB        float64
+	gain, slope   float32 // 32 bits, as there: after silence the gain comes down from 100,000, and what is lost of it on the way is heard
 	flips         int
 	limit         bool // a Limiter: it only turns loud sound down
 }
 
 func newNormalizer(level, dur, sr float64) *normalizer {
 	n := int(math.Max(2, dur*sr))
-	return &normalizer{level: level, n: n, mid: make([]float64, n), cur: make([]float64, n), out: make([]float64, n), gA: 1, gB: 1}
+	return &normalizer{level: level, n: n, mid: make([]float64, n), cur: make([]float64, n), out: make([]float64, n), gain: 1}
 }
 
 func (z *normalizer) run(x float64) float64 {
+	if z.flips == 0 && z.pos == 0 { // SuperCollider makes a sample as it starts, and then the first again
+		z.pos, z.cur[0], z.cMax = 1, x, math.Abs(x)
+	}
 	var y float64
 	if z.flips >= 2 {
-		y = z.out[z.pos] * (z.gA + (z.gB-z.gA)*float64(z.pos)/float64(z.n))
+		y = z.out[z.pos] * float64(z.gain)
 	}
+	z.gain += z.slope
 	z.cur[z.pos] = x
 	z.cMax = math.Max(z.cMax, math.Abs(x))
 	z.pos++
@@ -139,22 +143,25 @@ func (z *normalizer) run(x float64) float64 {
 		if z.limit && gNew > 1 {
 			gNew = 1
 		}
-		z.gA, z.gB = z.gB, gNew
+		z.slope = (float32(gNew) - z.gain) * float32(1/float64(z.n))
 		z.prevMax, z.cMax = z.cMax, 0
 		z.out, z.mid, z.cur = z.mid, z.cur, z.out
 	}
 	return y
 }
 
+// fvComb and fvAllp are the delay lines of FreeVerb2. What goes round one is what came out of it a sample ago (last): so
+// the way round is a sample longer than the line.
 type fvComb struct {
-	buf   []float64
-	i     int
-	store float64
+	buf         []float64
+	i           int
+	store, last float64
 }
 
 type fvAllp struct {
-	buf []float64
-	i   int
+	buf  []float64
+	i    int
+	last float64
 }
 
 // scBPF is SuperCollider's BPF (rq is bandwidth over frequency).

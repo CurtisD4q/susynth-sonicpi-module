@@ -77,9 +77,37 @@ func whammyLen(sr, most float64) int {
 
 func whammyHolds(sr, most float64) int64 { return eachHolds + 2*8*int64(whammyLen(sr, most)) }
 
+// lowThatEnds is SuperCollider's LPF at a cutoff that stands still, to its end: at each control block what is under a million
+// millionth of a thousandth in it is made nothing. The octaver counts how often its sound goes up through 0, and which of two
+// waves it lets through after a silence is by how often the filter's last ring did.
+type lowThatEnds struct {
+	a0, b1, b2, y1, y2 float64
+	n                  int
+}
+
+func (l *lowThatEnds) run(x, freq, sr float64) float64 {
+	if l.n%krBlock == 0 {
+		if l.n == 0 {
+			c := 1 / math.Tan(math.Min(freq, sr*0.49)*math.Pi/sr)
+			l.a0 = 1 / (1 + math.Sqrt2*c + c*c)
+			l.b1, l.b2 = -2*(1-c*c)*l.a0, -(1-math.Sqrt2*c+c*c)*l.a0
+		}
+		for _, y := range []*float64{&l.y1, &l.y2} {
+			if !(math.Abs(*y) > 1e-15 && math.Abs(*y) < 1e15) {
+				*y = 0
+			}
+		}
+	}
+	l.n++
+	y0 := x + l.b1*l.y1 + l.b2*l.y2
+	y := float32(l.a0 * (y0 + 2*l.y1 + l.y2))
+	l.y2, l.y1 = l.y1, y0
+	return float64(y)
+}
+
 func init() {
 	type octaver struct {
-		lp          [2]butter
+		lp          [2]lowThatEnds
 		dc          [2]leakDC
 		sub, subsb  [2]float64
 		prev, prev2 [2]float64
@@ -91,7 +119,7 @@ func init() {
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*octaver)
 			stereo(out, in, func(ch int, x float64) float64 {
-				lp := s.lp[ch].low(x, 440, f.sr)
+				lp := s.lp[ch].run(x, 440, f.sr)
 				super := 2 * s.dc[ch].run(math.Abs(lp))
 				if lp > 0 && s.prev[ch] <= 0 { // ToggleFF flips on a rising trigger
 					s.sub[ch] = 1 - s.sub[ch]

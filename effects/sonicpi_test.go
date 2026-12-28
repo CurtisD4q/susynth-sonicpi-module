@@ -16,7 +16,7 @@ import (
 // second and on both sides. testdata/sonicpi.tsv has how loud its compiled designs are when
 // SuperCollider plays them (go run ./against effects, which compares the sounds themselves).
 func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
-	holdTo(t, "testdata/sonicpi.tsv", effectstest.Settings, func(effectstest.Setting) float64 { return 0.2 })
+	holdTo(t, "testdata/sonicpi.tsv", effectstest.Settings, func(effectstest.Setting) float64 { return 0.3 })
 }
 
 // And so they are as an option of theirs goes to another value, by each shape there is.

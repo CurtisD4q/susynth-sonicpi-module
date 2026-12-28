@@ -324,8 +324,8 @@ func (r *reverbFX) play(out, in []float32) {
 			for k := range z.comb[ch] {
 				c := &z.comb[ch][k]
 				y := c.buf[c.i]
-				c.store = y*(1-z.d) + c.store*z.d
-				c.buf[c.i] = x + c.store*z.fb
+				c.store = c.last*(1-z.d) + c.store*z.d
+				c.buf[c.i], c.last = x+c.store*z.fb, y
 				if c.i++; c.i == len(c.buf) {
 					c.i = 0
 				}
@@ -335,7 +335,7 @@ func (r *reverbFX) play(out, in []float32) {
 				a := &z.allp[ch][k]
 				b := a.buf[a.i]
 				y := -sum + b
-				a.buf[a.i] = sum + b*0.5
+				a.buf[a.i], a.last = sum+a.last*0.5, b
 				if a.i++; a.i == len(a.buf) {
 					a.i = 0
 				}
