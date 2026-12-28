@@ -12,7 +12,7 @@ const Apart = 2
 // Times is how many notes that is. pluck is a scrap of noise, another each time, and one note is
 // some dB louder than the next.
 func Times(synth string) int {
-	if synth == "pluck" {
+	if synth == "pluck" || synth == "dark_ambience" {
 		return 40
 	}
 	return 4

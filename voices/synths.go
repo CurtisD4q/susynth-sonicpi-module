@@ -31,6 +31,7 @@ var synths = map[string]nativeMaker{
 	"prophet":         newProphet,
 	"growl":           newGrowl,
 	"hollow":          newHollow,
+	"dark_ambience":   newDarkAmbience,
 	"subpulse":        newSubpulse,
 	"winwood_lead":    newWinwoodLead,
 	"bass_foundation": newBassFoundation,

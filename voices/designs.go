@@ -754,6 +754,60 @@ func bellEnv(t, a, d, s, r, al, sl float64) float64 {
 	return 0
 }
 
+// ringz is SuperCollider's Ringz: a resonator that rings for ring seconds.
+type ringz struct{ y1, y2, hz, b1, b2 float64 }
+
+func (r *ringz) run(x, hz, ring, sr float64) float64 {
+	if hz != r.hz {
+		r.hz = hz
+		q := 0.0
+		if ring != 0 {
+			q = math.Exp(math.Log(0.001) / (ring * sr))
+		}
+		r.b1, r.b2 = 4*q*q*math.Cos(2*math.Pi*math.Min(hz, sr*0.49)/sr)/(1+q*q), -q*q
+	}
+	y := x + r.b1*r.y1 + r.b2*r.y2
+	out := 0.5 * (y - r.y2)
+	r.y2, r.y1 = r.y1, y
+	return out
+}
+
+func newDarkAmbience(v *Voice, o func(string, float64) float64) *native {
+	cut := &cutoffHolder{midi: o("cutoff", 110)}
+	rq := rqOf(o("res", 0.7))
+	up := [2]float64{math.Pow(2, o("detune1", 12)/12), math.Pow(2, o("detune2", 24)/12)}
+	ring := math.Max(o("ring", 0.2), 0)
+	var src func() float64
+	gain := 0.002
+	switch int(clamp(o("noise", 0), 0, 4)) {
+	case 0:
+		src, gain = pinkSrc(v), 0.005
+	case 1:
+		src = brownSrc(v)
+	case 2:
+		src = whiteSrc(v)
+	case 3:
+		src, gain = clipSrc(v), 0.001
+	default:
+		src, gain = graySrc(v), 0.001
+	}
+	var rings [3]ringz
+	room := newGVerb(v.sr, clamp(math.Abs(o("room", 70)), 0.1, 299), o("reverb_time", 100), 0.5, 0.5, 15, 1, 0.7, 0.5)
+	var f [2]scRLPF
+	return &native{
+		own: true, // its envelope is on what goes into the reverb, and on what comes out
+		lr: func() (float64, float64) {
+			x := gain * src()
+			x = 2*rings[0].run(x, v.freq, ring, v.sr) + rings[1].run(x, v.freq*up[0], ring, v.sr) + rings[2].run(x, v.freq*up[1], ring, v.sr)
+			l, r := room.run(v.envNow * x / 4)
+			hz := cut.hz()
+			return f[0].run(v.envNow*math.Tanh(l), hz, rq, v.sr), f[1].run(v.envNow*math.Tanh(r), hz, rq, v.sr)
+		},
+		cut: func(m float64) { cut.midi = m },
+		cur: func() float64 { return cut.midi },
+	}
+}
+
 func newHollow(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 90)}
 	rq := 1 - o("res", 0.99)
