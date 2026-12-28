@@ -19,7 +19,7 @@ this repository.
 
 | Project | What was taken | Licence |
 | --- | --- | --- |
-| Sonic Pi | the designs and options of 37 effects, the name and options of `bitcrusher`, and the `vowel` effect's table of formants | by each design's file: see "Each effect" below |
+| Sonic Pi | the designs and options of 37 effects, not followed in every part ([README.md](README.md#where-an-effect-is-not-as-in-sonic-pi) says where), the name and options of `bitcrusher`, and the `vowel` effect's table of formants | by each design's file: see "Each effect" below |
 | SuperCollider | the sums of the filters, shelves, delay lines, normaliser and slow waves the effects share, which `effects/` says are SuperCollider's | GPL-3.0 as a whole. The files that these are in say version 2 or any later one: see "SuperCollider's own words" below |
 | SuperCollider's `FreeVerb2` | the sums and the delay lengths of the `reverb` effect | GPL, version 2 or any later one, by the notice in its own file: see `reverb` below |
 
@@ -132,7 +132,8 @@ Public License 2.0; it did not name a Secondary License yet.
 - **What no source is named for** is this module's own, GPL 3.0: `limits.go`, and `oversample.go` and `adaa.go`, which keep
   `distortion`, `krush` and `tanh` from sounding harsh. The commits they came in with name no code of anyone's.
 - **`reverb`** follows SuperCollider's `FreeVerb2`, which its design calls: its comment names it, and its 24
-  delay lengths and the way `room` and `damp` are used are the same. `FreeVerb2` is in
+  delay lengths and the way `room` and `damp` are used are the same. (What goes round a delay line comes back one sample
+  sooner in ours.) `FreeVerb2` is in
   `server/plugins/ReverbUGens.cpp` (read at `0f84e2c`, 27 December 2026). That file's notice says "Copyright (c)
   2005 blackrain", and that it is under the GNU General Public License, "either version 2 of the
   License, or (at your option) any later version". This module is under version 3.

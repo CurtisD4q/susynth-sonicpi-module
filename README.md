@@ -4,7 +4,8 @@ What [susynth](https://github.com/CurtisD4q/susynth) has that comes from Sonic P
 module you add to susynth and take away again.
 
 **Where this is.** Version 0.1.1 holds the **effects**: reverb, echo, distortion, the
-filters and the rest, 40 of them, ported from Sonic Pi's. Sonic Pi the language is to
+filters and the rest, 40 of them. Most follow Sonic Pi's designs, and some do not in every part:
+see [Where an effect is not as in Sonic Pi](#where-an-effect-is-not-as-in-sonic-pi). Sonic Pi the language is to
 follow, into this same repository.
 
 susynth holds none of these effects itself: a set that asks for one is played only with
@@ -89,6 +90,29 @@ go test ./...
 transposes by its interval, that ring_mod is ring modulation, and that pitch_shift keeps its
 level and its pitch. They are susynth's own tests from before the effects left it, and
 measure with susynth's `kit/audiotest`.
+
+## Where an effect is not as in Sonic Pi
+
+On 28 December 2026 each effect was read beside its design in Sonic Pi (commit `68a38d0`), and all but
+`filter` and `autotuner` were also measured: the same six seconds went through ours and through Sonic Pi's own compiled effect, played by
+SuperCollider 3.13.0. For 26 of the 40 what differs is 45 dB or more under the sound, but for a slow wave that is up to
+about a millisecond out of place, and `reverb`, whose loops are one sample shorter. The others:
+
+| Effect | What is not as in Sonic Pi |
+| --- | --- |
+| `gverb`, `pitch_shift`, `autotuner`, `bitcrusher` | their sums are our own, under Sonic Pi's names and options ([THIRD-PARTY.md](THIRD-PARTY.md)) |
+| `filter` | Sonic Pi has no such effect: it is susynth's |
+| `ring_mod` | Sonic Pi adds the unchanged sound to the modulated one. Here it is left out |
+| `whammy` | `transpose: 12` gives an octave here, and three times the pitch in Sonic Pi. For an interval of ratio r, Sonic Pi gives 1 + r |
+| `vowel` | with `voice` 1 to 4 another vowel sounds. Here a voice has its own five vowels, as the table is laid out; Sonic Pi's sum moves one vowel on for each voice. `voice: 0` is the same |
+| `eq` | `low_shelf_slope` and `high_shelf_slope` work the other way round: 0.5 here is 2 in Sonic Pi. At 1, which they are unless a set says, it is the same |
+| `compressor` | it follows the level three times as fast as `clamp_time` and `relax_time` make Sonic Pi's, and acts 1.3 ms later. With `slope_below` under 1 it lets a burst through as a sound begins |
+| `wobble` | it clicks where the cutoff jumps (`wave` 0 and 1), loudly with `filter: 1`; Sonic Pi's does so far less |
+| `distortion`, `krush`, `tanh` | tones that fold back from above the hearing range are kept out (60 dB down or more, where Sonic Pi's can be as loud as the sound). That delays them by 39 samples, which susynth makes up for |
+
+And for all of them: there are no `_slide` options (an option changes at once) and no `pre_mix`, and only `whammy` has
+`pre_amp`. Chance (`probability`) has the same odds, but not the same pattern. `amp` counts once in `pan`, `mono`, `panslicer` and
+`gverb`, where Sonic Pi's designs use it twice.
 
 ## Licence
 
