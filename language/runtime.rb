@@ -56,9 +56,9 @@ $__nosleep_exc = SusynthNoSleep.new
 class SusynthThread
   # part is the part of the set it plays as; old, whether it is of a run before
   # the last; still and still_at, how often it has gone on with its time not
-  # moving; work, how much it has done of late, and by, the thread of its part that
-  # started it (answer.rb)
-  attr_accessor :part, :old, :still, :still_at, :work, :by
+  # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
+  # by, the thread of its part that started it; stopped, for having done too much
+  attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -389,7 +389,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
-  th.still, th.still_at, th.work = 0, at, SusynthWork.new(0.0, 0.0, at, 0)
+  th.still, th.still_at, th.doer = 0, at, SusynthDoer.new(th)
   $__work += NOTE_WORK if parent
   th.part = __part_of(name, kind, parent)
   th.by = parent if parent && parent.part == th.part

@@ -147,23 +147,21 @@ MOST_STEPS = 500
 # How often a thread may go on with its time standing still (sleep 0, or two
 # loops that wake each other).
 MOST_STILL = 48
-# How much a set may ask to be worked out for each second of its time, all its loops
-# together. It is counted in sleeps: a sleep or a wait is 1, a note or a thread that
-# starts 4, a line that is printed 1, as they cost. This computer (2.3 GHz) works out
-# some 12,000 in a second. With no bound one loop with a very short sleep takes all
-# the time there is, and the whole set is late, and so silent. It goes by the set's
-# own time and by a count, and never by a clock, so that a set plays the same on every
-# computer. (The busiest of Sonic Pi's examples comes to some 300.)
-MOST_WORK = 8000
-# How many seconds of work a set may be behind before it is looked at. Many notes at
-# one moment are caught up with, and stop nothing (__relieve).
-MOST_BEHIND = 0.5
+# How much a set may ask to be worked out in any two seconds of its time, all its
+# loops together. It is counted in sleeps: a sleep or a wait is 1, a note or a thread
+# that starts 4, a line that is printed 1, as they cost. This computer (2.3 GHz) works
+# out some 24,000 in two seconds. With no bound one loop with a very short sleep takes
+# all the time there is, and the whole set is late, and so silent. What is counted is
+# what was done, and nothing is judged by how a loop began: a set that has much to do
+# at one moment and little after it is left alone. It goes by the set's own time and
+# never by a clock, so that a set plays the same on every computer. (The busiest of
+# Sonic Pi's examples comes to some 600.)
+MOST_WORK = 20_000
+WORK_OVER = 40    # those two seconds, in slots of a twentieth
 NOTE_WORK = 4
 $__work = 0       # what has been done, ever
-$__owed = 0.0     # what has been done beyond what the time so far has room for,
-$__owed_at = 0.0  # as it was then
-$__owed_ok = 0.0  # it was looked at, and the set will catch up: not again before then
-$__gone = {}      # by part, what the threads did that have ended with none left that started them
+$__slots = []     # [slot, what each did in it], the oldest first
+$__done = 0       # the sum of them all
 
 # How many threads may play at once. Each holds a stack, and Ruby has a fixed
 # amount of memory: with no bound a set that starts one a millisecond and ends
@@ -347,7 +345,8 @@ def __forget
   [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
-  $__owed = $__owed_at = $__owed_ok = 0.0
+  $__slots.clear
+  $__done = 0
   $__gone.clear
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
@@ -405,79 +404,65 @@ def __next_thread
   first
 end
 
-# Work is what a thread did over the last second of its own time, or since it began
-# where that is less: did itself, and had of the threads that it started and that
-# have ended. from is where that second begins, and steps how often it has slept, ever.
-# ended is of threads that are gone ($__gone): how many.
-SusynthWork = Struct.new(:did, :had, :from, :steps, :ended)
+# SusynthDoer is a thread as what it did is counted: what it did is still of the last
+# two seconds when it has ended, and is then of the one that started it, or of those of
+# its part that are gone. th is nil then, and to is whose it is; nobody's where a set
+# or a loop was taken away. ended is how many have ended into it.
+SusynthDoer = Struct.new(:th, :to, :ended, :part)
+$__gone = {} # by part, the threads that have ended with none left that started them
 
-# __worked adds to a thread's work, that has now got to a time.
-def __worked(w, did, had, to)
-  w.did += did
-  w.had += had
-  span = to - w.from
-  return unless span > 1.0
-  w.did /= span
-  w.had /= span
-  w.ended = w.ended / span if w.ended
-  w.from = to - 1.0
-end
-
-# __asks is how much a thread asks for in a second, by what it did in the last. One
-# that has slept only a few times is not taken to go on as it began, and one that waits
-# for a cue not to be woken at once.
-def __asks(w, to, waits = false)
-  least = waits ? 1.0 : (w.steps < 10 ? 0.05 : 0.001)
-  (w.did + w.had) / [to - w.from, least].max
+def __doer(d)
+  d = d.to while d.to
+  d
 end
 
 # __count counts what a thread did in a step that began at a time.
 def __count(th, began, did)
-  th.work.steps += 1
   if !th.mute_until.nil? && began < th.mute_until - 1e-9
     # a new version that catches up with the old one: nothing waits for it, but it is
     # not to have no end
-    __worked(th.work, did, 0, th.time)
-    __too_much(th) if th.work.did > MOST_WORK
+    th.quiet = [began, 0] if th.quiet.nil? || began > th.quiet[0] + 2.0
+    __too_much(th) if (th.quiet[1] += did) > MOST_WORK
     return
   end
-  if $__now > $__owed_at
-    $__owed = [$__owed - ($__now - $__owed_at) * MOST_WORK, 0.0].max
-    $__owed_at = $__now
+  slot = ($__now * WORK_OVER / 2).floor
+  if $__slots.empty? || $__slots.last[0] != slot
+    $__slots << [slot, {}.compare_by_identity]
+    $__done -= $__slots.shift[1].values.sum while $__slots.first[0] <= slot - WORK_OVER
   end
-  $__owed += did
-  th.alive ? __worked(th.work, did, 0, th.time) : __left(th, did)
-  return if $__owed <= MOST_WORK * MOST_BEHIND || $__now < $__owed_ok
-  __relieve
-  $__owed_ok = $__now + 0.05
+  h = $__slots.last[1]
+  h[th.doer] = (h[th.doer] || 0) + did
+  $__done += did
+  __relieve if $__done > MOST_WORK
 end
 
-# __relieve has the set ask for no more than there is time for: the loops and threads
-# that ask for the most are stopped until what is left does not. Where it asks for no
-# more than that as it is, it has had much to do at one moment, and catches up.
+# __relieve stops what did the most, and what did half as much as that, until the
+# rest is within the bound. A thread stands with the one that started it, for as long
+# as that plays: a loop that starts many short threads is what is stopped.
 def __relieve
-  short = [] # the threads of a loop that is stopped: they end of themselves, or are found the next time
   loop do
-    waits = $__waiting.values.flatten
-    alive = __threads.reject { |t| __silent?(t) || short.include?(t) }
-    asks = alive.to_h { |t| [t, __asks(t.work, [t.time, $__now].max, waits.include?(t))] }
-    # a thread stands with the one that started it, for as long as that plays
-    kin = alive.group_by { |t| __started_by(t) }
-    all = kin.to_h { |root, ts| [root, ts.sum { |t| asks[t] }] }
-    $__gone.each { |part, w| all[part] = __asks(w, $__now) if w.ended > 20 }
-    return if all.values.sum <= MOST_WORK
-    root, = all.max_by { |_, n| n }
-    if root.is_a?(String) # threads that each start the next, and end: the last goes
-      $__gone.delete(root)
-      th = alive.select { |t| t.part == root }.max_by(&:seq) or next
-    else
-      did = kin[root].sum { |t| t.work.did + t.work.had }
-      th = root
-      th = kin[root].max_by { |t| t.work.did + t.work.had } if (root.work.did + root.work.had) * 2 < did
-      short.concat(kin[root]) if th.equal?(root)
+    did = Hash.new(0).compare_by_identity
+    $__slots.each { |_, h| h.each { |d, n| did[__doer(d)] += n } }
+    did.reject! { |d, _| d.th.nil? && d.ended.nil? } # taken away
+    $__done = did.values.sum
+    return if $__done <= MOST_WORK
+    kin = did.keys.group_by { |d| d.th ? __started_by(d.th).doer : d }
+    all = kin.map { |root, ds| [root, ds, ds.sum { |d| did[d] }] }
+    most = all.map(&:last).max
+    all.each do |root, ds, n|
+      next if n * 2 < most
+      d = root
+      d = ds.max_by { |x| did[x] } if root.th && did[root] * 2 < n
+      th = d.th
+      # threads that each start the next, and end: the last goes. What one that has
+      # ended did by itself is over, and stops nothing
+      th = __threads.select { |t| t.part == d.part }.max_by(&:seq) if th.nil? && d.ended > 20
+      if d.th.nil?
+        $__gone.delete($__gone.key(d))
+        d.ended = nil
+      end
+      __too_much(th) if th&.alive
     end
-    $__owed = [$__owed - th.work.did - th.work.had, 0.0].max
-    __too_much(th)
   end
 end
 
@@ -491,22 +476,19 @@ def __started_by(th)
   th
 end
 
-# __ended has what a thread did be of the one that started it, as it ends.
+# __ended has what a thread did be of the one that started it, as it ends: or of
+# nobody, where it was stopped, or is of a set that another took the place of.
 def __ended(th)
-  $__gone[th.part].ended += 1 unless __left(th, th.work.did + th.work.had)
-end
-
-# __left puts what a thread that has ended did to the one that started it, and says
-# whether there is one that plays: else it is of its part's threads that are gone.
-def __left(th, did)
+  d = th.doer
+  d.th = nil
+  return if th.old || th.retire_at || th.stopped
   th.by = th.by.by while th.by && !th.by.alive
   if th.by
-    __worked(th.by.work, 0, did, [th.by.time, th.time].max)
-    return true
+    d.to = th.by.doer
+  else
+    d.to = ($__gone[th.part] ||= SusynthDoer.new(nil, nil, 0, th.part))
+    d.to.ended += 1
   end
-  g = ($__gone[th.part] ||= SusynthWork.new(0.0, 0.0, th.time, 0, 0.0))
-  __worked(g, did, 0, [th.time, g.from].max)
-  false
 end
 
 def __too_much(th)
@@ -519,7 +501,7 @@ def __too_much(th)
     $__warned[key] = true
     __push($__now, { kind: "mistake", part: th.part, line: line, text: text })
   end
-  th.work.did = th.work.had = 0.0 # it is not the doing of what started it
+  th.stopped = true # what it did is not the doing of what started it
   __loop_fallback(th) if th.kind == :loop
   __finish(th)
 end
