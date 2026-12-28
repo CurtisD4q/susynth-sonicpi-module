@@ -82,10 +82,10 @@ A sample of the person's own is played by its name, by susynth.
   and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
   computer plays the same notes.
 - **More than there is time to work out:** a loop with a very short sleep would have the whole set late, and so silent.
-  Where a set asks for more than 8000 sleeps' work in a second, a note being the work of four, the loops and threads that
-  ask for the most are stopped, and said with their line, until the rest does not. It goes by what each did over the last
-  second of the set's own time, and by a count, so that a set plays the same whenever and wherever it is run. Many notes at
-  one moment stop nothing: they are caught up with. The busiest of Sonic Pi's examples asks for some 300.
+  Where a set asks for the work of more than 20,000 sleeps in any two seconds of its own time, a note being the work of
+  four, the loops and threads that did the most are stopped, and said with their line, until the rest is within that. It
+  goes by what each did, and by a count, so that a set plays the same whenever and wherever it is run. Many notes at
+  one moment are only as many as they are. The busiest of Sonic Pi's examples asks for some 600.
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.

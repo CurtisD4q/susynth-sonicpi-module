@@ -58,9 +58,9 @@ $__nosleep_exc = SusynthNoSleep.new
 class SusynthThread
   # part is the part of the set it plays as; old, whether it is of a run before
   # the last; still and still_at, how often it has gone on with its time not
-  # moving; work, how much it has done of late, and by, the thread of its part that
-  # started it (answer.rb)
-  attr_accessor :part, :old, :still, :still_at, :work, :by
+  # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
+  # by, the thread of its part that started it; stopped, for having done too much
+  attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
   # the effect it began in, and that of the block it is to go on with
   attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
@@ -393,7 +393,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
-  th.still, th.still_at, th.work = 0, at, SusynthWork.new(0.0, 0.0, at, 0)
+  th.still, th.still_at, th.doer = 0, at, SusynthDoer.new(th)
   $__work += NOTE_WORK if parent
   th.part = __part_of(name, kind, parent)
   th.by = parent if parent && parent.part == th.part
@@ -1548,7 +1548,7 @@ def __sfz_play(n, o, c)
   ev[:zr] = (id * 0.6180339887) % 1.0
   __emit("p", "sfz", ev)
   th = $__cur
-  SusynthNode.new(:synth, :sfz, th && th.time + held, [id])
+  SusynthNode.new(:synth, :sfz, th && th.time + held, __told(id))
 end
 
 def current_synth = __ctx[:synth]
@@ -1734,6 +1734,10 @@ def __emit(kind, name, o, delay = 0.0)
   __event(kind, name, o, th, line, delay)
 end
 
+# __told is a sound's number as its node has it: none where nobody was told of the
+# sound, as the loop catches up. Then there is nothing to change.
+def __told(id) = __silent?($__cur) ? [] : [id]
+
 # A node stands for a sound that has started (a note, a sample or an effect),
 # so code that keeps hold of one (s = play 60 ... control s, note: 65) runs.
 class SusynthNode
@@ -1837,7 +1841,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   __slides(o, ev, bpm)
   __emit("p", s, ev)
   th = $__cur
-  SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, [id])
+  SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id))
 end
 
 def synth(name, *rest, **opts, &blk)
@@ -2013,7 +2017,7 @@ def sample(name = nil, *rest, **opts, &_blk)
   ev[:id] = id
   __slides(o, ev, bpm)
   __emit("s", n, ev)
-  SusynthNode.new(:sample, n, nil, [id])
+  SusynthNode.new(:sample, n, nil, __told(id))
 end
 
 # __sample_region is the part of a sample to play, as fractions: start:,
@@ -2878,7 +2882,7 @@ def __plugin_play(pl, n, o, c)
   ev[:id] = id
   __emit("g", pl, ev)
   th = $__cur
-  SusynthNode.new(:synth, pl, th && th.time + held, [id])
+  SusynthNode.new(:synth, pl, th && th.time + held, __told(id))
 end
 
 # live_audio :name plays live input until live_audio :name, :stop, as in

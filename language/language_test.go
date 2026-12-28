@@ -3,6 +3,7 @@ package language_test
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -338,7 +339,7 @@ func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
 			}
 			at = g.UpTo
 		}
-		if wrong != 1 || on < 15 || most > 2000 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
+		if wrong != 1 || on < 15 || most > 6000 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
 			t.Errorf("%s: %d times said, %d notes beside it, %d of its own, %d of the version before", what, wrong, on, most, back)
 		}
 		run(t, r, lang.Run{Code: beside, At: 4})
@@ -365,7 +366,7 @@ func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
 				most++
 			}
 		}
-		if wrong != map[string]int{"eight loops": 8, "fifty threads": 1}[what] || last > 0.01 || most > 1000 {
+		if wrong != map[string]int{"eight loops": 8, "fifty threads": 1}[what] || last > 0.1 || most > 6000 {
 			t.Errorf("%s: %d are stopped, the last at %v, after %d notes", what, wrong, last, most)
 		}
 		shut()
@@ -416,6 +417,47 @@ func TestABusySetIsLeftAlone(t *testing.T) {
 			shut()
 		}
 	}
+	// many notes at one moment, with a short sleep after them: every note there is is
+	// told, run first, over itself, or over another
+	sets := []busy{{{100, 0.25, 3.75}}, {{505, 0.125, 3.875}, {505, 0.125, 3.875}}, {{505, 0.25, 3.75}, {505, 0.5, 3.5}}}
+	for range 10 {
+		sets[0] = append(sets[0], sets[0][0])
+	}
+	rnd := rand.New(rand.NewPCG(48, 1))
+	for range 12 {
+		var set busy
+		for room := 1000 + rnd.IntN(2000); room > 0; { // as many notes in two seconds, at the most
+			l := pass{1 + rnd.IntN(min(room, 600)), []float64{0.01, 0.0625, 0.125, 0.25, 0.5}[rnd.IntN(5)], []float64{1.5, 2, 3.5}[rnd.IntN(3)]}
+			set = append(set, l)
+			room -= 2*l.notes + 40
+		}
+		sets = append(sets, set)
+	}
+	for i, set := range sets {
+		r, shut := opens(t)
+		for _, from := range []float64{0, 6, 9} {
+			afresh := from == 6
+			run(t, r, lang.Run{Code: set.code() + fmt.Sprintf("# %v\n", from), At: from, Afresh: afresh})
+			to := map[float64]float64{0: 6, 6: 9, 9: 15}[from]
+			notes := 0
+			for _, l := range plays(t, r, to) {
+				if strings.Contains(l, "stopped") || strings.Contains(l, "mistake") {
+					t.Errorf("busy set %d: %s", i, l)
+				}
+				if strings.Contains(l, " beep ") {
+					notes++
+				}
+			}
+			began := from
+			if from == 9 { // it goes on from where it was
+				began = 6
+			}
+			if want := set.notes(from-began, to-began); notes != want {
+				t.Errorf("busy set %d, %v: %d notes from %v to %v, and there are %d", i, set, notes, from, to, want)
+			}
+		}
+		shut()
+	}
 	// a version that catches up with 20 seconds of its past
 	r, shut := opens(t)
 	defer shut()
@@ -428,6 +470,40 @@ func TestABusySetIsLeftAlone(t *testing.T) {
 			t.Error(l)
 		}
 	}
+}
+
+// busy is a set of loops that each play many notes at one moment, sleep a little,
+// play one more and sleep long.
+type busy []pass
+
+type pass struct {
+	notes       int
+	short, long float64
+}
+
+func (b busy) code() string {
+	var s strings.Builder
+	for i, p := range b {
+		fmt.Fprintf(&s, "live_loop :l%d do\n  %d.times { |j| play 40 + j * 0.01, amp: 0.005, release: 2 }\n  sleep %v\n  play 72\n  sleep %v\nend\n", i, p.notes, p.short, p.long)
+	}
+	return s.String()
+}
+
+// notes is how many it plays from one time of its own to another.
+func (b busy) notes(from, to float64) (n int) {
+	in := func(at float64) bool { return at >= from-1e-6 && at < to-1e-6 }
+	for _, p := range b {
+		for k := 0; float64(k)*(p.short+p.long) < to; k++ {
+			at := float64(k) * (p.short + p.long)
+			if in(at) {
+				n += p.notes
+			}
+			if in(at + p.short) {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // opens is open for one of many, that is let go as it is done with: each has
