@@ -77,6 +77,9 @@ noise	72	-10.70	0.576
 organ_tonewheel	48	-13.70	0.462
 organ_tonewheel	60	-14.39	0.412
 organ_tonewheel	72	-16.79	0.250
+piano	48	-12.42	0.662
+piano	60	-13.68	0.604
+piano	72	-14.05	0.531
 pluck	48	-18.33	0.492
 pluck	60	-20.45	0.423
 pluck	72	-23.98	0.336

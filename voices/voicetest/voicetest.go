@@ -63,6 +63,7 @@ var of = map[string][]option{
 	"winwood_lead":  {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
 	"bass_highend":  {{"drive", 0.5, 5}},
 	"pluck":         {{"noise_amp", 0, 1}, {"max_delay_time", 0.05, 0.2}, {"pluck_decay", 1, 60}, {"coef", -1, 1}},
+	"piano":         {{"vel", 0, 1}, {"hard", 0, 1}, {"velcurve", 0, 1}, {"stereo_width", 0, 1}},
 	"chiplead":      {{"width", 0, 2.99}},
 	"chipnoise":     {{"freq_band", 0, 15.99}},
 	"rodeo":         {{"rq", 0.1, 1}, {"use_chorus", 0, 1.99}, {"use_compressor", 0, 1.99}},

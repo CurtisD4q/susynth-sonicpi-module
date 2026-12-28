@@ -60,7 +60,7 @@ susynth modules add dist/sonicpi
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
 | `ugens/` | two units of SuperCollider's that the effects and the synths share |
-| `voices/` | the sound of 41 of Sonic Pi's synths, and its sample player, which are not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `voices/` | the sound of 42 of Sonic Pi's synths, and its sample player, which are not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
 | `against/` | what holds the module to Sonic Pi itself: its own compiled designs, played by SuperCollider (`go run ./against`). Not in the module |
 | `addons/` | what others have made, which is not in the module or its download: [addons/README.md](addons/README.md). Empty for now |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |

@@ -40,6 +40,7 @@ var synths = map[string]nativeMaker{
 	"rodeo":           newRodeo,
 	"pretty_bell":     newBellSynth([]bellPart{{1, 0.5, 1}, {4, 0.25, 0.5}, {6.8, 0.125, 0.25}}),
 	"dull_bell":       newBellSynth([]bellPart{{0.56, 0.5, 1}, {1.19, 0.25, 0.5}, {3, 0.125, 0.25}, {3.76, 0.0625, 0.125}}),
+	"piano":           newPiano,
 	"pluck":           newPluck,
 	"chipbass":        newChipbass,
 	"chiplead":        newChiplead,
@@ -68,6 +69,11 @@ func Shape(name string, envCurve float64, given bool) (shape int, curve float64)
 	case "tb303":
 		if !given {
 			envCurve = 2
+		}
+		return 5, envCurve
+	case "piano":
+		if !given {
+			envCurve = 1
 		}
 		return 5, envCurve
 	case "organ_tonewheel":

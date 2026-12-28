@@ -65,7 +65,7 @@ func TestTheSoundOfEverySynthIsAsItWas(t *testing.T) {
 
 // A synth that is not here does not play as another: it is an error.
 func TestASynthThatIsNotHere(t *testing.T) {
-	for _, name := range []string{"rhodey", "sc808_snare", "piano", "saww", ""} {
+	for _, name := range []string{"rhodey", "sc808_snare", "saww", ""} {
 		_, err := voices.New(name, voicetest.Rate, 0, 0, voices.Params{Note: 60, Amp: 1}, 1)
 		if err == nil || err.Error() != "the synth :"+name+" does not exist" {
 			t.Errorf("%q: %v", name, err)

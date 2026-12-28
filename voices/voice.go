@@ -57,6 +57,7 @@ type Voice struct {
 
 	nat    *native // designs.go: one of Sonic Pi's designs, ported as it is
 	sweep  *sweep  // sweep.go: what moves the note of a mod_ synth (nil: nothing)
+	note   float64 // as it was asked for
 	envNow float64 // the amplitude envelope now, for a design that uses it inside
 }
 
@@ -75,7 +76,7 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 	v.gl = float32(g * math.Cos(ang))
 	v.gr = float32(g * math.Sin(ang))
 	v.amp0, v.pan0 = g, pan
-	v.freq = 440 * math.Pow(2, (p.Note-69)/12)
+	v.note, v.freq = p.Note, 440*math.Pow(2, (p.Note-69)/12)
 	o := func(k string, d float64) float64 {
 		if x, ok := p.Opt[k]; ok {
 			return x
