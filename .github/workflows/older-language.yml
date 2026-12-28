@@ -1,0 +1,26 @@
+name: older-language
+
+# Holds the language of this module to the notes of the older program, example
+# by example (older/README.md, older/language.tsv). It fetches the older program
+# and Sonic Pi's tables of random numbers for that, and keeps nothing.
+on:
+  pull_request:
+    paths: ["older/**", "language/**", "go.mod", ".github/workflows/older-language.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: go run ./older language
