@@ -41,7 +41,17 @@ var tries = map[string]func(dir, addr string) error{
 		_, _, e := syscall.RawSyscall6(sysReadv, uintptr(os.Getpid()), 0, 0, 0, 0, 0)
 		return none(e)
 	},
+	"tgkill, of another process": func(string, string) error {
+		_, _, e := syscall.RawSyscall(syscall.SYS_TGKILL, uintptr(parent), uintptr(parent), 0)
+		return none(e)
+	},
+	"fcntl, past the flags": func(string, string) error {
+		_, _, e := syscall.RawSyscall(syscall.SYS_FCNTL, 0, syscall.F_SETOWN, 0)
+		return none(e)
+	},
 }
+
+var parent = os.Getppid() // it cannot be asked for behind the wall
 
 type closer interface{ Close() error }
 
@@ -77,6 +87,14 @@ func forked() error {
 	}
 	syscall.Wait4(int(pid), nil, 0, nil) // refused too, behind the wall: that it was made is what counts
 	return nil
+}
+
+// own asks for a thread of this process, with no signal.
+func own() error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	_, _, e := syscall.RawSyscall(syscall.SYS_TGKILL, uintptr(os.Getpid()), uintptr(syscall.Gettid()), 0)
+	return none(e)
 }
 
 // behindTheWall is the test program as another, that tries it all, puts the wall
@@ -122,6 +140,11 @@ func behindTheWall(dir, addr string) {
 		<-tried
 	}
 	runtime.GC()
+	// what Go itself uses of the calls that are held to it
+	if err := errors.Join(syscall.SetNonblock(1, false), own()); err != nil {
+		fmt.Printf("runs on\t\t%v\n", err)
+		return
+	}
 	fmt.Println("runs on\t\t<nil>")
 }
 
@@ -157,6 +180,10 @@ func TestTheWall(t *testing.T) {
 			}
 		case "no wall":
 			t.Errorf("it is not put up: %s", f[2])
+		case "runs on":
+			if f[2] != "<nil>" {
+				t.Errorf("behind the wall, what Go uses: %s", f[2])
+			}
 		}
 	}
 	if n["before"] != len(tries) || n["after"] != 4*len(tries) || n["runs on"] != 1 {
