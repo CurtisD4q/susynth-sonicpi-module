@@ -57,6 +57,7 @@ var of = map[string][]option{
 		{"cutoff_sustain_level", 0, 1}, {"cutoff_env_curve", -7, 7}},
 	"zawa": {{"phase", 0.05, 2}, {"wave", 0, 3.99}, {"range", 0, 48}, {"disable_wave", 0, 1.99}, {"invert_wave", 0, 1.99},
 		{"phase_offset", 0, 1}},
+	"hollow":       {{"noise", 1, 4.99}, {"norm", 0, 1.99}},
 	"subpulse":     {{"sub_amp", 0, 2}, {"sub_detune", -24, 0}},
 	"winwood_lead": {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
 	"bass_highend": {{"drive", 0.5, 5}},
@@ -66,6 +67,12 @@ var of = map[string][]option{
 	"organ_tonewheel": {{"bass", 0, 8}, {"quint", 0, 8}, {"fundamental", 0, 8}, {"oct", 0, 8}, {"nazard", 0, 8},
 		{"blockflute", 0, 8}, {"tierce", 0, 8}, {"larigot", 0, 8}, {"sifflute", 0, 8}, {"rs_freq", 0, 9}, {"rs_delay", 0, 0.3},
 		{"rs_onset", 0, 0.3}, {"rs_freq_var", 0, 0.5}, {"rs_amplitude_depth", 0, 0.5}, {"rs_pan_depth", 0, 1}, {"rs_pitch_depth", 0, 0.05}},
+}
+
+// Changed are the synths that are not to sound as they did in the older program,
+// and why. The sums of these are of what they play here.
+var Changed = map[string]string{
+	"pnoise": "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
 }
 
 // any are options that more than one synth has. One that does not have it goes

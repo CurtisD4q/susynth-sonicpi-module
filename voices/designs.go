@@ -633,3 +633,49 @@ func bellEnv(t, a, d, s, r, al, sl float64) float64 {
 	}
 	return 0
 }
+
+func newHollow(v *Voice, o func(string, float64) float64) *native {
+	cut := &cutoffHolder{midi: o("cutoff", 90)}
+	rq := 1 - o("res", 0.99)
+	norm := o("norm", 0) != 0
+	var src func() float64
+	switch int(o("noise", 1)) {
+	case 0:
+		src = pinkSrc(v)
+	case 2:
+		w := whiteSrc(v)
+		src = func() float64 { return 0.5 * w() }
+	case 3:
+		c := clipSrc(v)
+		src = func() float64 { return 0.2 * c() }
+	case 4:
+		g := graySrc(v)
+		src = func() float64 { return 0.2 * g() }
+	default:
+		b := brownSrc(v)
+		src = func() float64 { return 0.4 * b() }
+	}
+	var bp [3]scBPF
+	var lp butter
+	nz := newNormalizer(1, 0.01, v.sr)
+	mul := [3]float64{1, 2, 4}
+	gain := [3]float64{1, 0.5, 0.125}
+	return &native{
+		own: true,
+		next: func() float64 {
+			env := v.envNow
+			x := src() * env
+			var s float64
+			for k := range bp {
+				s += gain[k] * bp[k].run(x, math.Min(v.freq*mul[k], v.sr*0.49), rq, v.sr)
+			}
+			y := lp.low(s, cut.hz(), v.sr)
+			if norm {
+				y = nz.run(y)
+			}
+			return 15 * env * y
+		},
+		cut: func(m float64) { cut.midi = m },
+		cur: func() float64 { return cut.midi },
+	}
+}

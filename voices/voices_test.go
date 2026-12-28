@@ -1,8 +1,10 @@
 package voices_test
 
 import (
+	"math"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,7 +15,8 @@ import (
 // Every synth sounds as it did in the older program, for 40 notes with their
 // options and control changes, to the bit. testdata/sound.txt has the sums of
 // what the older program's own code gives for them ("go run ./older voices" has it
-// give them again). It is not written anew without the owner's word.
+// give them again), and for those that were changed since (voicetest.Changed) of
+// what this code gave then. It is not written anew without the owner's word.
 func TestTheSoundOfEverySynthIsAsItWas(t *testing.T) {
 	b, err := os.ReadFile("testdata/sound.txt")
 	if err != nil {
@@ -82,22 +85,65 @@ func TestEverySynthHasItsEntry(t *testing.T) {
 	if got := first(in); !slices.Equal(got, voices.Names()) {
 		t.Errorf("the list has %v, and there are %v", got, voices.Names())
 	}
-	b, err = os.ReadFile("../language/names.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var all []string
-	for line := range strings.Lines(string(b)) {
-		if !strings.HasPrefix(line, "#") {
-			all = strings.Split(strings.TrimSpace(line), ",")
-			break
-		}
-	}
+	all := strings.Split(namesTxt(t)[0], ",")
 	slices.Sort(all)
 	both := append(first(in), first(out)...)
 	slices.Sort(both)
 	if !slices.Equal(both, all) {
 		t.Errorf("the lists have %v, and Sonic Pi has %v", both, all)
+	}
+}
+
+// namesTxt is what the language knows of the synths: the lines of its names.txt.
+func namesTxt(t *testing.T) (lines []string) {
+	t.Helper()
+	b, err := os.ReadFile("../language/names.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(b)) {
+		if !strings.HasPrefix(line, "#") {
+			lines = append(lines, strings.TrimSpace(line))
+		}
+	}
+	return lines
+}
+
+// Every synth is as loud as beep, to a dB, with nothing said but its note:
+// changing the synth does not change the mix.
+func TestTheSynthsAreEvenlyLoud(t *testing.T) {
+	own := map[string]map[string]float64{} // what the language gives of a synth's own, where the set gives none
+	entries, _, _ := strings.Cut(namesTxt(t)[1], "~")
+	for e := range strings.SplitSeq(entries, ",") {
+		f := strings.Split(e, "|")
+		own[f[0]] = map[string]float64{}
+		for kv := range strings.SplitSeq(f[2], ";") {
+			if k, v, ok := strings.Cut(kv, "="); ok {
+				x, err := strconv.ParseFloat(v, 64)
+				if err != nil {
+					t.Fatal(err)
+				}
+				own[f[0]][k] = x
+			}
+		}
+	}
+	beep, err := voicetest.Loudness("beep", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range voices.Names() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			l, err := voicetest.Loudness(name, own[name])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := l - beep; math.Abs(d) > 1 {
+				t.Errorf("%.2f dB from beep", d)
+			} else {
+				t.Logf("%.2f dB from beep", d)
+			}
+		})
 	}
 }
 
