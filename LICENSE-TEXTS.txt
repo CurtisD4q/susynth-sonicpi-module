@@ -5,7 +5,7 @@ The module's own licence, GPL-3.0, is in LICENSE. THIRD-PARTY.md says what
 each part below is.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261228185133-0ee680feec26: LICENSE
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261228210732-48155811189b: LICENSE
 ==============================================================================
 
 
@@ -212,7 +212,7 @@ susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261228185133-0ee680feec26
    limitations under the License.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261228185133-0ee680feec26: NOTICE (of all of susynth)
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261228210732-48155811189b: NOTICE (of all of susynth)
 ==============================================================================
 
 susynth
@@ -600,6 +600,9 @@ The notice at the head of the file most of the designs are in
 ;; Permission is granted for use, copying, modification, and
 ;; distribution of modified versions of this work as long as this
 ;; notice is included.
+
+The other files of that folder that are followed here have the same notice, each with its own years: core.clj "Copyright
+2013, 2014, 2015, 2017 by Sam Aaron", and chiptune.clj "Copyright 2013, 2014, 2015, 2016 by Sam Aaron".
 
 The text of the Eclipse Public License 2.0 is the next part. That of the GNU
 General Public License, version 3, is this module's LICENSE.

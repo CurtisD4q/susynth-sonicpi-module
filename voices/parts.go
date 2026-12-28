@@ -18,30 +18,55 @@ func rqOf(res float64) float64 { return 1 - clamp(res, 0, 1) }
 // linlin maps x from a..b onto c..d.
 func linlin(x, a, b, c, d float64) float64 { return c + (x-a)/(b-a)*(d-c) }
 
-// scRLPF is SuperCollider's RLPF: a resonant two-pole low-pass.
+// scRLPF is SuperCollider's RLPF: a resonant two-pole low-pass. It hears its cutoff and rq at the beginning of each control
+// block, and goes to them over the block, a step every third sample.
 type scRLPF struct {
-	y1, y2, fr, rq, a0, b1, b2 float64
+	y1, y2, fr, rq float64
+	now, by, to    [3]float64 // a0, b1 and b2
+	n              int
 }
 
 func (f *scRLPF) run(in, freq, rq, sr float64) float64 {
-	if freq != f.fr || rq != f.rq {
-		f.fr, f.rq = freq, rq
-		pf := math.Min(freq, sr*0.49) * 2 * math.Pi / sr
-		q := math.Max(0.001, rq)
-		d := math.Tan(pf * q * 0.5)
-		c := (1 - d) / (1 + d)
-		f.b1 = (1 + c) * math.Cos(pf)
-		f.b2 = -c
-		f.a0 = (1 + c - f.b1) * 0.25
+	if f.n%blockLen == 0 {
+		f.block(freq, rq, sr)
 	}
-	y0 := f.a0*in + f.b1*f.y1 + f.b2*f.y2
+	f.n++
+	y0 := f.now[0]*in + f.now[1]*f.y1 + f.now[2]*f.y2
 	out := y0 + 2*f.y1 + f.y2
 	if math.IsNaN(out) || math.IsInf(out, 0) {
 		f.y1, f.y2 = 0, 0
 		return 0
 	}
 	f.y2, f.y1 = f.y1, y0
+	if f.n%blockLen%3 == 0 {
+		for i := range f.now {
+			f.now[i] += f.by[i]
+		}
+	}
 	return out
+}
+
+func (f *scRLPF) block(freq, rq, sr float64) {
+	if f.n > 0 {
+		f.now, f.by = f.to, [3]float64{}
+	}
+	if f.n > 0 && freq == f.fr && rq == f.rq {
+		return
+	}
+	f.fr, f.rq = freq, rq
+	pf := math.Min(freq, sr*0.49) * 2 * math.Pi / sr
+	q := math.Max(0.001, rq)
+	d := math.Tan(pf * q * 0.5)
+	c := (1 - d) / (1 + d)
+	b1 := (1 + c) * math.Cos(pf)
+	f.to = [3]float64{(1 + c - b1) * 0.25, b1, -c}
+	if f.n == 0 {
+		f.now = f.to
+		return
+	}
+	for i := range f.by {
+		f.by[i] = (f.to[i] - f.now[i]) / (blockLen / 3)
+	}
 }
 
 // biq is a biquad (transposed direct form II).
@@ -132,38 +157,6 @@ func (l *leakDC) run(x float64) float64 {
 	return y
 }
 
-// leaky is what SuperCollider's Saw and Pulse do besides their shape: each sums up what
-// it makes with a leak of 0.999 a sample, from nothing, so that a held level sinks. It
-// is one for all that are added up, as it is linear.
-type leaky struct {
-	leakDC
-	on bool
-}
-
-func (l *leaky) run(x float64) float64 {
-	if !l.on {
-		l.on, l.x1, l.coef = true, x, 0.999
-	}
-	return l.leakDC.run(x)
-}
-
-// dcBlock is a one-pole high-pass: it takes out a steady lean to one
-// side, and nothing that is heard. Its zero value has its corner at 3 Hz
-// for 48 kHz (a C1 loses 0.04 dB).
-type dcBlock struct{ x1, y1, pole float64 }
-
-const dcPole3Hz = 1 - 2*math.Pi*3/48000
-
-func (d *dcBlock) run(x float64) float64 {
-	p := d.pole
-	if p == 0 {
-		p = dcPole3Hz
-	}
-	y := x - d.x1 + p*d.y1
-	d.x1, d.y1 = x, y
-	return y
-}
-
 // normalizer is SuperCollider's Normalizer (and, with limit set, Limiter):
 // the sound is delayed by two blocks of dur, and each block is scaled by a
 // gain that moves from the one its first neighbour allows to the one its
@@ -205,68 +198,6 @@ func (z *normalizer) run(x float64) float64 {
 	return y
 }
 
-// curveEnv is a SuperCollider envelope held at its last level: breakpoints
-// of (level, time) moved with a shape and curve. at is its level t seconds in.
-type curveEnv struct {
-	lv, tm []float64
-	shape  int
-	curve  float64
-}
-
-func (e *curveEnv) at(t float64) float64 {
-	cur := e.lv[0]
-	prev := e.lv[0]
-	acc := 0.0
-	for i := 1; i < len(e.lv); i++ {
-		d := e.tm[i-1]
-		if t < acc+d {
-			return shapeAt(e.shape, e.curve, prev, e.lv[i], (t-acc)/d)
-		}
-		acc += d
-		prev = e.lv[i]
-		cur = prev
-	}
-	return cur
-}
-
-// adsrLin is Sonic Pi's straight-line envelope, for the synths that keep
-// several of their own: times in seconds.
-type adsrLin struct{ a, d, s, r, al, dl, sl float64 }
-
-func adsrOf(o func(string, float64) float64, a, d, s, r, sl float64) adsrLin {
-	p := adsrLin{a: o("attack", a), d: o("decay", d), s: o("sustain", s), r: o("release", r),
-		al: o("attack_level", 1), sl: o("sustain_level", sl)}
-	if p.dl = o("decay_level", -1); p.dl < 0 {
-		p.dl = p.sl
-	}
-	return p
-}
-
-// shaped is the envelope with every move on one SuperCollider
-// shape, t seconds in.
-func (p adsrLin) shaped(t float64, shape int) float64 {
-	seg := func(from, to, dur float64) (float64, bool) {
-		if t >= dur {
-			t -= dur
-			return 0, false
-		}
-		return shapeAt(shape, 0, from, to, t/dur), true
-	}
-	if v, ok := seg(0, p.al, p.a); ok {
-		return v
-	}
-	if v, ok := seg(p.al, p.dl, p.d); ok {
-		return v
-	}
-	if v, ok := seg(p.dl, p.sl, p.s); ok {
-		return v
-	}
-	if v, ok := seg(p.sl, 0, p.r); ok {
-		return v
-	}
-	return 0
-}
-
 // SuperCollider's low-frequency oscillators, from a phase in 0..1.
 func lfTriAt(p float64) float64 { // starts at 0, rising
 	p -= math.Floor(p)
@@ -285,19 +216,6 @@ func lfSawAt(p float64) float64 { // starts at 0, rising to 1, then wraps to -1
 	return 2*p - 1
 }
 
-// sawBL is SuperCollider's Saw at phase p (0..1) and phase step dt:
-// band-limited, and half the size of an LFSaw (measured against scsynth).
-func sawBL(p, dt float64) float64 { return 0.5 * rampBL(p, dt) }
-
-// pulseBL is SuperCollider's Pulse of width w: band-limited, with no DC, and
-// half the size of an LFPulse.
-func pulseBL(p, dt, w float64) float64 {
-	if w >= 1 { // scsynth takes the fraction of a width past one (1.2 plays as 0.2)
-		w -= math.Floor(w)
-	}
-	return 0.5 * pulseRamp(p, dt, w)
-}
-
 // lfTriBL is lfTriAt, band-limited.
 func lfTriBL(p, dt float64) float64 {
 	p += 0.75
@@ -307,10 +225,12 @@ func lfTriBL(p, dt float64) float64 {
 // osc is a phase accumulator.
 type osc struct{ p float64 }
 
+// step is the phase now, and dt on.
 func (o *osc) step(dt float64) float64 {
+	p := o.p
 	o.p += dt
 	o.p -= math.Floor(o.p)
-	return o.p
+	return p
 }
 
 // delayC is a delay line read with cubic interpolation (SuperCollider's
@@ -375,42 +295,75 @@ func (l *lfNoise1) next() float64 {
 	return l.from + (l.to-l.from)*l.pos
 }
 
-// vibrato is SuperCollider's Vibrato: a sine on rate that wanders a little in
-// rate and depth, which starts after delay and reaches full depth over onset.
+// vibrato is SuperCollider's Vibrato at control rate: a wave of two parabolas, whose rate and depth are thrown anew for
+// each period, about the ones asked for.
 type vibrato struct {
-	v                     *Voice
-	rate, depth, rvar, dv float64
-	delay, onset, iphase  float64
-	ph                    float64
-	r0, r1, d0, d1        float64
-	n                     int
+	v                              *Voice
+	rate, depth, rateVar, depthVar float64
+	phase, step                    float64 // -1 to 3
+	up, down                       float64 // how far it goes on each side
+	wait, rise                     int     // blocks
+	level, by                      float64
 }
 
-func newVibrato(v *Voice, rate, depth, delay, onset, rvar, dvar, iphase float64) *vibrato {
-	b := &vibrato{v: v, rate: rate, depth: depth, rvar: rvar, dv: dvar, delay: delay, onset: onset, iphase: iphase}
-	b.r0, b.r1, b.d0, b.d1 = white(v), white(v), white(v), white(v)
+// newVibrato has its times in seconds and phase in periods.
+func newVibrato(v *Voice, rate, depth, delay, onset, rateVar, depthVar, phase float64) *vibrato {
+	kr := v.sr / blockLen
+	b := &vibrato{v: v, rate: 4 * rate / kr, depth: depth, rateVar: rateVar, depthVar: depthVar,
+		phase: 4*(phase-math.Floor(phase)) - 1, wait: int(clamp(delay, 0, 1e6) * kr), rise: int(clamp(onset, 0, 1e6) * kr)}
+	b.by = 1 / float64(1+b.rise)
+	b.level = b.by
+	b.throw()
 	return b
 }
 
-// next is the modulation, -depth..depth, scaled by how far into the onset the note is.
-func (b *vibrato) next(t float64) float64 {
-	step := int(b.v.sr / 4) // the wander picks a new target four times a second
-	if b.n%step == 0 {
-		b.r0, b.r1 = b.r1, white(b.v)
-		b.d0, b.d1 = b.d1, white(b.v)
+func (b *vibrato) throw() {
+	b.step = b.rate * (1 + b.rateVar*white(b.v))
+	b.up, b.down = b.depth*(1+b.depthVar*white(b.v)), b.depth*(1+b.depthVar*white(b.v))
+}
+
+// next is how far the next control block's value is over 1.
+func (b *vibrato) next() float64 {
+	if b.wait > 0 {
+		b.wait--
+		return 0
 	}
-	f := float64(b.n%step) / float64(step)
-	b.n++
-	rate := b.rate * (1 + b.rvar*(b.r0+(b.r1-b.r0)*f))
-	depth := b.depth * (1 + b.dv*(b.d0+(b.d1-b.d0)*f))
-	b.ph += rate / b.v.sr
-	ramp := 1.0
-	if t < b.delay {
-		ramp = 0
-	} else if b.onset > 0 && t < b.delay+b.onset {
-		ramp = (t - b.delay) / b.onset
+	if b.phase >= 3 {
+		b.phase -= 4 * math.Floor((b.phase+1)/4)
+		b.throw()
 	}
-	return depth * ramp * math.Sin(2*math.Pi*b.ph+b.iphase)
+	z := b.phase
+	y := b.up * (1 - z*z)
+	if z >= 1 {
+		z -= 2
+		y = b.down * (z*z - 1)
+	}
+	b.phase += b.step
+	if b.rise > 0 {
+		b.rise--
+		y *= b.level
+		b.level += b.by
+	}
+	return y
+}
+
+// moving is a level that has a new value for each control block, and goes to it over the block.
+type moving struct {
+	now, by, to float64
+	on          bool
+}
+
+func (m *moving) set(to float64) {
+	if !m.on {
+		m.on, m.to = true, to
+	}
+	m.now, m.by, m.to = m.to, (to-m.to)/blockLen, to
+}
+
+func (m *moving) next() float64 {
+	x := m.now
+	m.now += m.by
+	return x
 }
 
 func whiteSrc(v *Voice) func() float64 { return func() float64 { return white(v) } }

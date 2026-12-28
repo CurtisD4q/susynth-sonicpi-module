@@ -1,6 +1,10 @@
 package effects
 
-import "math"
+import (
+	"math"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
+)
 
 // Effects driven by control-rate waves: slicer, wobble, panslicer, tremolo,
 // and the compressor.
@@ -17,6 +21,7 @@ type ctlWave struct {
 	rng       uint64
 	coin      bool
 	lastCycle int
+	width     float64 // the pulse's, which is new only as a cycle begins
 }
 
 func newCtlWave(sr float64) *ctlWave { return &ctlWave{sr: sr, rng: 1} }
@@ -36,7 +41,10 @@ func (w *ctlWave) rand01() float64 {
 
 // step advances n samples and returns the wave (-1..1) for them.
 func (w *ctlWave) step(o waveOpts, n int) float64 {
-	rate := 1 / math.Max(o.phase, 1e-4)
+	// the wave's own numbers are 32-bit floats: a cycle that is a whole number of control blocks
+	// ends where Sonic Pi's does only if they are so here
+	rate := float64(float32(1 / math.Max(o.phase, 1e-4)))
+	step := func(cycles float64) float64 { return float64(float32(rate) * float32(cycles*float64(n)/w.sr)) }
 	if !w.started {
 		w.started = true
 		w.rng = uint64(o.seed)*2654435761 + 88172645463325252
@@ -45,7 +53,7 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 		case 0, 2:
 			w.phase = 2*o.offset + 1
 		case 1:
-			w.phase = o.offset
+			w.phase, w.width = o.offset, o.width
 		case 4:
 			w.phase = o.offset + 0.5
 		default:
@@ -54,27 +62,29 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 		w.lastCycle = -1
 	}
 	var v float64
-	dt := float64(n) / w.sr
 	switch o.wave {
 	case 0: // -1 * LFSaw
 		v = -w.phase
-		w.phase += 2 * rate * dt
+		w.phase += step(2)
 		w.phase = under(w.phase, 1)
 	case 1: // LFPulse
-		if w.phase < o.width {
+		if w.phase >= 1 {
+			w.phase -= math.Floor(w.phase)
+			w.width = o.width
+			if v = -1; w.width <= 0.5 { // the other side of it for a block at least
+				v = 1
+			}
+		} else if v = -1; w.phase < w.width {
 			v = 1
-		} else {
-			v = -1
 		}
-		w.phase += rate * dt
-		w.phase -= math.Floor(w.phase)
+		w.phase += step(1)
 	case 2: // LFTri
 		z := w.phase
 		if z > 1 {
 			z = 2 - z
 		}
 		v = z
-		w.phase += 4 * rate * dt
+		w.phase += step(4)
 		if w.phase >= 3 {
 			w.phase -= 4
 		}
@@ -86,11 +96,11 @@ func (w *ctlWave) step(o waveOpts, n int) float64 {
 			q = 1 - q
 		}
 		v = 3*q - 4*q*q*q
-		w.phase += 2 * rate * dt
+		w.phase += step(2)
 		w.phase = under(w.phase, 2)
 	default: // SinOsc
 		v = math.Sin(w.phase)
-		w.phase += 2 * math.Pi * rate * dt
+		w.phase += 2 * math.Pi * rate * float64(n) / w.sr
 	}
 	if o.invert > 0 {
 		v = -v
@@ -154,12 +164,31 @@ func (l *lagUD) run(x, up, down, sr float64) float64 {
 	return l.y
 }
 
+// ramp is a level that has a new value for each control block, and goes to it over the block.
+type ramp struct {
+	now, to, by float64
+	on          bool
+}
+
+func (r *ramp) set(to float64) {
+	if !r.on {
+		r.on, r.to = true, to
+	}
+	r.now, r.by, r.to = r.to, (to-r.to)/krBlock, to
+}
+
+func (r *ramp) next() float64 {
+	x := r.now
+	r.now += r.by
+	return x
+}
+
 func init() {
 	type slicer struct {
 		w   *ctlWave
 		up  lagUD
 		sm  lagUD
-		amp float64
+		amp ramp
 		n   int
 	}
 	slicerDefaults := map[string]float64{"phase": 0.25, "amp_min": 0, "amp_max": 1, "pulse_width": 0.5,
@@ -177,10 +206,11 @@ func init() {
 					w := s.w.step(opts(f), krBlock)
 					a := linlin(w, -1, 1, f.g("amp_min"), f.g("amp_max"))
 					a = s.up.run(a, f.g("smooth_up"), f.g("smooth_down"), f.sr)
-					s.amp = s.sm.run(a, f.g("smooth"), f.g("smooth"), f.sr)
+					s.amp.set(s.sm.run(a, f.g("smooth"), f.g("smooth"), f.sr))
 				}
 				s.n++
-				out[i], out[i+1] = in[i]*float32(s.amp), in[i+1]*float32(s.amp)
+				a := float32(s.amp.next())
+				out[i], out[i+1] = in[i]*a, in[i+1]*a
 			}
 		})
 
@@ -221,7 +251,7 @@ func init() {
 		w   *ctlWave
 		up  lagUD
 		sm  lagUD
-		pan float64
+		amp [2]ramp // of the two sides
 		n   int
 	}
 	panDefaults := map[string]float64{"phase": 0.25, "pan_min": -1, "pan_max": 1, "pulse_width": 0.5,
@@ -235,18 +265,19 @@ func init() {
 					w := s.w.step(opts(f), krBlock)
 					p := linlin(w, -1, 1, clamp(f.g("pan_min"), -1, 1), clamp(f.g("pan_max"), -1, 1))
 					p = s.up.run(p, f.g("smooth_up"), f.g("smooth_down"), f.sr)
-					s.pan = s.sm.run(p, f.g("smooth"), f.g("smooth"), f.sr)
+					l, r := balance2(1, 1, s.sm.run(p, f.g("smooth"), f.g("smooth"), f.sr))
+					s.amp[0].set(l)
+					s.amp[1].set(r)
 				}
 				s.n++
-				l, r := balance2(float64(in[i]), float64(in[i+1]), s.pan)
-				out[i], out[i+1] = float32(l), float32(r)
+				out[i], out[i+1] = in[i]*float32(s.amp[0].next()), in[i+1]*float32(s.amp[1].next())
 			}
 		})
 
 	type trem struct {
 		w    *ctlWave
 		n    int
-		gain float64
+		gain ramp
 	}
 	defFX("tremolo", 1, map[string]float64{"phase": 4, "phase_offset": 0, "wave": 2, "invert_wave": 0, "pulse_width": 0.5, "depth": 0.5},
 		func(sr float64) any { return &trem{w: newCtlWave(sr)} },
@@ -267,10 +298,11 @@ func init() {
 					if f.g("invert_wave") > 0 {
 						c = 1 - c
 					}
-					s.gain = 1 - c*f.g("depth")
+					s.gain.set(1 - c*f.g("depth"))
 				}
 				s.n++
-				out[i], out[i+1] = in[i]*float32(s.gain), in[i+1]*float32(s.gain)
+				g := float32(s.gain.next())
+				out[i], out[i+1] = in[i]*g, in[i+1]*g
 			}
 		})
 
@@ -339,10 +371,15 @@ func (s *compander) next(f *simpleFX, control float64, l, r float32) (float32, f
 		s.slope = (w - s.gain) / krBlock
 		// The gain that slope_below under 1 gives to what is all but silent goes to the
 		// millions. In SuperCollider it is still there as the next sound begins, and lets
-		// a burst through. Here a gain that is to fall is at once no more than the new one, or 1.
-		s.most = math.Inf(1)
+		// a burst through. Here it is held to what the block itself asks for, and a gain
+		// that is to fall is at once no more than the new one, or 1.
+		var peak float64
+		for _, x := range s.block {
+			peak = max(peak, math.Abs(float64(x[0])), math.Abs(float64(x[1])))
+		}
+		s.most = ugens.CompanderMost(peak, f.g("threshold"), f.g("slope_below"), f.g("slope_above"))
 		if w < s.gain {
-			s.most = max(1, w)
+			s.most = min(s.most, max(1, w))
 		}
 	}
 	return x, y
@@ -350,21 +387,7 @@ func (s *compander) next(f *simpleFX, control float64, l, r float32) (float32, f
 
 // wanted is the gain for the control's level now.
 func (s *compander) wanted(f *simpleFX) float64 {
-	thr, below, above := f.g("threshold"), f.g("slope_below"), f.g("slope_above")
-	switch {
-	case s.max >= thr && above != 1:
-		return math.Pow(s.max/thr, above-1)
-	case s.max < thr && below != 1:
-		g := math.Pow(s.max/thr, below-1)
-		if g < 1e-15 {
-			return 0
-		}
-		if g > 1e15 || math.IsNaN(g) { // as at silence
-			return 1
-		}
-		return g
-	}
-	return 1
+	return ugens.CompanderGain(s.max, f.g("threshold"), f.g("slope_below"), f.g("slope_above"))
 }
 
 // movingFilter is SuperCollider's RLPF, or its RHPF, whose cutoff is moved at each control
@@ -380,6 +403,7 @@ type movingFilter struct {
 	n          int
 	y1, y2     float64
 	x1, x2     float64
+	loud       float64 // how loud it goes in
 }
 
 // move gives it a new cutoff, in Hz, for the control block that begins.
@@ -424,9 +448,16 @@ func (f *movingFilter) run(x float64) (y float64) {
 		y = y0 + 2*f.y1 + f.y2
 		f.y2, f.y1 = f.y1, y0
 	}
-	if math.IsNaN(y) || math.IsInf(y, 0) {
-		f.x1, f.x2, f.y1, f.y2 = 0, 0, 0, 0
-		return 0
+	// A cutoff that goes up and down many times a second feeds the filter, and with much resonance the sound grows without
+	// end. No sound is let over what the filter makes of one that stands still, at its loudest: twice what went in, over rq.
+	f.loud = max(f.loud*0.9999, math.Abs(x))
+	if most := 2 * f.loud / min(max(f.rq, 0.001), 1); !(math.Abs(y) <= most) {
+		less := most / math.Abs(y)
+		if !(less > 0) { // so far that it is no number
+			f.x1, f.x2, f.y1, f.y2 = 0, 0, 0, 0
+			return 0
+		}
+		f.y1, f.y2, y = f.y1*less, f.y2*less, y*less
 	}
 	if f.n++; f.n%3 == 0 {
 		f.a0, f.b1, f.b2 = f.a0+f.da, f.b1+f.d1, f.b2+f.d2

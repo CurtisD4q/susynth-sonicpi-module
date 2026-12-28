@@ -146,7 +146,7 @@ func TestAllEffectsTogetherAreHeld(t *testing.T) {
 // A gverb whose room grows as it plays grows while there is room, and
 // after that stays as it is and goes on sounding.
 func TestAGverbThatGrowsIsHeld(t *testing.T) {
-	said := small(t, 8<<20)
+	said := small(t, 4<<20)
 	in, out := make([]float32, 512), make([]float32, 512)
 	in[0], in[1] = 1, 1
 	f := NewFX("gverb", 48000, nil).(*simpleFX)
@@ -154,7 +154,7 @@ func TestAGverbThatGrowsIsHeld(t *testing.T) {
 	for r := 10.0; r <= 1000; r += 10 {
 		f.Set(map[string]float64{"room": r})
 		f.Process(out, in)
-		if h := held(); h > 8<<20 {
+		if h := held(); h > 4<<20 {
 			t.Fatalf("room %v: %d MB held", r, h>>20)
 		}
 		for _, x := range out {

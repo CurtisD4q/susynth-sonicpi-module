@@ -11,7 +11,7 @@ Overtone at `eb53178`. The words between quotation marks are the source's own.
 **Where the words on the designs are.** Those of the Eclipse licence are in the `README.md` of the
 Overtone designs' folder, which also offers the GPL, "either version 2 of the License, or (at your option) any
 later version, with the GNU Classpath Exception", as a Secondary License. Each of its files has at its head: "Copyright
-2013, 2014, 2015 by Sam Aaron" (`chiptune.clj`: "2013, 2014, 2015, 2016") and "Permission is granted for use, copying,
+2013, 2014, 2015 by Sam Aaron" (`chiptune.clj`: "2013, 2014, 2015, 2016"; `core.clj`: "2013, 2014, 2015, 2017") and "Permission is granted for use, copying,
 modification, and distribution of modified versions of this work as long as this notice is included." Those of the GPL
 designs are at the head of each file. Those of the MIT licence are in Sonic Pi's `LICENSE.md`. `licenses/sonic-pi.txt`,
 `licenses/epl-2.0.txt` and `licenses/overtone.txt` have them whole.
@@ -33,7 +33,7 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `chiplead` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/chiptune.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Pulse** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `chipnoise` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/chiptune.clj`, whose 16 noise bands are, by its comment, "taken from information on http://nesdev.com/NESSOUND.txt" | **Design:** "Made available under the terms of the Eclipse Public License 2.0". The page the figures are from, by Brad Taylor, 19 February 2003, states no licence. They are in by the owner's word of 27 December 2026, with the page named |
 | `cnoise` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/noise.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **ClipNoise** (`NoiseUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
-| `dark_ambience` | `designs.go`, `gverb.go` | `overtone/sonic-pi/src/sonic_pi/atmos.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **GVerb** (`ReverbUGens.cpp`, whose head says "Copyright (c) 2005 blackrain"; for GVerb it names no one else); **Ringz and RLPF** (`FilterUGens.cpp`); **PinkNoise, BrownNoise, WhiteNoise, ClipNoise and GrayNoise** (`NoiseUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
+| `dark_ambience` | `designs.go`, `../ugens/gverb.go` | `overtone/sonic-pi/src/sonic_pi/atmos.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **GVerb** (`ReverbUGens.cpp`, whose head says "Copyright (c) 2005 blackrain"; the algorithm is Juhana Sadeharju's, "Copyright (C) 1999", under the same licence: see `gverb` in [THIRD-PARTY.md](../THIRD-PARTY.md)); **Ringz and RLPF** (`FilterUGens.cpp`); **PinkNoise, BrownNoise, WhiteNoise, ClipNoise and GrayNoise** (`NoiseUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `dpulse` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Pulse** (`OscUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `dsaw` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Saw** (`OscUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `dtri` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **LFTri** (`LFUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
@@ -51,6 +51,7 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `mod_tri` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **LFTri and the LFSaw, LFPulse and LFTri that move the note** (`LFUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `noise` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/noise.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **WhiteNoise** (`NoiseUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `organ_tonewheel` | `designs.go` | `supercollider/organ_tonewheel.scd`, made for Sonic Pi by Ben Marx after Chris Wigington and Zé Craum | **Design:** "Published with Sonic Pi under GPL v3". **SuperCollider's** **SinOsc** (`OscUGens.cpp`); **Vibrato** (`LFUGens.cpp`); **LPF and HPF** (`FilterUGens.cpp`); **Pan2** (`PanUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
+| `piano` | `piano.go`, `piano.pcm` | `supercollider/piano.scd`, which plays **MdaPiano**, of sc3-plugins (`github.com/supercollider/sc3-plugins` at `d79bd21`, `source/MdaUGens/`): "UGens ported from Paul Kellett's VST plugins", "MdaPiano ported to SC3 by Dan Stowell" | **Design:** "The bundled synth designs (synthdefs) are under the MIT License". **MdaPiano** (`MdaUGens.cpp`): "(c) Paul Kellett, Dan Stowell", "released under the MIT license or under the GPL "either version 2 of the License, or (at your option) any later version"". **The recordings:** see below |
 | `pluck` | `pluck.go` | `overtone/sonic-pi/src/sonic_pi/traditional.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Pluck** (`DelayUGens.cpp`); **PinkNoise** (`NoiseUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `pnoise` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/noise.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **PinkNoise** (`NoiseUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version". It does not sound just as it did in the older program, whose pink noise was made by a filter of Paul Kellet's; the page of that states no licence |
 | `pretty_bell` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/bell.clj`, which names an article in Sound On Sound, August 2002, figure 8, for its three partials; its comments and its method are those of an example in Overtone (`src/overtone/examples/compositions/bells.clj`) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **Overtone:** "The MIT License" (`licenses/overtone.txt`). The page of the figures states no licence that could be read. They are in by the owner's word of 27 December 2026, with the page named |
@@ -66,6 +67,12 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `tri` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **LFTri** (`LFUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `winwood_lead` | `designs.go` | `supercollider/winwood_lead.scd`, adapted from SuperCollider's `examples/demonstrations/stealthissound.scd`, by Nick Collins after the book "Steal this Sound" | **Design:** "Published there under GPL v3, so re-published under the same terms". **stealthissound.scd:** "under GNU GPL 3 as per SuperCollider license". **SuperCollider's** **Pulse** (`OscUGens.cpp`); **LFTri** (`LFUGens.cpp`); **RLPF and BLowShelf** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `zawa` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/retro.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **SyncSaw, LFSaw, LFPulse and LFTri** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
+
+**The piano's recordings.** `piano.pcm` has the 586,349 numbers of `mdaPianoData.h`, in the same folder and at the same commit, each as 16 bits
+with the low byte first, and nothing else (SHA-256 `2a3d61a54f25b90508d61f997eab9ecd3e24268f8913241c8ea0a5fe679d3944`). That file has
+no head of its own; it is a part of the plug-in whose licence is quoted above. The same numbers are in `Piano/Source/mdaPianoData.h` of
+`github.com/hollance/mda-plugins-juce` at `5527024`, whose `LICENSE.txt` says "Copyright (c) 2008 Paul Kellett" over the words of the MIT licence. Neither says who
+recorded the piano.
 
 ## The sample player
 
@@ -83,16 +90,18 @@ it, one side and two, differ by 57 dB or more under the sound; the 195 samples, 
 again, and `testdata/sonicpi-samples.tsv` holds the tests to it.
 
 **Not as in Sonic Pi:** `pitch_dis:` and `time_dis:` have the same odds, but not the same throws. With `compress: 1` and `slope_below:` under 1,
-Sonic Pi's compressor lets a burst through as a sound begins after near silence; ours does not, as with the `compressor` effect
+Sonic Pi's compressor lets a burst through as a sound begins after near silence. Ours never gives more than twice the threshold, or twice what it was, however slow `clamp_time:` is, as with the `compressor` effect
 ([README.md](../README.md#where-an-effect-is-not-as-in-sonic-pi)). A control block is 64 frames, as SuperCollider's is unless it is told otherwise.
 
 ## What more than one of them uses
 
 | Here | What | Licence |
 | --- | --- | --- |
-| `parts.go`, and `bass.go` with it | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
+| `parts.go` | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `../ugens/pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `envelope.go` | the shapes of SuperCollider's envelope segments (`EnvGen`, `LFUGens.cpp`) | the same |
-| `voice.go`, `control.go`, `sweep.go`, `tables.go`, `oversample.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
+| `mixer.go` | Sonic Pi's mixers: see "How loud they are" | the same, and MIT for the design |
+| `blit.go` | SuperCollider's **Saw and Pulse** (`OscUGens.cpp`), and the two tables they read (`common/Samp.cpp`), read at `0f84e2c` | GPL, "either version 2 of the License, or (at your option) any later version" |
+| `voice.go`, `control.go`, `sweep.go`, `tables.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 
 ## How loud they are
 
@@ -103,23 +112,41 @@ the loudness of `beep`. Until 28 December 2026 this module did too, and `hollow`
 note, at C3, C4 and C5; the loudest 400 ms by BS.1770. `testdata/sonicpi.tsv` has what came of it, and a test holds every synth
 to it, to a dB. `go run ./against synths` measures it again.
 Four levels were not the design's, and are now: `fm` has its 0.8, `mod_dsaw` its 1.3 (it had 1.1), and
-`rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet`'s trim
-is 0.92, set by this measurement: it had 0.87.
+`rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet` had a trim of ours,
+and has none now.
 SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a sample. The normaliser that comes after most of them sees that, so
 it is here now too (`leaky` in `parts.go`).
 
-**What Sonic Pi's mixers do to the balance.** Read in `app/server/ruby/lib/sonicpi/lang/sound.rb` (`job_mixer`) and
-`etc/synthdefs/designs/supercollider/mixer.scd`, at the same commit:
+**How near the sounds themselves are.** Each synth is measured plain (a second), with `release:` 0.1 and 0.05, with a filter that is all but shut (`cutoff: 30`) and with a narrow
+pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
+are nearer in level than in shape, as they have chance in them or fall out of step by a control block now and then; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
+wave begins is Sonic Pi's too: that is most of a short note.
 
-- All that a run plays, synths and samples alike, goes through that run's own mixer at 0.3 (10.5 dB down), after its effects. It does not change the balance. It
-  leaves room: the sum has to pass 3.3 before the limiter acts. `RunLevel` in `voice.go` is that 0.3. A voice does not have it, and whoever adds
-  the voices of a run up has to apply it, after the effects.
-- The main mixer then takes some of the lowest sounds: a high-pass filter at 29 Hz (MIDI note 22), one at 10 Hz, and `LeakDC` at its 0.995.
-  Together 8.3 dB at 27.5 Hz (A0), 5.9 at 32.7 (C1), 2.5 at 50, 0.6 at 100, and 0.1 at 220. So a deep bass or a kick drum
-  is that much quieter beside the rest there. `Bass` in `bass.go` is those three filters, and `voices/play` runs each sound of a set through it, after its
-  0.3: susynth's own mixer has no such filter on. Its low-passes, at 20.5 and 21.1 kHz, are not here.
-- Last is a limiter with a ceiling of 0.99, which looks 1.5 ms ahead and turns both sides down alike. Its gain is one for the whole sum, so
-  the balance stays. susynth's has the same ceiling, look-ahead and release of 50 ms; Sonic Pi's
+**Where ours differs on purpose:**
+
+- `bass_highend` does not burst. Its design squares the sound with a power that keeps the sign, so that the half of a wave below 0 is divided by what can be 0. With
+  `cutoff: 30` Sonic Pi's came to 465 and 2,585 times full level here, and to 40,226 in another measurement. Ours is held to 4 before its two shelves, which a plain note does not reach.
+- `pluck` with `decay:` or `sustain:` is about 3 dB louder than Sonic Pi's. Its design has -1 for `decay_level:` where a set names none, and no word that it stands for
+  `sustain_level:`, as in the others: so its envelope goes through 0 and out on the other side. Ours goes to `sustain_level:`, which is what Sonic Pi's own page says.
+- `chipbass` stays in tune. From about note 80 Sonic Pi's folds to a wrong pitch, and from 96 it is all but silent, by a measurement of 28 December 2026.
+  Ours plays the note, so up there the two are not alike.
+- A wave above half the sample rate is silent. SuperCollider divides by 0 there.
+
+An envelope is
+Sonic Pi's own, a level for each control block of 64 frames: with no `attack:` a note is silent for its first block and rises over the second. There is no
+shortest attack, and no filter that takes out a lean to one side: the second is the mixer's to do.
+
+**Sonic Pi's mixers** (`mixer.go`). Read in `app/server/ruby/lib/sonicpi/lang/sound.rb` (`job_mixer`) and
+`etc/synthdefs/designs/supercollider/mixer.scd`, at the same commit. The first is under Sonic Pi's own licence, and only its figure, 0.3, is used; the second is one of the bundled
+designs, under the MIT License, and calls SuperCollider's **HPF, LPF and LeakDC** (`FilterUGens.cpp`).
+
+- All that a run plays, synths and samples alike, goes through that run's own mixer at 0.3 (10.5 dB down), after its effects. It
+  leaves room: the sum has to pass 3.3 before the limiter acts.
+- The main mixer has a high-pass filter at MIDI note 22 (29 Hz), a low-pass one at 135.5 (20.5 kHz), `LeakDC`, and two more filters at 10 Hz and 20.5 kHz.
+  Together they take 8.3 dB at 27.5 Hz (A0), 5.9 at 32.7 (C1), 2.5 at 50, 0.6 at 100, and 0.1 at 220.
+- All of that is linear, so `Mixer` does it to each part by itself, and the sum is the same. **Each part goes through one, after its effects**, as its last stage in the helper (`Part` in `voices/play`, which susynth's `kit/voicehelp` asks for). Measured against
+  the two compiled mixers: 130 dB under the sound, where the limiter has nothing to do.
+- Last is a limiter, which is not here: susynth's own does it. It has the same ceiling (0.99), look-ahead and release of 50 ms; Sonic Pi's
   release goes to 400 ms where the sum stays too loud for long.
 
 Nothing is cut or turned down in `voices/`: a sound goes over 1 as it is.
@@ -128,10 +155,10 @@ Nothing is cut or turned down in `voices/`: a sound goes over 1 as it is.
 
 The plain synths (`saw`, `square`, `pulse`, `tri`, `dpulse`, `dtri`, `fm`, and those that begin with `mod_`, but for
 `mod_dsaw`) were of the older program's own making: they had no filter where a set names no `cutoff:`, and a level that was
-measured in place of a normaliser. Here they are made as in Sonic Pi's `basic.clj`. The waves come from the
+measured in place of a normaliser. Here they are made as in Sonic Pi's `basic.clj`. Their saws and pulses are SuperCollider's own (`blit.go`); `dtri` and `tri` come from the
 module's own tables (`tables.go`), which leave out what is too high for the sample rate. `pnoise` has another pink noise.
 `beep`
-has no filter, as in Sonic Pi: there, a `cutoff:` given to it did something. So these do not sound as they did there. `voices/voicetest` has the list.
+has no filter, as in Sonic Pi: there, a `cutoff:` given to it did something. So these do not sound as they did there. And no synth has the older program's level or its shortest attack of 3 ms.
 
 ## Not here
 
@@ -141,5 +168,4 @@ has no filter, as in Sonic Pi: there, a `cutoff:` given to it did something. So 
 | `kalimba`, `gabberkick`, `rhodey`, `tech_saws` | each is made from a design posted on sccode.org, whose page states no licence |
 | `blade` | "taken from Roger Allen's gist", which states no licence |
 | `hoover` | made after two people's pages that could not be read; no licence was found |
-| `piano` | not yet: the older program's is its own, and not `MdaPiano`, which Sonic Pi's design plays |
 | `sound_in`, `sound_in_stereo` | they have no sound of their own: they play what comes in from outside |

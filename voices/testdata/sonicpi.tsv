@@ -1,124 +1,478 @@
-synth	note	LUFS	peak
-bass_foundation	48	-12.42	0.650
-bass_foundation	60	-11.25	0.619
-bass_foundation	72	-11.64	0.561
-bass_highend	48	-9.18	1.370
-bass_highend	60	-5.50	1.449
-bass_highend	72	-3.36	1.633
-beep	48	-6.21	0.707
-beep	60	-5.67	0.707
-beep	72	-5.48	0.707
-bnoise	48	-9.03	0.836
-bnoise	60	-8.87	0.849
-bnoise	72	-8.98	0.841
-chipbass	48	-7.38	0.707
-chipbass	60	-6.86	0.707
-chipbass	72	-6.63	0.707
-chiplead	48	-15.26	0.409
-chiplead	60	-14.63	0.428
-chiplead	72	-13.54	0.433
-chipnoise	48	-9.93	0.424
-chipnoise	60	-9.72	0.424
-chipnoise	72	-9.43	0.424
-cnoise	48	-9.50	0.537
-cnoise	60	-9.54	0.530
-cnoise	72	-9.53	0.537
-dark_ambience	48	-32.24	0.067
-dark_ambience	60	-35.03	0.048
-dark_ambience	72	-37.09	0.036
-dpulse	48	-5.25	0.763
-dpulse	60	-6.53	0.765
-dpulse	72	-5.56	0.765
-dsaw	48	-8.24	0.760
-dsaw	60	-7.44	0.763
-dsaw	72	-6.68	0.766
-dtri	48	-5.90	0.765
-dtri	60	-5.18	0.766
-dtri	72	-5.56	0.766
-dull_bell	48	-12.59	0.550
-dull_bell	60	-11.29	0.596
-dull_bell	72	-10.83	0.620
-fm	48	-8.52	0.566
-fm	60	-8.55	0.566
-fm	72	-7.24	0.566
-gnoise	48	-6.88	0.765
-gnoise	60	-6.77	0.770
-gnoise	72	-6.85	0.775
-growl	48	-6.76	0.850
-growl	60	-6.55	0.840
-growl	72	-10.62	0.559
-hollow	48	-21.57	0.210
-hollow	60	-18.54	0.266
-hollow	72	-22.34	0.170
-mod_beep	48	-6.30	0.696
-mod_beep	60	-5.92	0.696
-mod_beep	72	-5.69	0.696
-mod_dsaw	48	-6.61	0.900
-mod_dsaw	60	-5.90	0.903
-mod_dsaw	72	-5.19	0.906
-mod_fm	48	-6.53	0.707
-mod_fm	60	-5.85	0.708
-mod_fm	72	-5.94	0.713
-mod_pulse	48	-7.19	0.556
-mod_pulse	60	-6.77	0.556
-mod_pulse	72	-6.02	0.556
-mod_saw	48	-10.52	0.554
-mod_saw	60	-9.68	0.556
-mod_saw	72	-8.76	0.557
-mod_sine	48	-6.30	0.696
-mod_sine	60	-5.92	0.696
-mod_sine	72	-5.69	0.696
-mod_tri	48	-4.35	1.043
-mod_tri	60	-3.77	1.042
-mod_tri	72	-3.16	1.043
-noise	48	-10.76	0.569
-noise	60	-10.78	0.555
-noise	72	-10.80	0.571
-organ_tonewheel	48	-13.72	0.460
-organ_tonewheel	60	-14.37	0.414
-organ_tonewheel	72	-16.78	0.252
-pluck	48	-18.98	0.480
-pluck	60	-21.17	0.435
-pluck	72	-22.86	0.349
-pnoise	48	-12.53	1.063
-pnoise	60	-12.56	0.938
-pnoise	72	-12.52	0.837
-pretty_bell	48	-11.38	0.594
-pretty_bell	60	-10.77	0.594
-pretty_bell	72	-10.11	0.590
-prophet	48	-14.79	0.923
-prophet	60	-14.11	0.862
-prophet	72	-13.34	0.828
-pulse	48	-7.14	0.555
-pulse	60	-6.51	0.556
-pulse	72	-5.81	0.556
-rodeo	48	-11.96	0.807
-rodeo	60	-11.04	0.757
-rodeo	72	-9.97	0.746
-saw	48	-10.80	0.553
-saw	60	-9.90	0.555
-saw	72	-9.01	0.557
-sine	48	-6.21	0.707
-sine	60	-5.67	0.707
-sine	72	-5.48	0.707
-square	48	-7.14	0.555
-square	60	-6.51	0.556
-square	72	-5.81	0.556
-subpulse	48	-11.93	0.551
-subpulse	60	-10.61	0.554
-subpulse	72	-9.77	0.555
-supersaw	48	-13.19	0.627
-supersaw	60	-12.28	0.627
-supersaw	72	-11.86	0.627
-tb303	48	-11.16	0.880
-tb303	60	-9.80	0.872
-tb303	72	-8.10	0.883
-tri	48	-5.18	0.973
-tri	60	-4.50	0.974
-tri	72	-3.97	0.975
-winwood_lead	48	-16.04	0.675
-winwood_lead	60	-13.50	0.720
-winwood_lead	72	-11.62	0.722
-zawa	48	-7.33	1.018
-zawa	60	-5.60	1.057
-zawa	72	-3.01	1.145
+synth	kind	note	LUFS	peak
+bass_foundation	plain	48	-12.42	0.650
+bass_foundation	plain	60	-11.25	0.619
+bass_foundation	plain	72	-11.64	0.561
+bass_foundation	short	48	-21.72	0.632
+bass_foundation	short	60	-20.53	0.619
+bass_foundation	short	72	-19.63	0.556
+bass_foundation	shorter	48	-24.74	0.612
+bass_foundation	shorter	60	-23.36	0.619
+bass_foundation	shorter	72	-22.38	0.553
+bass_foundation	low	48	-19.18	0.416
+bass_foundation	low	60	-32.26	0.140
+bass_foundation	low	72	-43.25	0.084
+bass_highend	plain	48	-9.18	1.370
+bass_highend	plain	60	-5.50	1.449
+bass_highend	plain	72	-3.36	1.633
+bass_highend	short	48	-19.41	1.035
+bass_highend	short	60	-15.83	1.311
+bass_highend	short	72	-12.86	1.332
+bass_highend	shorter	48	-22.76	0.804
+bass_highend	shorter	60	-18.81	1.144
+bass_highend	shorter	72	-15.65	1.294
+bass_highend	low	48	19.97	465.475
+bass_highend	low	60	-22.69	0.318
+bass_highend	low	72	32.11	2584.708
+beep	plain	48	-6.21	0.707
+beep	plain	60	-5.67	0.707
+beep	plain	72	-5.48	0.707
+beep	short	48	-14.96	0.704
+beep	short	60	-14.39	0.707
+beep	short	72	-14.21	0.707
+beep	shorter	48	-17.79	0.701
+beep	shorter	60	-17.18	0.707
+beep	shorter	72	-17.01	0.707
+bnoise	plain	48	-9.10	0.838
+bnoise	plain	60	-8.93	0.840
+bnoise	plain	72	-8.98	0.838
+bnoise	short	48	-17.70	0.819
+bnoise	short	60	-17.75	0.818
+bnoise	short	72	-17.75	0.817
+bnoise	shorter	48	-20.44	0.803
+bnoise	shorter	60	-20.52	0.813
+bnoise	shorter	72	-20.52	0.804
+bnoise	low	48	-24.76	0.517
+bnoise	low	60	-25.03	0.539
+bnoise	low	72	-25.12	0.502
+chipbass	plain	48	-7.38	0.707
+chipbass	plain	60	-6.86	0.707
+chipbass	plain	72	-6.63	0.707
+chipbass	short	48	-16.13	0.707
+chipbass	short	60	-15.61	0.707
+chipbass	short	72	-15.36	0.707
+chipbass	shorter	48	-18.94	0.707
+chipbass	shorter	60	-18.43	0.707
+chipbass	shorter	72	-18.15	0.707
+chiplead	plain	48	-15.26	0.409
+chiplead	plain	60	-14.63	0.428
+chiplead	plain	72	-13.54	0.433
+chiplead	short	48	-23.97	0.398
+chiplead	short	60	-23.31	0.428
+chiplead	short	72	-22.41	0.433
+chiplead	shorter	48	-26.80	0.392
+chiplead	shorter	60	-26.06	0.428
+chiplead	shorter	72	-25.30	0.433
+chipnoise	plain	48	-9.90	0.424
+chipnoise	plain	60	-9.53	0.424
+chipnoise	plain	72	-9.94	0.424
+chipnoise	short	48	-18.95	0.424
+chipnoise	short	60	-18.83	0.424
+chipnoise	short	72	-18.57	0.424
+chipnoise	shorter	48	-22.10	0.424
+chipnoise	shorter	60	-21.72	0.424
+chipnoise	shorter	72	-21.82	0.424
+cnoise	plain	48	-9.60	0.526
+cnoise	plain	60	-9.53	0.534
+cnoise	plain	72	-9.57	0.540
+cnoise	short	48	-18.25	0.521
+cnoise	short	60	-18.23	0.518
+cnoise	short	72	-18.25	0.513
+cnoise	shorter	48	-21.02	0.509
+cnoise	shorter	60	-21.02	0.517
+cnoise	shorter	72	-21.02	0.516
+cnoise	low	48	-47.95	0.036
+cnoise	low	60	-47.93	0.037
+cnoise	low	72	-48.50	0.035
+dark_ambience	plain	48	-32.51	0.066
+dark_ambience	plain	60	-35.47	0.045
+dark_ambience	plain	72	-37.02	0.036
+dark_ambience	short	48	-46.43	0.031
+dark_ambience	short	60	-48.82	0.023
+dark_ambience	short	72	-51.29	0.017
+dark_ambience	shorter	48	-49.97	0.026
+dark_ambience	shorter	60	-53.12	0.018
+dark_ambience	shorter	72	-54.78	0.014
+dark_ambience	low	48	-59.20	0.008
+dark_ambience	low	60	-73.24	0.002
+dark_ambience	low	72	-86.06	0.000
+dpulse	plain	48	-5.25	0.763
+dpulse	plain	60	-6.53	0.765
+dpulse	plain	72	-5.56	0.765
+dpulse	short	48	-17.86	0.626
+dpulse	short	60	-18.35	0.642
+dpulse	short	72	-15.49	0.641
+dpulse	shorter	48	-25.56	0.461
+dpulse	shorter	60	-25.96	0.493
+dpulse	shorter	72	-21.88	0.493
+dpulse	low	48	-25.70	0.558
+dpulse	low	60	-30.82	0.562
+dpulse	low	72	-30.97	0.571
+dpulse	narrow	48	-33.61	0.402
+dpulse	narrow	60	-32.33	0.465
+dpulse	narrow	72	-29.96	0.497
+dsaw	plain	48	-8.24	0.760
+dsaw	plain	60	-7.44	0.763
+dsaw	plain	72	-6.68	0.766
+dsaw	short	48	-19.10	0.646
+dsaw	short	60	-18.41	0.647
+dsaw	short	72	-17.84	0.657
+dsaw	shorter	48	-25.26	0.517
+dsaw	shorter	60	-24.48	0.518
+dsaw	shorter	72	-23.76	0.527
+dsaw	low	48	-19.55	0.621
+dsaw	low	60	-23.61	0.624
+dsaw	low	72	-28.89	0.610
+dtri	plain	48	-5.90	0.765
+dtri	plain	60	-5.18	0.766
+dtri	plain	72	-5.56	0.766
+dtri	short	48	-18.26	0.643
+dtri	short	60	-17.50	0.651
+dtri	short	72	-16.98	0.654
+dtri	shorter	48	-24.51	0.496
+dtri	shorter	60	-23.70	0.512
+dtri	shorter	72	-23.16	0.520
+dtri	low	48	-18.81	0.619
+dtri	low	60	-19.66	0.636
+dtri	low	72	-20.26	0.632
+dull_bell	plain	48	-12.59	0.550
+dull_bell	plain	60	-11.29	0.596
+dull_bell	plain	72	-10.83	0.620
+dull_bell	short	48	-21.58	0.492
+dull_bell	short	60	-20.25	0.521
+dull_bell	short	72	-19.64	0.546
+dull_bell	shorter	48	-24.50	0.492
+dull_bell	shorter	60	-23.10	0.508
+dull_bell	shorter	72	-22.34	0.537
+fm	plain	48	-8.52	0.566
+fm	plain	60	-8.55	0.566
+fm	plain	72	-7.24	0.566
+fm	short	48	-17.18	0.566
+fm	short	60	-17.17	0.566
+fm	short	72	-15.97	0.566
+fm	shorter	48	-19.94	0.566
+fm	shorter	60	-20.04	0.566
+fm	shorter	72	-18.73	0.566
+fm	low	48	-29.24	0.351
+fm	low	60	-39.49	0.119
+fm	low	72	-42.02	0.190
+gnoise	plain	48	-6.71	0.782
+gnoise	plain	60	-6.83	0.777
+gnoise	plain	72	-6.91	0.780
+gnoise	short	48	-15.57	0.744
+gnoise	short	60	-15.62	0.738
+gnoise	short	72	-15.56	0.748
+gnoise	shorter	48	-18.43	0.733
+gnoise	shorter	60	-18.44	0.731
+gnoise	shorter	72	-18.34	0.732
+gnoise	low	48	-33.88	0.193
+gnoise	low	60	-33.70	0.191
+gnoise	low	72	-33.75	0.195
+growl	plain	48	-6.69	0.857
+growl	plain	60	-6.58	0.838
+growl	plain	72	-11.49	0.510
+hollow	plain	48	-19.86	0.231
+hollow	plain	60	-21.70	0.203
+hollow	plain	72	-23.16	0.177
+hollow	short	48	-34.89	0.091
+hollow	short	60	-34.54	0.099
+hollow	short	72	-34.90	0.095
+hollow	shorter	48	-39.58	0.073
+hollow	shorter	60	-39.05	0.075
+hollow	shorter	72	-39.71	0.072
+hollow	low	48	-52.79	0.014
+hollow	low	60	-62.36	0.005
+hollow	low	72	-71.00	0.002
+mod_beep	plain	48	-6.30	0.696
+mod_beep	plain	60	-5.92	0.696
+mod_beep	plain	72	-5.69	0.696
+mod_beep	short	48	-17.25	0.588
+mod_beep	short	60	-16.90	0.593
+mod_beep	short	72	-16.65	0.596
+mod_beep	shorter	48	-23.39	0.459
+mod_beep	shorter	60	-22.98	0.469
+mod_beep	shorter	72	-22.71	0.475
+mod_beep	low	48	-20.17	0.570
+mod_beep	low	60	-20.59	0.563
+mod_beep	low	72	-21.06	0.570
+mod_dsaw	plain	48	-6.61	0.900
+mod_dsaw	plain	60	-5.90	0.903
+mod_dsaw	plain	72	-5.19	0.906
+mod_dsaw	short	48	-17.31	0.765
+mod_dsaw	short	60	-16.75	0.768
+mod_dsaw	short	72	-16.13	0.777
+mod_dsaw	shorter	48	-23.43	0.612
+mod_dsaw	shorter	60	-22.76	0.615
+mod_dsaw	shorter	72	-22.00	0.623
+mod_dsaw	low	48	-19.41	0.741
+mod_dsaw	low	60	-25.01	0.731
+mod_dsaw	low	72	-28.38	0.714
+mod_fm	plain	48	-6.53	0.707
+mod_fm	plain	60	-5.85	0.708
+mod_fm	plain	72	-5.94	0.713
+mod_fm	short	48	-15.06	0.707
+mod_fm	short	60	-14.47	0.708
+mod_fm	short	72	-14.45	0.713
+mod_fm	shorter	48	-17.86	0.707
+mod_fm	shorter	60	-17.26	0.708
+mod_fm	shorter	72	-17.27	0.713
+mod_fm	low	48	-30.36	0.284
+mod_fm	low	60	-38.40	0.234
+mod_fm	low	72	-47.22	0.096
+mod_pulse	plain	48	-7.19	0.556
+mod_pulse	plain	60	-6.77	0.556
+mod_pulse	plain	72	-6.02	0.556
+mod_pulse	short	48	-20.61	0.461
+mod_pulse	short	60	-21.25	0.469
+mod_pulse	short	72	-16.85	0.469
+mod_pulse	shorter	48	-28.28	0.347
+mod_pulse	shorter	60	-29.08	0.365
+mod_pulse	shorter	72	-23.18	0.365
+mod_pulse	low	48	-31.16	0.407
+mod_pulse	low	60	-34.11	0.411
+mod_pulse	low	72	-27.89	0.442
+mod_pulse	narrow	48	-35.76	0.313
+mod_pulse	narrow	60	-34.03	0.350
+mod_pulse	narrow	72	-31.29	0.367
+mod_saw	plain	48	-10.52	0.554
+mod_saw	plain	60	-9.68	0.556
+mod_saw	plain	72	-8.76	0.557
+mod_saw	short	48	-21.50	0.469
+mod_saw	short	60	-20.76	0.473
+mod_saw	short	72	-19.80	0.478
+mod_saw	shorter	48	-27.63	0.376
+mod_saw	shorter	60	-26.89	0.379
+mod_saw	shorter	72	-26.02	0.383
+mod_saw	low	48	-23.54	0.456
+mod_saw	low	60	-29.03	0.450
+mod_saw	low	72	-32.48	0.439
+mod_sine	plain	48	-6.30	0.696
+mod_sine	plain	60	-5.92	0.696
+mod_sine	plain	72	-5.69	0.696
+mod_sine	short	48	-17.25	0.588
+mod_sine	short	60	-16.90	0.593
+mod_sine	short	72	-16.65	0.596
+mod_sine	shorter	48	-23.39	0.459
+mod_sine	shorter	60	-22.98	0.469
+mod_sine	shorter	72	-22.71	0.475
+mod_sine	low	48	-20.17	0.570
+mod_sine	low	60	-20.59	0.563
+mod_sine	low	72	-21.06	0.570
+mod_tri	plain	48	-4.35	1.043
+mod_tri	plain	60	-3.77	1.042
+mod_tri	plain	72	-3.16	1.043
+mod_tri	short	48	-15.27	0.882
+mod_tri	short	60	-14.71	0.888
+mod_tri	short	72	-14.04	0.892
+mod_tri	shorter	48	-21.40	0.687
+mod_tri	shorter	60	-20.79	0.703
+mod_tri	shorter	72	-20.10	0.711
+mod_tri	low	48	-16.67	0.855
+mod_tri	low	60	-17.11	0.845
+mod_tri	low	72	-17.60	0.855
+noise	plain	48	-10.80	0.561
+noise	plain	60	-10.71	0.616
+noise	plain	72	-10.77	0.595
+noise	short	48	-19.52	0.519
+noise	short	60	-19.48	0.519
+noise	short	72	-19.52	0.520
+noise	shorter	48	-22.34	0.513
+noise	shorter	60	-22.16	0.523
+noise	shorter	72	-22.27	0.510
+noise	low	48	-49.31	0.031
+noise	low	60	-49.70	0.030
+noise	low	72	-49.65	0.029
+organ_tonewheel	plain	48	-13.71	0.462
+organ_tonewheel	plain	60	-14.42	0.411
+organ_tonewheel	plain	72	-16.80	0.253
+organ_tonewheel	short	48	-23.05	0.410
+organ_tonewheel	short	60	-23.51	0.358
+organ_tonewheel	short	72	-26.11	0.219
+organ_tonewheel	shorter	48	-26.65	0.387
+organ_tonewheel	shorter	60	-26.63	0.347
+organ_tonewheel	shorter	72	-29.20	0.210
+piano	plain	48	-12.42	0.662
+piano	plain	60	-13.68	0.604
+piano	plain	72	-14.05	0.531
+piano	short	48	-19.63	0.559
+piano	short	60	-19.62	0.439
+piano	short	72	-19.70	0.471
+piano	shorter	48	-23.06	0.510
+piano	shorter	60	-22.87	0.438
+piano	shorter	72	-23.53	0.385
+pluck	plain	48	-18.82	0.520
+pluck	plain	60	-20.57	0.415
+pluck	plain	72	-22.68	0.364
+pluck	short	48	-25.74	0.453
+pluck	short	60	-26.38	0.421
+pluck	short	72	-27.48	0.388
+pluck	shorter	48	-28.55	0.425
+pluck	shorter	60	-28.82	0.422
+pluck	shorter	72	-29.47	0.360
+pnoise	plain	48	-12.65	0.869
+pnoise	plain	60	-12.48	0.959
+pnoise	plain	72	-12.40	0.904
+pnoise	short	48	-21.11	0.767
+pnoise	short	60	-21.05	0.738
+pnoise	short	72	-21.00	0.749
+pnoise	shorter	48	-23.81	0.693
+pnoise	shorter	60	-23.77	0.674
+pnoise	shorter	72	-23.87	0.666
+pnoise	low	48	-33.13	0.344
+pnoise	low	60	-33.61	0.342
+pnoise	low	72	-33.63	0.339
+pretty_bell	plain	48	-11.38	0.594
+pretty_bell	plain	60	-10.77	0.594
+pretty_bell	plain	72	-10.11	0.590
+pretty_bell	short	48	-20.23	0.594
+pretty_bell	short	60	-19.62	0.594
+pretty_bell	short	72	-19.04	0.560
+pretty_bell	shorter	48	-22.98	0.594
+pretty_bell	shorter	60	-22.36	0.594
+pretty_bell	shorter	72	-21.78	0.556
+prophet	plain	48	-14.81	0.918
+prophet	plain	60	-14.13	0.861
+prophet	plain	72	-13.25	0.827
+prophet	short	48	-26.09	0.562
+prophet	short	60	-26.46	0.570
+prophet	short	72	-25.62	0.550
+prophet	shorter	48	-34.41	0.275
+prophet	shorter	60	-34.03	0.315
+prophet	shorter	72	-33.47	0.310
+prophet	low	48	-35.43	0.174
+prophet	low	60	-38.77	0.113
+prophet	low	72	-41.38	0.083
+pulse	plain	48	-7.14	0.555
+pulse	plain	60	-6.51	0.556
+pulse	plain	72	-5.81	0.556
+pulse	short	48	-20.59	0.455
+pulse	short	60	-20.91	0.466
+pulse	short	72	-17.74	0.466
+pulse	shorter	48	-28.31	0.335
+pulse	shorter	60	-28.69	0.359
+pulse	shorter	72	-24.47	0.359
+pulse	low	48	-28.46	0.407
+pulse	low	60	-33.55	0.408
+pulse	low	72	-33.40	0.415
+pulse	narrow	48	-36.25	0.290
+pulse	narrow	60	-34.94	0.338
+pulse	narrow	72	-32.42	0.362
+rodeo	plain	48	-11.96	0.807
+rodeo	plain	60	-11.04	0.757
+rodeo	plain	72	-9.97	0.746
+rodeo	short	48	-20.84	0.799
+rodeo	short	60	-19.90	0.757
+rodeo	short	72	-19.15	0.746
+rodeo	shorter	48	-23.77	0.789
+rodeo	shorter	60	-22.87	0.757
+rodeo	shorter	72	-22.02	0.746
+rodeo	low	48	-19.49	0.777
+rodeo	low	60	-19.39	0.550
+rodeo	low	72	-19.64	0.448
+saw	plain	48	-10.80	0.553
+saw	plain	60	-9.90	0.555
+saw	plain	72	-9.01	0.557
+saw	short	48	-21.90	0.467
+saw	short	60	-21.08	0.469
+saw	short	72	-20.25	0.478
+saw	shorter	48	-28.06	0.374
+saw	shorter	60	-27.21	0.376
+saw	shorter	72	-26.39	0.383
+saw	low	48	-22.34	0.451
+saw	low	60	-26.19	0.455
+saw	low	72	-31.41	0.446
+sine	plain	48	-6.21	0.707
+sine	plain	60	-5.67	0.707
+sine	plain	72	-5.48	0.707
+sine	short	48	-14.96	0.704
+sine	short	60	-14.39	0.707
+sine	short	72	-14.21	0.707
+sine	shorter	48	-17.79	0.701
+sine	shorter	60	-17.18	0.707
+sine	shorter	72	-17.01	0.707
+square	plain	48	-7.14	0.555
+square	plain	60	-6.51	0.556
+square	plain	72	-5.81	0.556
+square	short	48	-20.59	0.455
+square	short	60	-20.91	0.466
+square	short	72	-17.74	0.466
+square	shorter	48	-28.31	0.335
+square	shorter	60	-28.69	0.359
+square	shorter	72	-24.47	0.359
+square	low	48	-28.46	0.407
+square	low	60	-33.55	0.408
+square	low	72	-33.40	0.415
+subpulse	plain	48	-11.93	0.551
+subpulse	plain	60	-10.61	0.554
+subpulse	plain	72	-9.77	0.555
+subpulse	short	48	-23.70	0.410
+subpulse	short	60	-23.18	0.444
+subpulse	short	72	-20.98	0.451
+subpulse	shorter	48	-30.07	0.291
+subpulse	shorter	60	-30.31	0.312
+subpulse	shorter	72	-27.32	0.327
+subpulse	low	48	-25.39	0.383
+subpulse	low	60	-28.39	0.394
+subpulse	low	72	-27.00	0.440
+subpulse	narrow	48	-27.92	0.339
+subpulse	narrow	60	-25.71	0.361
+subpulse	narrow	72	-25.06	0.371
+supersaw	plain	48	-13.19	0.627
+supersaw	plain	60	-12.28	0.627
+supersaw	plain	72	-11.86	0.627
+supersaw	short	48	-24.76	0.539
+supersaw	short	60	-24.24	0.539
+supersaw	short	72	-23.19	0.539
+supersaw	shorter	48	-31.86	0.433
+supersaw	shorter	60	-31.71	0.433
+supersaw	shorter	72	-30.74	0.433
+supersaw	low	48	-24.76	0.497
+supersaw	low	60	-25.37	0.492
+supersaw	low	72	-25.36	0.490
+tb303	plain	48	-11.16	0.880
+tb303	plain	60	-9.80	0.872
+tb303	plain	72	-8.10	0.883
+tb303	short	48	-19.12	0.852
+tb303	short	60	-17.52	0.884
+tb303	short	72	-15.72	0.884
+tb303	shorter	48	-22.17	0.841
+tb303	shorter	60	-20.47	0.884
+tb303	shorter	72	-18.73	0.884
+tb303	low	48	-23.23	0.385
+tb303	low	60	-39.94	0.059
+tb303	low	72	-44.38	0.054
+tri	plain	48	-5.18	0.973
+tri	plain	60	-4.50	0.974
+tri	plain	72	-3.97	0.975
+tri	short	48	-16.25	0.818
+tri	short	60	-15.52	0.828
+tri	short	72	-14.98	0.833
+tri	shorter	48	-22.43	0.631
+tri	shorter	60	-21.61	0.652
+tri	shorter	72	-21.05	0.662
+tri	low	48	-16.70	0.788
+tri	low	60	-17.55	0.810
+tri	low	72	-18.00	0.804
+winwood_lead	plain	48	-16.04	0.675
+winwood_lead	plain	60	-13.50	0.720
+winwood_lead	plain	72	-11.62	0.722
+winwood_lead	short	48	-25.64	0.602
+winwood_lead	short	60	-22.47	0.695
+winwood_lead	short	72	-19.78	0.685
+winwood_lead	shorter	48	-29.38	0.558
+winwood_lead	shorter	60	-25.82	0.690
+winwood_lead	shorter	72	-22.83	0.685
+winwood_lead	low	48	-42.87	0.076
+winwood_lead	low	60	-45.87	0.095
+winwood_lead	low	72	-57.75	0.015
+zawa	plain	48	-7.33	1.018
+zawa	plain	60	-5.60	1.057
+zawa	plain	72	-3.01	1.145
+zawa	short	48	-14.06	0.996
+zawa	short	60	-15.54	0.693
+zawa	short	72	-12.46	0.733
+zawa	shorter	48	-16.73	0.996
+zawa	shorter	60	-18.67	0.693
+zawa	shorter	72	-15.32	0.730
+zawa	low	48	-45.53	0.039
+zawa	low	60	-52.22	0.019
+zawa	low	72	-57.56	0.011

@@ -49,7 +49,7 @@ var Settings = func() (out []Setting) {
 		}
 	}
 	add("ring_mod", o{}, o{"freq": 60}, o{"freq": 45, "mod_amp": 0.4})
-	add("whammy", o{}, o{"transpose": 7}, o{"transpose": -12}, o{"transpose": 0}, o{"transpose": 1, "grainsize": 0.2, "deltime": 0.15}, o{"pre_amp": 0.5})
+	add("whammy", o{}, o{"transpose": 7}, o{"transpose": -12}, o{"transpose": 0}, o{"transpose": 1, "grainsize": 0.2, "deltime": 0.15}, o{"pre_amp": 0.5}, o{"deltime": 0.3, "max_delay_time": 0.1}, o{"deltime": 1.2, "max_delay_time": 0.5})
 	add("compressor", o{}, o{"threshold": 0.05, "slope_above": 0.1}, o{"slope_below": 0.5}, o{"slope_below": 2, "slope_above": 1},
 		o{"slope_below": 0.5, "clamp_time": 0.05, "relax_time": 0.2}, o{"slope_below": 0, "slope_above": 0})
 	add("wobble", o{}, o{"wave": 1}, o{"filter": 1}, o{"filter": 1, "wave": 1, "phase": 0.2}, o{"wave": 3, "res": 0.95}, o{"wave": 1, "smooth": 0.05, "res": 0.5})
@@ -58,8 +58,19 @@ var Settings = func() (out []Setting) {
 	}
 	add("eq", o{"low_shelf": 0.5, "high_shelf": -0.5}, o{"low_shelf": 0.5, "low_shelf_note": 70, "low_shelf_slope": 0.5}, o{"high_shelf": 0.7, "high_shelf_note": 90, "high_shelf_slope": 1.8},
 		o{"low_shelf": -0.6, "low_shelf_note": 60, "low_shelf_slope": 2, "mid": 0.4})
+	add("slicer", o{}, o{"phase": 0.5, "pulse_width": 0.3}, o{"wave": 0, "phase": 0.2}, o{"wave": 2}, o{"wave": 3, "phase": 0.7, "phase_offset": 0.2},
+		o{"smooth": 0.05, "amp_min": 0.2}, o{"smooth_up": 0.02, "smooth_down": 0.1, "pulse_width": 0.8, "invert_wave": 1})
+	add("panslicer", o{}, o{"wave": 0, "phase": 0.3}, o{"wave": 3, "pan_min": -0.5}, o{"phase": 0.6, "pulse_width": 0.7, "smooth": 0.02})
+	add("tremolo", o{"phase": 0.4}, o{"phase": 0.5, "wave": 1}, o{"phase": 0.3, "wave": 0, "depth": 0.9}, o{"phase": 0.3, "wave": 3}, o{"phase": 0.3, "wave": 4, "invert_wave": 1})
+	add("flanger", o{}, o{"wave": 1, "phase": 1}, o{"wave": 2, "phase": 0.6, "feedback": 0.4}, o{"delay": 0}, o{"delay": 0, "depth": 0})
+	add("ixi_techno", o{"phase": 0.7})
+	add("gverb", o{}, o{"room": 70, "release": 8, "damp": 0.2, "spread": 1}, o{"room": 2, "release": 0.5, "spread": 0, "pre_damp": 0.9, "dry": 0.3},
+		o{"ref_level": 0.1, "tail_level": 1, "room": 30})
+	add("pitch_shift", o{"pitch": 7}, o{}, o{"pitch": -12}, o{"pitch": 5, "window_size": 0.03}, o{"pitch": 24, "window_size": 1.3})
+	add("autotuner", o{}, o{"note": 57}, o{"formant_ratio": 1.5, "transpose": 7}, o{"formant_ratio": 0.6, "grains_period": 3}, o{"strength": 0.5, "retune": 0.2},
+		o{"transpose": -12, "min_freq": 80, "max_formant_ratio": 2})
 	add("distortion", o{}, o{"distort": 0.1}, o{"distort": 0.95})
-	add("krush", o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
+	add("krush", o{"cutoff": 40, "res": 0.9}, o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
 	add("tanh", o{}, o{"krunch": 0.5}, o{"krunch": 20})
 	return out
 }()

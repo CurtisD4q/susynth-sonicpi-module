@@ -24,7 +24,8 @@ func pageOf(rows []sample, out string) (string, error) {
 	left := strings.Split(strings.TrimSpace(out), "\n")[1:]
 	fmt.Fprintf(&b, `# The samples
 
-Sonic Pi comes with %d samples. %d of them are in this module, under Sonic Pi's names, and %d are not. They are the
+Sonic Pi comes with %d samples. %d of them are for this module, under Sonic Pi's names, and %d are not. They go with Sonic Pi the
+language: the module of effects alone has none, and nor has the repository, which has only this table of them. They are the
 files of Sonic Pi's own repository, at its commit [`+"`%s`"+`](%s/tree/%s/%s), to the byte:
 `+"`go run ./samples`"+` fetches them, holds each to the SHA-256 in `+"`samples/samples.tsv`"+`, and packs them.
 

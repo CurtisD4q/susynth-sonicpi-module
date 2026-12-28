@@ -1,4 +1,4 @@
-package voices
+package ugens
 
 import (
 	"math"
@@ -10,11 +10,11 @@ import (
 func TestGVerb(t *testing.T) {
 	const sr = 48000
 	for _, seconds := range []float64{1, 3} {
-		g := newGVerb(sr, 20, seconds, 0, 0.5, 15, 0, 0, 0.5)
+		g := NewGVerb(sr, 20, seconds, 0, 0.5, 15, 0, 0, 0.5)
 		x := 1.0
 		var early, late, apart float64
 		for i := range int(seconds * sr) {
-			l, r := g.run(x)
+			l, r := g.Run(x)
 			x = 0
 			switch at := float64(i) / sr / seconds; {
 			case at >= 0.2 && at < 0.3:

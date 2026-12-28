@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // Player is one sounding sample: Sonic Pi's sample players (samplers.clj), of which it has
@@ -43,22 +45,19 @@ type Player struct {
 	lpfMin, hpfMax     lagged
 	preAmp             lagged
 	pitch              [3]lagged // pitch, pitch_dis, time_dis
-	shift              [2]*pitchShift
+	shift              [2]*ugens.PitchShift
 	comp               [5]lagged // threshold, slope_below, slope_above, clamp_time, relax_time
 	lowEnv, highEnv    stages
-	useLow, useHigh    bool // filters
-	moveLow, moveHigh  bool // and their envelopes
+	moveLow, moveHigh  bool // the filters' envelopes
 	low, high          [2]blockFilter
 	norm               [2]*normalizer
 	compress           compander
 	doNorm, doCompress bool
 
-	level    float64    // the envelope as the last block ended
-	gain     [2]float64 // the sides' gains as the last block ended
-	pn, am   float64
-	havePan  bool
-	stereo   bool
-	sideWork [2][]float64
+	level   float64    // the envelope as the last block ended
+	gain    [2]float64 // the sides' gains as the last block ended
+	havePan bool
+	stereo  bool
 }
 
 const blockLen = 64
@@ -162,7 +161,7 @@ func NewPlayer(s *Sample, sr, delay int, p Params, seed uint32) (*Player, error)
 	v.pitch = [3]lagged{v.lag("pitch", 0), v.lag("pitch_dis", 0), v.lag("time_dis", 0)}
 	// it hears the sound from the start, as pitch: can come later
 	for c := range v.shift {
-		v.shift[c] = newPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
+		v.shift[c] = ugens.NewPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
 	}
 	v.doNorm, v.doCompress = o("norm", 0) != 0, o("compress", 0) != 0
 	if v.doNorm {
@@ -499,9 +498,9 @@ func (v *Player) readAlong() {
 func (v *Player) shiftPitch(sides int) {
 	pitch, dis, time := v.pitch[0].next(), v.pitch[1].next(), v.pitch[2].next()
 	for c := range sides {
-		v.shift[c].set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
+		v.shift[c].Set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
 		for i, x := range v.block[c] {
-			if y := v.shift[c].run(x); pitch != 0 {
+			if y := v.shift[c].Run(x); pitch != 0 {
 				v.block[c][i] = y
 			}
 		}
@@ -553,6 +552,13 @@ type blockFilter struct {
 
 // run filters a block. Where it is not heard, the block stays as it was.
 func (f *blockFilter) run(x *[blockLen]float64, hz, sr float64, high, heard bool) {
+	f.filter(x[:], hz, sr, high, heard)
+}
+
+// runs filters some sound, which can be less than a block where the cutoff stays as it is.
+func (f *blockFilter) runs(x []float64, hz, sr float64, high bool) { f.filter(x, hz, sr, high, true) }
+
+func (f *blockFilter) filter(x []float64, hz, sr float64, high, heard bool) {
 	const steps = blockLen / 3
 	var a0, b1, b2, da, d1, d2 float64
 	moves := !f.on || hz != f.hz
@@ -589,7 +595,7 @@ func (f *blockFilter) run(x *[blockLen]float64, hz, sr float64, high, heard bool
 	if moves {
 		f.a0, f.b1, f.b2 = a0, b1, b2
 	}
-	if math.IsNaN(f.y1) || math.IsInf(f.y1, 0) {
+	if d := f.y1 - f.y1 + f.y2 - f.y2; d != 0 { // no number, or without end
 		f.y1, f.y2 = 0, 0
 	}
 }
@@ -611,22 +617,7 @@ func (k *compander) run(x *[2][blockLen]float64, sides int, is [5]float64, sr fl
 		return math.Exp(math.Log(0.1) / (t * sr))
 	}
 	up, down := coef(is[3]), coef(is[4])
-	wanted := func() float64 {
-		g := 1.0
-		if k.max >= threshold {
-			g = math.Pow(k.max/threshold, above-1)
-		} else if below != 1 {
-			if g = math.Pow(k.max/threshold, below-1); g < 1e-15 {
-				g = 0
-			} else if g > 1e15 { // as at silence
-				g = 1
-			}
-		}
-		if math.IsNaN(g) || math.IsInf(g, 0) {
-			return 1
-		}
-		return g
-	}
+	wanted := func() float64 { return ugens.CompanderGain(k.max, threshold, below, above) }
 	follow := func(i int) {
 		c := x[0][i]
 		if sides == 2 {
@@ -648,9 +639,15 @@ func (k *compander) run(x *[2][blockLen]float64, sides int, is [5]float64, sr fl
 	}
 	to := wanted()
 	by := (to - k.gain) / blockLen
-	most := math.Inf(1)
-	if to < k.gain { // as in effects/fxdsp3.go: no burst out of near silence
-		most = max(1, to)
+	var peak float64
+	for c := range sides {
+		for _, y := range x[c] {
+			peak = max(peak, math.Abs(y))
+		}
+	}
+	most := ugens.CompanderMost(peak, threshold, below, above) // no burst, as in effects/fxdsp3.go
+	if to < k.gain {
+		most = min(most, max(1, to))
 	}
 	for i := range blockLen {
 		g := min(k.gain+by*float64(i), most)
@@ -694,6 +691,7 @@ type stages struct {
 	level, time [4]float64
 	kr          float64
 	shape, i    int
+	curve       float64
 	seg         segments
 	done        bool
 }
@@ -711,7 +709,7 @@ func (e *stages) next() float64 {
 			e.seg.level = e.level[e.i-1]
 			break
 		}
-		e.seg.begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, 0)
+		e.seg.begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, e.curve)
 		e.i++
 	}
 	if e.done {

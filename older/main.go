@@ -5,7 +5,6 @@
 //	go run ./older check              # makes it all again and compares the checksums
 //	go run ./older notes -work DIR    # writes the lists of notes to DIR, to read
 //	go run ./older make               # writes the checksums anew
-//	go run ./older voices             # holds this module's synths against it (voices.go)
 //	go run ./older language           # holds the language here to the older program's notes
 //
 // README.md says what is in the files. The lists of notes and the sound are
@@ -44,7 +43,6 @@ const (
 const usage = `go run ./older check [-work DIR]    make it all again, and compare the checksums
 go run ./older notes -work DIR      write the lists of notes to DIR/notes
 go run ./older make [-work DIR]     write the checksums anew, into older/
-go run ./older voices [-work DIR]   hold this module's synths against the older program's
 go run ./older language [-work DIR] [-write]
                                     hold the language here to the older program's notes
 `
@@ -60,7 +58,6 @@ func main() {
 		flags.PrintDefaults()
 	}
 	work := flags.String("work", "", "a new or empty folder outside the repository to work in; it is kept, with the notes and the sound in it (default: one that is taken away after)")
-	record := flags.Bool("record", false, "with voices: write voices/testdata/sound.txt, from the older program: only with the owner's word")
 	rewrite := flags.Bool("write", false, "for language: write its checksums anew")
 	flags.Parse(os.Args[2:])
 	var err error
@@ -78,8 +75,6 @@ func main() {
 			}
 			return report(compare(kept, again))
 		})
-	case cmd == "voices":
-		err = in(*work, func(work string) error { return voicesCheck(work, *record) })
 	case cmd == "language":
 		err = in(*work, func(work string) error { return againstLanguage(work, *rewrite) })
 	case cmd == "notes" && *work != "":

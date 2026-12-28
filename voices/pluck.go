@@ -20,7 +20,7 @@ func newPluck(v *Voice, o func(string, float64) float64) *native {
 	return &native{next: func() float64 {
 		if v.freq != freq {
 			freq = v.freq
-			back = clamp(v.sr/freq, 1, float64(n-1))
+			back = clamp(v.sr/freq, 2, float64(n-1)) // PluckC's shortest is 2
 			feed = 0
 			if decay != 0 {
 				feed = math.Copysign(math.Exp(math.Log(0.001)/freq/math.Abs(decay)), decay)
