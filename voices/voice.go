@@ -9,6 +9,7 @@ package voices
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"strings"
 )
@@ -50,17 +51,20 @@ type Voice struct {
 	right  float32 // the right channel of the current stereo frame
 
 	// control (control.go): nil until a control touches the voice
-	amp, pan lagged    // a value for each control block, as in Sonic Pi
+	amp, pan *live     // each a value for each control block, as all that can be changed
 	side     [2]moving // the gains of the two sides, which go to theirs over the block
-	ctl      *controlled
 	pend     []pendingCtl
 
 	nat    *native // designs.go: one of Sonic Pi's designs, ported as it is
 	sweep  *sweep  // sweep.go: what moves the note of a mod_ synth (nil: nothing)
 	up     float64 // and how far it has it now, as a ratio
-	note   float64 // as it was asked for
-	panNow float64 // pan: now, for a design that pans by itself
-	envNow float64 // the amplitude envelope now, for a design that uses it inside
+	note   *live   // a MIDI note, or a frequency (inHz)
+	inHz   bool
+	synth  string
+	opt    map[string]float64 // all that has been said of the note
+	lives  []*live            // what can be changed as it sounds
+	panNow float64            // pan: now, for a design that pans by itself
+	envNow float64            // the amplitude envelope now, for a design that uses it inside
 }
 
 // New starts a note on the Sonic Pi synth called name. delay is the number of
@@ -72,10 +76,14 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 		return nil, fmt.Errorf("the synth :%s does not exist", name)
 	}
 	v := &Voice{sr: float64(sr), delay: delay, rng: seed*2654435761 + 12345}
-	g := ampOf(p.Amp)
-	pan := math.Max(-1, math.Min(1, p.Pan))
-	v.amp, v.pan = lagged{level: g}, lagged{level: pan}
-	v.note, v.freq = p.Note, 440*math.Pow(2, (p.Note-69)/12)
+	v.synth, v.inHz, v.opt = name, slidInHz[name], maps.Clone(p.Opt)
+	if v.opt == nil {
+		v.opt = map[string]float64{}
+	}
+	v.opt["note"], v.opt["amp"], v.opt["pan"] = p.Note, ampOf(p.Amp), clamp(p.Pan, -1, 1)
+	wired(name, v.opt)
+	v.note, v.amp, v.pan = v.live("note", 60), v.live("amp", 1), v.live("pan", 0)
+	v.freq, v.note.Jumps = midicps(p.Note), jumpsTo[name]
 	o := func(k string, d float64) float64 {
 		if x, ok := p.Opt[k]; ok {
 			return x
@@ -83,7 +91,7 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 		return d
 	}
 	if strings.HasPrefix(name, "mod_") {
-		v.sweep = newSweep(v.sr, o)
+		v.sweep = newSweep(v, o)
 	}
 	v.nat = design(v, o)
 	v.stereo = v.nat.lr != nil
@@ -119,14 +127,20 @@ func (v *Voice) Done() bool { return v.done }
 
 // Next returns the next stereo frame.
 func (v *Voice) Next() (float32, float32) {
-	if v.pend != nil || v.ctl != nil {
-		v.stepCtl()
+	if len(v.pend) > 0 {
+		v.due()
 	}
 	if v.delay > 0 {
 		v.delay--
 		return 0, 0
 	}
 	if v.t%blockLen == 0 {
+		for _, l := range v.lives {
+			l.was, l.now = l.now, l.Next()
+		}
+		if v.freq = v.note.now; !v.inHz {
+			v.freq = midicps(v.note.now)
+		}
 		v.pans()
 	}
 	s := v.tone()
@@ -149,7 +163,7 @@ func (v *Voice) Next() (float32, float32) {
 
 // pans sets the sides' gains for the next control block, by Pan2 and Balance2: equal power, in 2048 steps.
 func (v *Voice) pans() {
-	g, pan := v.amp.next(), v.pan.next()
+	g, pan := v.amp.now, v.pan.now
 	if v.nat.pans {
 		v.panNow, pan = pan, 0
 	}

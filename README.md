@@ -95,6 +95,13 @@ apart. The seventeen are `autotuner`, `compressor`, `distortion`, `eq`, `flanger
 `tanh`, `tremolo`, `vowel`, `whammy` and `wobble`: up to version 0.1.1 they were not as in Sonic Pi in some part, and now they are, but for what
 the next part names.
 
+**An option that is changed as the effect sounds** (`Change`, for `control` in a `with_fx`) goes there as in Sonic Pi: over its `_slide`,
+by its `_slide_shape` and `_slide_curve`, a value for each control block of 64 frames. Which options slide is in `effects/slide.go`, and
+others are at once what they are changed to. `effects/testdata/sonicpi-slides.tsv` has how loud Sonic Pi's are on the way, 104 changes in
+33 of the effects, and `go run ./against slides` measures it again: what differs is 28 dB or more under the sound, and in a
+tenth of a second at most 0.8 dB. `bitcrusher`, `octaver` and `reverb` are not in it, as they are not Sonic Pi's to the sample when they stand still. A filter whose
+cutoff jumps lets out less than SuperCollider's.
+
 `effects/honest_test.go` measures effects against what they are to do: that whammy
 transposes and ring_mod modulates as Sonic Pi's do, and that our own pitch_shift (`quality: 1`) keeps its
 level and its pitch. They were susynth's own tests from before the effects left it, and
@@ -125,7 +132,7 @@ SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the s
 A set can change `max_delay_time` of `whammy`, `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are
 when the effect starts.
 
-And for all of them: there are no `_slide` options (an option changes at once) and no `pre_mix`, and only `whammy` has
+And for all of them: in a comment an option changes at once, and there is no `pre_mix`, and only `whammy` has
 `pre_amp`. Chance (`probability`) has the same odds, but not the same pattern. `amp` counts once in `pan`, `mono`, `panslicer` and
 `gverb`, where Sonic Pi's designs use it twice.
 

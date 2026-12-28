@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
+	"github.com/CurtisD4q/susynth/kit/lang"
 )
 
 // Player is one sounding sample: Sonic Pi's sample players (samplers.clj), of which it has
@@ -30,8 +31,7 @@ type Player struct {
 	done   bool
 	killed int // frames since it was killed; 0: it was not
 
-	opt   map[string]float64
-	slide map[string]float64 // what a change without a slide of its own takes: from SetSlides
+	opt map[string]float64
 
 	plain    bool
 	step     float64 // plain: frames of the sample a frame
@@ -40,13 +40,13 @@ type Player struct {
 	n, i     int
 
 	env                stages
-	amp, pan           lagged
-	lpf, hpf           lagged
-	lpfMin, hpfMax     lagged
-	preAmp             lagged
-	pitch              [3]lagged // pitch, pitch_dis, time_dis
+	amp, pan           ugens.Slide
+	lpf, hpf           ugens.Slide
+	lpfMin, hpfMax     ugens.Slide
+	preAmp             ugens.Slide
+	pitch              [3]ugens.Slide // pitch, pitch_dis, time_dis
 	shift              [2]*ugens.PitchShift
-	comp               [5]lagged // threshold, slope_below, slope_above, clamp_time, relax_time
+	comp               [5]ugens.Slide // threshold, slope_below, slope_above, clamp_time, relax_time
 	lowEnv, highEnv    stages
 	moveLow, moveHigh  bool // the filters' envelopes
 	low, high          [2]blockFilter
@@ -86,7 +86,7 @@ func NewPlayer(s *Sample, sr, delay int, p Params, seed uint32) (*Player, error)
 		return nil, errors.New("there is no sample to play")
 	}
 	v := &Player{s: s, sr: float64(sr), wait: max(0, delay), at: blockLen, plain: true, stereo: s.Right != nil,
-		opt: map[string]float64{}, slide: map[string]float64{}}
+		opt: map[string]float64{}}
 	for k, x := range p.Opt {
 		if math.IsNaN(x) || math.IsInf(x, 0) {
 			return nil, fmt.Errorf("%s: is not a number", k)
@@ -158,7 +158,7 @@ func NewPlayer(s *Sample, sr, delay int, p Params, seed uint32) (*Player, error)
 	for i, k := range compOptions {
 		v.comp[i] = v.lag(k.name, k.is)
 	}
-	v.pitch = [3]lagged{v.lag("pitch", 0), v.lag("pitch_dis", 0), v.lag("time_dis", 0)}
+	v.pitch = [3]ugens.Slide{v.lag("pitch", 0), v.lag("pitch_dis", 0), v.lag("time_dis", 0)}
 	// it hears the sound from the start, as pitch: can come later
 	for c := range v.shift {
 		v.shift[c] = ugens.NewPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
@@ -227,7 +227,7 @@ func (v *Player) o(k string, d float64) float64 {
 	return d
 }
 
-func (v *Player) lag(name string, d float64) lagged { return lagged{name: name, level: v.o(name, d)} }
+func (v *Player) lag(name string, d float64) ugens.Slide { return ugens.NewSlide(name, d, v.opt) }
 
 // SetDelay sets the frames before it starts.
 func (v *Player) SetDelay(frames int) { v.wait = max(0, frames) }
@@ -235,23 +235,16 @@ func (v *Player) SetDelay(frames int) { v.wait = max(0, frames) }
 // SetSlides sets the slides that a later Control has, where it does not give its own.
 // The first, of a note, does nothing.
 func (v *Player) SetSlides(_, amp, pan, cutoff float64) {
-	v.slide["amp"], v.slide["pan"], v.slide["lpf"] = amp, pan, cutoff
+	v.opt["amp_slide"], v.opt["pan_slide"], v.opt["lpf_slide"] = amp, pan, cutoff
+	for _, l := range v.lags() {
+		l.Slid = v.opt[l.Name+"_slide"]
+	}
 }
 
 // Control schedules a change, as a Voice's does. A sample has no note.
 func (v *Player) Control(c Control, wait int) {
-	opt := map[string]float64{}
-	for _, x := range []struct {
-		name      string
-		to, slide float64
-	}{{"amp", c.Amp, c.AmpSlide}, {"pan", c.Pan, c.PanSlide}, {"lpf", c.Cutoff, c.CutoffSlide}} {
-		if x.slide >= 0 {
-			opt[x.name+"_slide"] = x.slide
-		}
-		if !math.IsNaN(x.to) {
-			opt[x.name] = x.to
-		}
-	}
+	opt := c.options()
+	delete(opt, "note")
 	v.pend = append(v.pend, pendingSet{max(0, wait), opt, c.Kill})
 }
 
@@ -269,35 +262,38 @@ func (v *Player) Set(opt map[string]float64, wait int) {
 }
 
 func (v *Player) apply(opt map[string]float64) {
+	changed := make(map[string]float64, len(opt))
 	for k, x := range opt {
-		if k == "amp" {
-			x = ampOf(x)
+		if x, ok := plainly(k, x); ok {
+			k = strings.Replace(k, "cutoff", "lpf", 1)
+			changed[k], v.opt[k] = x, x
 		}
-		v.opt[k] = x
 	}
-	move := func(l *lagged) {
-		to, ok := opt[l.name]
-		if !ok {
-			return
-		}
-		seconds, own := v.opt[l.name+"_slide"]
-		if !own {
-			seconds = v.slide[l.name]
-		}
-		l.move(v.o2(l.name, to), seconds*v.sr/blockLen, int(v.o(l.name+"_slide_shape", 1)), v.o(l.name+"_slide_curve", 0))
-	}
-	for _, l := range []*lagged{&v.amp, &v.pan, &v.lpf, &v.hpf, &v.lpfMin, &v.hpfMax, &v.preAmp} {
-		move(l)
-	}
-	for i := range v.comp {
-		move(&v.comp[i])
-	}
-	for i := range v.pitch {
-		move(&v.pitch[i])
+	for _, l := range v.lags() {
+		l.Change(changed, v.opt, v.sr/blockLen)
 	}
 }
 
-func (v *Player) o2(k string, d float64) float64 { return v.o(k, d) }
+// lags are the options that can be changed as it sounds.
+func (v *Player) lags() []*ugens.Slide {
+	all := []*ugens.Slide{&v.amp, &v.pan, &v.lpf, &v.hpf, &v.lpfMin, &v.hpfMax, &v.preAmp}
+	for i := range v.comp {
+		all = append(all, &v.comp[i])
+	}
+	for i := range v.pitch {
+		all = append(all, &v.pitch[i])
+	}
+	return all
+}
+
+// Change has options of the sample go on from the next control block as a language says them (Voice.Change).
+func (v *Player) Change(options []lang.Option) {
+	opt, kill := optionsOf(options)
+	if kill {
+		v.Kill()
+	}
+	v.apply(opt)
+}
 
 // Kill fades it out over a few milliseconds.
 func (v *Player) Kill() {
@@ -381,7 +377,7 @@ func (v *Player) make() {
 		v.filterPlain(sides)
 	} else {
 		v.readAlong()
-		pre := v.preAmp.next()
+		pre := v.preAmp.Next()
 		for c := range sides {
 			for i := range v.block[c] {
 				v.block[c][i] *= pre
@@ -409,7 +405,7 @@ func (v *Player) make() {
 	if !v.plain {
 		var is [5]float64
 		for i := range v.comp {
-			is[i] = v.comp[i].next()
+			is[i] = v.comp[i].Next()
 		}
 		if v.doCompress {
 			v.compress.run(&v.block, sides, is, v.sr)
@@ -419,7 +415,7 @@ func (v *Player) make() {
 		v.block[1] = v.block[0]
 	}
 	// Pan2 and Balance2: equal power, in 2048 steps from side to side
-	am, pn := v.amp.next(), v.pan.next()
+	am, pn := v.amp.Next(), v.pan.Next()
 	p := clamp(math.Floor(1024*pn+1024.5), 0, 2048) / 2048 * math.Pi / 2
 	to := [2]float64{am * math.Cos(p), am * math.Sin(p)}
 	if !v.havePan {
@@ -496,7 +492,7 @@ func (v *Player) readAlong() {
 }
 
 func (v *Player) shiftPitch(sides int) {
-	pitch, dis, time := v.pitch[0].next(), v.pitch[1].next(), v.pitch[2].next()
+	pitch, dis, time := v.pitch[0].Next(), v.pitch[1].Next(), v.pitch[2].Next()
 	for c := range sides {
 		v.shift[c].Set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
 		for i, x := range v.block[c] {
@@ -508,7 +504,7 @@ func (v *Player) shiftPitch(sides int) {
 }
 
 func (v *Player) filterPlain(sides int) {
-	low, high := v.lpf.next(), v.hpf.next()
+	low, high := v.lpf.Next(), v.hpf.Next()
 	for c := range sides {
 		// a filter that is off hears the sound all the same
 		v.low[c].run(&v.block[c], midicps(low), v.sr, false, low != 0)
@@ -519,7 +515,7 @@ func (v *Player) filterPlain(sides int) {
 }
 
 func (v *Player) filterMoving(sides int) {
-	low, high, least, most := v.lpf.next(), v.hpf.next(), v.lpfMin.next(), v.hpfMax.next()
+	low, high, least, most := v.lpf.Next(), v.hpf.Next(), v.lpfMin.Next(), v.hpfMax.Next()
 	l, h := v.lowEnv.next(), v.highEnv.next()
 	useLow, useHigh := low != -1 || v.moveLow, high != -1 || v.moveHigh
 	or := func(x, otherwise float64) float64 {
@@ -658,148 +654,34 @@ func (k *compander) run(x *[2][blockLen]float64, sides int, is [5]float64, sr fl
 	k.gain = to
 }
 
-// lagged is an option that slides (varlag in Sonic Pi's core.clj): it goes to each new value over
-// its slide, a control block at a time.
-type lagged struct {
-	name  string
-	level float64
-	seg   segments
-	on    bool
-}
-
-func (l *lagged) move(to, blocks float64, shape int, curve float64) {
-	l.seg.level, l.seg.residual = l.level, 0
-	l.seg.begin(to, blocks, shape, curve)
-	l.on = true
-}
-
-func (l *lagged) next() float64 {
-	was := l.level
-	if l.on {
-		if l.seg.count == 0 {
-			l.level, l.on = l.seg.to, false
-			return l.level
-		}
-		was = l.seg.next()
-		l.level = l.seg.level
-	}
-	return was
-}
-
 // stages are the four stages of an envelope at control rate (EnvGen), of one shape.
 type stages struct {
 	level, time [4]float64
 	kr          float64
 	shape, i    int
 	curve       float64
-	seg         segments
+	seg         ugens.Segments
 	done        bool
 }
 
 func newStages(kr, first float64, level, time [4]float64, shape int) stages {
 	e := stages{level: level, time: time, kr: kr, shape: shape}
-	e.seg.level = first
+	e.seg.Level = first
 	return e
 }
 
 func (e *stages) next() float64 {
-	for e.seg.count == 0 && !e.done {
+	for e.seg.Count == 0 && !e.done {
 		if e.i == len(e.level) {
 			e.done = true
-			e.seg.level = e.level[e.i-1]
+			e.seg.Level = e.level[e.i-1]
 			break
 		}
-		e.seg.begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, e.curve)
+		e.seg.Begin(e.level[e.i], e.time[e.i]*e.kr, e.shape, e.curve)
 		e.i++
 	}
 	if e.done {
-		return e.seg.level
+		return e.seg.Level
 	}
-	return e.seg.next()
-}
-
-// segments is a stage of SuperCollider's EnvGen after another, by its own sums, so that each starts
-// where the one before it came to.
-type segments struct {
-	level, to            float64
-	shape, count         int
-	grow, a2, b1, y1, y2 float64
-	residual             float64 // of a control block, which the next stage gets
-}
-
-func (g *segments) begin(to, blocks float64, shape int, curve float64) {
-	length := blocks + g.residual
-	n := max(1, length)
-	g.count = int(math.Min(n, 1e12))
-	g.residual = length - float64(g.count)
-	if g.count == 1 {
-		shape = 1
-	}
-	if shape == 5 && math.Abs(curve) < 0.001 {
-		shape = 1
-	}
-	from := g.level
-	g.shape, g.to = shape, to
-	switch shape {
-	case 2:
-		g.grow = math.Pow(to/from, 1/n)
-	case 3:
-		w := math.Pi / n
-		g.a2, g.b1, g.y1 = (to+from)*0.5, 2*math.Cos(w), (to-from)*0.5
-		g.y2 = g.y1 * math.Sin(math.Pi*0.5-w)
-		g.level = g.a2 - g.y1
-	case 4:
-		w := math.Pi * 0.5 / n
-		g.b1 = 2 * math.Cos(w)
-		if to >= from {
-			g.a2, g.y1, g.y2 = from, 0, -math.Sin(w)*(to-from)
-		} else {
-			g.a2, g.y1, g.y2 = to, from-to, math.Cos(w)*(from-to)
-		}
-		g.level = g.a2 + g.y1
-	case 5:
-		a := (to - from) / (1 - math.Exp(curve))
-		g.a2, g.b1, g.grow = from+a, a, math.Exp(curve/n)
-	case 6:
-		g.y1 = math.Sqrt(from)
-		g.grow = (math.Sqrt(to) - g.y1) / n
-	case 7:
-		g.y1 = math.Cbrt(from)
-		g.grow = (math.Cbrt(to) - g.y1) / n
-	default:
-		g.shape, g.grow = 1, (to-from)/n
-	}
-}
-
-// next is the level now, and a control block on.
-func (g *segments) next() float64 {
-	was := g.level
-	g.count--
-	switch g.shape {
-	case 2:
-		g.level *= g.grow
-	case 3, 4:
-		y := g.b1*g.y1 - g.y2
-		g.y1, g.y2 = y, g.y1
-		if g.shape == 3 {
-			g.level = g.a2 - y
-		} else {
-			g.level = g.a2 + y
-		}
-	case 5:
-		g.b1 *= g.grow
-		g.level = g.a2 - g.b1
-	case 6:
-		g.y1 += g.grow
-		g.level = g.y1 * g.y1
-	case 7:
-		g.y1 = max(0, g.y1+g.grow)
-		g.level = g.y1 * g.y1 * g.y1
-	default:
-		g.level += g.grow
-	}
-	if math.IsNaN(g.level) || math.IsInf(g.level, 0) {
-		g.level = 0
-	}
-	return was
+	return e.seg.Next()
 }

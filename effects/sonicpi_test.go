@@ -16,7 +16,22 @@ import (
 // second and on both sides. testdata/sonicpi.tsv has how loud its compiled designs are when
 // SuperCollider plays them (go run ./against effects, which compares the sounds themselves).
 func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
-	b, err := os.ReadFile("testdata/sonicpi.tsv")
+	holdTo(t, "testdata/sonicpi.tsv", effectstest.Settings, func(effectstest.Setting) float64 { return 0.2 })
+}
+
+// And so they are as an option of theirs goes to another value, by each shape there is.
+func TestAnEffectsOptionSlidesAsInSonicPi(t *testing.T) {
+	holdTo(t, "testdata/sonicpi-slides.tsv", effectstest.SlideSettings, func(s effectstest.Setting) float64 {
+		if slide, ok := s.Then["cutoff_slide_shape"]; ok && slide == 0 || len(s.Then) == 1 {
+			return 1.5 // in SuperCollider a filter whose cutoff jumps lets out more than one of here
+		}
+		return 0.7
+	})
+}
+
+func holdTo(t *testing.T, table string, settings []effectstest.Setting, most func(effectstest.Setting) float64) {
+	t.Helper()
+	b, err := os.ReadFile(table)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +46,11 @@ func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
 			want[f[0]] = append(want[f[0]], v)
 		}
 	}
-	if len(want) != len(effectstest.Settings) {
-		t.Errorf("%d settings, and the levels of %d", len(effectstest.Settings), len(want))
+	if len(want) != len(settings) {
+		t.Errorf("%d settings, and the levels of %d", len(settings), len(want))
 	}
 	in := effectstest.Input()
-	for _, s := range effectstest.Settings {
+	for _, s := range settings {
 		if s.Mended() {
 			continue
 		}
@@ -44,9 +59,8 @@ func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
 			t.Errorf("%s: %d levels, and not %d", s, len(is), len(want[s.String()]))
 			continue
 		}
-		const most = 0.2
 		for i, w := range want[s.String()] {
-			if d := is[i] - w; math.Abs(d) > most && max(is[i], w) > sound.Quiet+10 {
+			if d := is[i] - w; math.Abs(d) > most(s) && max(is[i], w) > sound.Quiet+10 {
 				t.Errorf("%s: %+.1f dB from Sonic Pi's at %.1f s, side %d", s, d, float64(i/2)/10, i%2)
 			}
 		}

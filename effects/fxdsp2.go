@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/CurtisD4q/susynth/kit/fx"
+	"github.com/CurtisD4q/susynth/kit/lang"
 )
 
 // More of the built-in effects: distortions, filters, levels, modulators.
@@ -24,6 +25,7 @@ type simpleFX struct {
 	// place of its own input, for the next block (SetKey). Only an effect
 	// that listens (the compressor) uses it.
 	key []float32
+	slider
 }
 
 // Keyed is an effect that can be given a sidechain: the sound it judges
@@ -44,6 +46,11 @@ func (f *simpleFX) Set(o map[string]float64) {
 		f.o[k] = v
 	}
 }
+
+func (f *simpleFX) Change(options []lang.Option) {
+	f.change(f.name, f.sr, options, func(k string) (float64, bool) { x, ok := f.o[k]; return x, ok }, f.Set)
+}
+
 func (f *simpleFX) KillDelay() float64 { return f.kill }
 
 // tooLoud is more than any effect gives that has not gone wrong: 180 dB over full.
@@ -55,7 +62,15 @@ func (f *simpleFX) Process(out, in []float32) {
 	if !sane(in) {
 		in = make([]float32, len(in))
 	}
-	f.run(f, out, in)
+	key, at := f.key, 0
+	f.process(f.name, out, in, f.Set, func(out, in []float32) {
+		if at+len(in) <= len(key) {
+			f.key = key[at:]
+		}
+		at += len(in)
+		f.run(f, out, in)
+	})
+	f.key = key
 	if !sane(out[:len(in)]) {
 		clear(out[:len(in)])
 		if f.mk != nil {

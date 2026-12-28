@@ -10,7 +10,7 @@ import (
 // would be up again with block 375. A saw begins with its other end.
 func TestAModsWaveTurnsWithSuperColliders(t *testing.T) {
 	none := func(_ string, d float64) float64 { return d }
-	m := newSweep(48000, none)
+	m := newSweep(&Voice{sr: 48000}, none)
 	var turns []int
 	was := 0.0
 	for i := range 800 {
@@ -48,12 +48,7 @@ func TestAModsWaveTurnsWithSuperColliders(t *testing.T) {
 	if differ == 0 {
 		t.Errorf("it turns as the time alone has it: %v", turns)
 	}
-	saw := newSweep(48000, func(k string, d float64) float64 {
-		if k == "mod_wave" {
-			return 0
-		}
-		return d
-	})
+	saw := newSweep(&Voice{sr: 48000, opt: map[string]float64{"mod_wave": 0}}, none)
 	if a, b := saw.next(), saw.next(); a != 0 || b < 4.9 {
 		t.Errorf("a saw begins with %g and %g", a, b)
 	}

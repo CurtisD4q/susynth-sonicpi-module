@@ -3,6 +3,8 @@
 // tests hold the module to that without scsynth.
 //
 //	go run ./against synths     # how loud each synth is, in long and short notes: voices/testdata/sonicpi.tsv
+//	go run ./against slides     # each option that a synth can have changed as it sounds: voices/testdata/sonicpi-slides.tsv
+//	                            # and that an effect can: effects/testdata/sonicpi-slides.tsv
 //	go run ./against effects    # seventeen of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
 //	go run ./against mixer      # what the mixers do to a part, but for the limiter
@@ -36,6 +38,7 @@ var commands = map[string]func(server, bool) error{
 	"effects": throughEffects,
 	"samples": samplePlayers,
 	"mixer":   mixers,
+	"slides":  slides,
 }
 
 func main() {
@@ -45,6 +48,7 @@ func main() {
 	flag.StringVar(&s.compiled, "compiled", "", "the `folder` with Sonic Pi's compiled designs, in place of fetching them")
 	flag.StringVar(&s.wav, "wav", "", "a `folder` to keep the sounds in: Sonic Pi's and this module's")
 	flag.StringVar(&s.samples, "samples", "", "with samples: a `folder` with Sonic Pi's samples, to play each of them too")
+	flag.StringVar(&s.only, "only", "", "with slides or effects: only the settings that `begin` so")
 	record := flag.Bool("write", false, "write the file in testdata anew")
 	flag.Parse()
 	if err := run(s, flag.Arg(0), *record); err != nil {
@@ -56,7 +60,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths, effects, samples or mixer")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, samples or mixer")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {

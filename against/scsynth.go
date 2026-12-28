@@ -20,6 +20,7 @@ type server struct {
 	compiled string // Sonic Pi's folder of compiled designs
 	work     string // a folder to write in
 	samples  string // a folder with Sonic Pi's samples; "" is that there is none
+	only     string // with slides: how the settings begin that are to be played; "" is all
 	wav      string // a folder to keep the sounds in, to listen to; "" is not to
 }
 
