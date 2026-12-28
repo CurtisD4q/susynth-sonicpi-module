@@ -2,38 +2,18 @@ package voices
 
 import "math"
 
-// Envelope is Sonic Pi's ADSR: the level rises over attack to attack_level,
-// moves over decay to decay_level, over sustain to sustain_level, and over
-// release back to silence. Every move ends exactly on its level, so the note
-// ends at exactly zero. EnvTimes.Shape picks the curve of the moves the way
-// Sonic Pi's env_curve: does; without it (the older voices) the attack is a
-// straight ramp and the other moves are curved like natural decays.
+// Envelope is Sonic Pi's envelope, which SuperCollider's EnvGen makes at control rate: it has a level for
+// each control block of 64 frames, and the sound goes to that over the block. So a note is silent for its first
+// block and rises over the second, where a set gives it no attack:. That is what keeps such a note from
+// clicking in Sonic Pi, and nothing else does.
 type Envelope struct {
-	seg  [4]segment
-	i    int // segment playing
-	t    int // samples into it
-	m    float64
-	done bool
+	st      stages
+	now, by float64
+	level   float64 // as the last block ended
+	i       int     // frames into the block
+	last    bool    // the block that ends the note
+	done    bool
 }
-
-type segment struct {
-	n        int
-	from, to float64
-	shape    int     // SuperCollider's: 1 linear, 2 exponential, 3 sine, 4 welch, 5 custom, 6 squared, 7 cubed
-	curve    float64 // for shape 5
-	old      bool    // the older curved fade (shape 0 voices), kept bit for bit
-	k        float64 // per-sample factor of its exponential
-}
-
-// envCurve shapes the curved segments of the older voices: like
-// SuperCollider's curve -4.
-const envCurve = -4.0
-
-// Shortest attack and release: anything quicker clicks.
-const (
-	minAttack  = 0.003
-	minRelease = 0.005
-)
 
 // EnvTimes are an envelope's times in seconds and its levels. A level of 0
 // means its default: 1 for attack and sustain, and the sustain level for
@@ -43,7 +23,7 @@ type EnvTimes struct {
 	AttackLevel, DecayLevel, SustainLevel float64
 	// Shape is SuperCollider's envelope shape for every move (1 linear, 2
 	// exponential, 3 sine, 4 welch, 5 custom with Curve, 6 squared, 7
-	// cubed); 0 is the older mix of a straight attack and curved moves.
+	// cubed); 0 is 1.
 	Shape int
 	Curve float64
 }
@@ -55,32 +35,10 @@ func NewEnvelope(sr float64, e EnvTimes) Envelope {
 	if dl == 0 {
 		dl = sl
 	}
-	n := func(s float64) int { return int(math.Round(math.Max(0, math.Min(s, 60)) * sr)) }
-	var env Envelope
-	shape := func(i int) (int, float64) {
-		if e.Shape != 0 {
-			return e.Shape, e.Curve
-		}
-		if i == 1 || i == 3 {
-			return 5, envCurve
-		}
-		return 1, 0
-	}
-	env.seg = [4]segment{
-		{n: n(math.Max(e.Attack, minAttack)), from: 0, to: al},
-		{n: n(e.Decay), from: al, to: dl},
-		{n: n(e.Sustain), from: dl, to: sl},
-		{n: n(math.Max(e.Release, minRelease)), from: sl, to: 0},
-	}
-	for i := range env.seg {
-		s := &env.seg[i]
-		s.shape, s.curve = shape(i)
-		if e.Shape == 0 && (i == 1 || i == 3) && s.n > 0 {
-			s.old, s.k = true, math.Exp(envCurve/float64(s.n))
-		}
-	}
-	env.start()
-	return env
+	t := func(s float64) float64 { return float64(float32(clamp(s, 0, 1e7))) }
+	st := newStages(sr/blockLen, 0, [4]float64{al, dl, sl, 0}, [4]float64{t(e.Attack), t(e.Decay), t(e.Sustain), t(e.Release)}, e.Shape)
+	st.curve = e.Curve
+	return Envelope{st: st}
 }
 
 func orOne(v float64) float64 {
@@ -90,38 +48,25 @@ func orOne(v float64) float64 {
 	return math.Max(0, v)
 }
 
-// start moves to the next segment with any length.
-func (e *Envelope) start() {
-	for e.i < len(e.seg) && e.seg[e.i].n == 0 {
-		e.i++
-	}
-	e.t, e.m = 0, 1
-	if e.i == len(e.seg) {
-		e.done = true
-	}
-}
-
 // Done reports that the release has finished.
 func (e *Envelope) Done() bool { return e.done }
 
-// Next returns the level for this sample and moves on one.
+// Next returns the level for this frame and moves on one.
 func (e *Envelope) Next() float32 {
 	if e.done {
 		return 0
 	}
-	s := &e.seg[e.i]
-	var v float64
-	if s.old {
-		v = s.from + (s.to-s.from)*(1-e.m)/(1-math.Exp(envCurve))
-		e.m *= s.k
-	} else {
-		v = shapeAt(s.shape, s.curve, s.from, s.to, float64(e.t)/float64(s.n))
+	if e.i == 0 {
+		to := e.st.next()
+		e.now, e.by, e.level = e.level, (to-e.level)/blockLen, to
+		e.last = e.st.done
 	}
-	if e.t++; e.t >= s.n {
-		e.i++
-		e.start()
+	x := e.now
+	e.now += e.by
+	if e.i++; e.i == blockLen {
+		e.i, e.done = 0, e.last
 	}
-	return float32(v)
+	return float32(x)
 }
 
 // shapeAt is the level a SuperCollider envelope segment has pos (0..1) of the

@@ -5,12 +5,10 @@ import (
 	"sync"
 )
 
-// Band-limited ramps and triangles, read from tables made with fewer and
+// Band-limited triangles, read from tables made with fewer and
 // fewer harmonics, a quarter of an octave apart: whatever the note, the
 // table played has every harmonic under half the sample rate, and its top
-// one within a quarter-octave of it (above 20 kHz at 48 kHz). The saws,
-// squares and pulses are all made from the ramp (a pulse is one ramp less
-// another a width behind), so they share it.
+// one within a quarter-octave of it (above 20 kHz at 48 kHz).
 
 const (
 	blLen    = 4096 // samples a cycle: the top harmonic, 1024, gets four
@@ -102,20 +100,9 @@ func newBLTables(sinAmp, cosAmp func(h int) float64) *blTableSet {
 }
 
 var (
-	rampOnce, triOnce sync.Once
-	rampTabs, triTabs *blTableSet
+	triOnce sync.Once
+	triTabs *blTableSet
 )
-
-// rampBL is a band-limited 2p-1 (a rising ramp from -1 to 1, falling back
-// at phase 0) at phase p, stepping dt a sample: what 2p-1-polyBLEP(p, dt)
-// was, without the folding back.
-func rampBL(p, dt float64) float64 {
-	rampOnce.Do(func() {
-		// 2p-1 = -(2/pi) sum sin(2 pi h p) / h
-		rampTabs = newBLTables(func(h int) float64 { return -2 / (math.Pi * float64(h)) }, func(int) float64 { return 0 })
-	})
-	return rampTabs[blIndex(dt)].at(p)
-}
 
 // triBL is a band-limited 4|p-0.5|-1: 1 at phase 0, -1 at a half.
 func triBL(p, dt float64) float64 {
@@ -129,15 +116,6 @@ func triBL(p, dt float64) float64 {
 		})
 	})
 	return triTabs[blIndex(dt)].at(p)
-}
-
-// pulseRamp is a band-limited pulse of width w (0..1) at phase p: one ramp
-// less another a width behind, -2w+... as blepPulse was: 2(w-1) for the
-// first w of the cycle, 2w for the rest, so it has no lean.
-func pulseRamp(p, dt, w float64) float64 {
-	q := p + (1 - w)
-	q -= math.Floor(q)
-	return rampBL(p, dt) - rampBL(q, dt)
 }
 
 const (

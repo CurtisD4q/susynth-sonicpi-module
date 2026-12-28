@@ -2,10 +2,11 @@ package effects
 
 import (
 	"fmt"
-	"math"
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // What the effects may hold. Each effect has memory of its own for as long
@@ -137,21 +138,18 @@ func holds(name string, sr float64, o map[string]float64) int64 {
 		upd(o, "room", &size)
 		n = gverbHolds(sr, size)
 	case "whammy":
-		n += 2 * 8 * int64(delayLen(1.5, sr))
+		most := 1.0
+		upd(o, "max_delay_time", &most)
+		n = whammyHolds(sr, most)
 	case "pitch_shift":
-		n += 2 * 8 * int64(delayLen(1, sr))
+		window := 0.2
+		upd(o, "window_size", &window)
+		n += 2 * ugens.PitchShiftHolds(sr, window)
 	}
 	return n
 }
 
 // gverbHolds is holds of a gverb in a room of that size.
 func gverbHolds(sr, size float64) int64 {
-	size = clamp(size, 1, gvRoom)
-	var secs float64
-	for _, s := range gverbLens {
-		secs += s
-	}
-	lines := secs * math.Pow(size/10, gvExp) * sr
-	early := float64(gverbEarlyPos[len(gverbEarlyPos)-1]) * sr / 48000 * size
-	return eachHolds + 2*8*int64(lines+early)
+	return eachHolds + 2*ugens.GVerbHolds(sr, clamp(size, 1, gvRoom))
 }

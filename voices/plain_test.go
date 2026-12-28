@@ -2,6 +2,7 @@ package voices_test
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices"
@@ -44,8 +45,12 @@ func TestAPlainSynthKeepsItsLevel(t *testing.T) {
 			}
 		}
 	}
-	low, high := peak(held(t, "fm", 52, map[string]float64{"cutoff": 40})), peak(held(t, "fm", 52, map[string]float64{"cutoff": 130}))
-	if low > high/2 {
+	swing := func(cutoff float64) float64 { // it leans to one side, in Sonic Pi too
+		x := held(t, "fm", 52, map[string]float64{"cutoff": cutoff})
+		return slices.Max(x) - slices.Min(x)
+	}
+	low, high := swing(40), swing(130)
+	if low > 0.6*high { // Sonic Pi's design: 0.578 and 1.131
 		t.Errorf("fm is as loud with cutoff: 40 (%g) as with 130 (%g)", low, high)
 	}
 }

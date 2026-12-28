@@ -20,7 +20,7 @@ func hiShelf(freq, rs, db, sr float64) biq {
 	a := math.Pow(10, db/40)
 	w := 2 * math.Pi * freq / sr
 	cs, sn := math.Cos(w), math.Sin(w)
-	al := sn / 2 * math.Sqrt((a+1/a)*(1/rs-1)+2)
+	al := sn / 2 * math.Sqrt(math.Max(0, (a+1/a)*(rs-1)+2))
 	sa := 2 * math.Sqrt(a) * al
 	var q biq
 	q.set(a*((a+1)+(a-1)*cs+sa), -2*a*((a-1)+(a+1)*cs), a*((a+1)+(a-1)*cs-sa),
@@ -73,12 +73,12 @@ func (q *biq) set(b0, b1, b2, a0, a1, a2 float64) {
 	q.b0, q.b1, q.b2, q.a1, q.a2 = b0/a0, b1/a0, b2/a0, a1/a0, a2/a0
 }
 
-// lowShelf is SuperCollider's BLowShelf (rs is the shelf slope).
+// lowShelf is SuperCollider's BLowShelf (rs is one over the shelf's slope).
 func lowShelf(freq, rs, db, sr float64) biq {
 	a := math.Pow(10, db/40)
 	w := 2 * math.Pi * freq / sr
 	cs, sn := math.Cos(w), math.Sin(w)
-	al := sn / 2 * math.Sqrt((a+1/a)*(1/rs-1)+2)
+	al := sn / 2 * math.Sqrt(math.Max(0, (a+1/a)*(rs-1)+2))
 	sa := 2 * math.Sqrt(a) * al
 	var q biq
 	q.set(a*((a+1)-(a-1)*cs+sa), 2*a*((a-1)-(a+1)*cs), a*((a+1)-(a-1)*cs-sa),

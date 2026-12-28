@@ -1,7 +1,6 @@
 // Package voicetest has the notes the synths are held to: many of each, with
 // its options and control changes picked by a fixed throw of dice, so that they
-// are the same every time. The tests of voices play them here, and ./older has
-// the older program play the same ones.
+// are the same every time.
 package voicetest
 
 import (
@@ -58,27 +57,19 @@ var of = map[string][]option{
 		{"cutoff_sustain_level", 0, 1}, {"cutoff_env_curve", -7, 7}},
 	"zawa": {{"phase", 0.05, 2}, {"wave", 0, 3.99}, {"range", 0, 48}, {"disable_wave", 0, 1.99}, {"invert_wave", 0, 1.99},
 		{"phase_offset", 0, 1}},
-	"hollow":       {{"noise", 1, 4.99}, {"norm", 0, 1.99}},
-	"subpulse":     {{"sub_amp", 0, 2}, {"sub_detune", -24, 0}},
-	"winwood_lead": {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
-	"bass_highend": {{"drive", 0.5, 5}},
-	"chiplead":     {{"width", 0, 2.99}},
-	"chipnoise":    {{"freq_band", 0, 15.99}},
-	"rodeo":        {{"rq", 0.1, 1}, {"use_chorus", 0, 1.99}, {"use_compressor", 0, 1.99}},
+	"hollow":        {{"noise", 1, 4.99}, {"norm", 0, 1.99}},
+	"dark_ambience": {{"noise", 0, 4.99}, {"ring", 0.05, 1}, {"room", 1, 120}, {"reverb_time", 1, 120}, {"detune1", 0, 24}, {"detune2", 0, 36}},
+	"subpulse":      {{"sub_amp", 0, 2}, {"sub_detune", -24, 0}},
+	"winwood_lead":  {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
+	"bass_highend":  {{"drive", 0.5, 5}},
+	"pluck":         {{"noise_amp", 0, 1}, {"max_delay_time", 0.05, 0.2}, {"pluck_decay", 1, 60}, {"coef", -1, 1}},
+	"piano":         {{"vel", 0, 1}, {"hard", 0, 1}, {"velcurve", 0, 1}, {"stereo_width", 0, 1}},
+	"chiplead":      {{"width", 0, 2.99}},
+	"chipnoise":     {{"freq_band", 0, 15.99}},
+	"rodeo":         {{"rq", 0.1, 1}, {"use_chorus", 0, 1.99}, {"use_compressor", 0, 1.99}},
 	"organ_tonewheel": {{"bass", 0, 8}, {"quint", 0, 8}, {"fundamental", 0, 8}, {"oct", 0, 8}, {"nazard", 0, 8},
 		{"blockflute", 0, 8}, {"tierce", 0, 8}, {"larigot", 0, 8}, {"sifflute", 0, 8}, {"rs_freq", 0, 9}, {"rs_delay", 0, 0.3},
 		{"rs_onset", 0, 0.3}, {"rs_freq_var", 0, 0.5}, {"rs_amplitude_depth", 0, 0.5}, {"rs_pan_depth", 0, 1}, {"rs_pitch_depth", 0, 0.05}},
-}
-
-const design = "Sonic Pi's own design, in place of one of the older program's"
-
-// Changed are the synths that are not to sound as they did in the older program,
-// and why. The sums of these are of what they play here.
-var Changed = map[string]string{
-	"saw": design, "mod_saw": design, "square": design, "pulse": design, "mod_pulse": design, "dpulse": design,
-	"tri": design, "mod_tri": design, "dtri": design, "fm": design, "mod_fm": design, "mod_sine": design, "mod_beep": design,
-	"mod_dsaw": "the triangle of mod_wave: starts from the top, as in Sonic Pi's design",
-	"pnoise":   "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
 }
 
 // any are options that more than one synth has. One that does not have it goes

@@ -54,12 +54,14 @@ susynth modules add dist/sonicpi
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language, `kit/langhelp` |
-| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are not in the module yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
+| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which go with the language, and are not given out yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
-| `voices/` | the sound of 39 of Sonic Pi's synths, which is not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `ugens/` | two units of SuperCollider's that the effects and the synths share |
+| `voices/` | the sound of 42 of Sonic Pi's synths, and its sample player, which are not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `against/` | what holds the module to Sonic Pi itself: its own compiled designs, played by SuperCollider (`go run ./against`). Not in the module |
 | `addons/` | what others have made, which is not in the module or its download: [addons/README.md](addons/README.md). Empty for now |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
@@ -77,8 +79,8 @@ changes how sets that exist sound, and it is not recorded again without its owne
 but there `go test` fails for all 40 effects, and the sound is not the same to the bit. The
 reason is in Go's compiler, not in the effects: on arm64 it joins a multiply and an add into
 one instruction that rounds once, and on amd64 it does not. The test's own input is made
-with such sums, so it differs first; given amd64's input, 24 of the 40 effects match and 16,
-mostly filters, differ. By how much was not measured for the effects. Built with
+with such sums, so it differs first; given amd64's input, 24 of the 40 effects matched and 16,
+mostly filters, differed (before seventeen of them changed on 28 December 2026). By how much was not measured for the effects. Built with
 `-gcflags=all=-d=fmahash=n`, which turns the joining off, all 40 match; that is a debugging
 switch of Go's compiler, and `build.sh` does not use it. All of this was measured under
 emulation (qemu), not on an arm64 machine.
@@ -87,29 +89,41 @@ emulation (qemu), not on an arm64 machine.
 go test ./...
 ```
 
-`effects/honest_test.go` measures effects against what they claim to do: that whammy
-transposes by its interval, that ring_mod is ring modulation, and that pitch_shift keeps its
-level and its pitch. They are susynth's own tests from before the effects left it, and
+`effects/testdata/sonicpi.tsv` has how loud seventeen of the effects are in Sonic Pi, each tenth of a second, with several
+settings of each, and the tests hold ours to it. `go run ./against effects` measures it again and says how far the sounds themselves are
+apart. The seventeen are `autotuner`, `compressor`, `distortion`, `eq`, `flanger`, `gverb`, `ixi_techno`, `krush`, `panslicer`, `pitch_shift`, `ring_mod`, `slicer`,
+`tanh`, `tremolo`, `vowel`, `whammy` and `wobble`: up to version 0.1.1 they were not as in Sonic Pi in some part, and now they are, but for what
+the next part names.
+
+`effects/honest_test.go` measures effects against what they are to do: that whammy
+transposes and ring_mod modulates as Sonic Pi's do, and that our own pitch_shift (`quality: 1`) keeps its
+level and its pitch. They were susynth's own tests from before the effects left it, and
 measure with susynth's `kit/audiotest`.
 
 ## Where an effect is not as in Sonic Pi
 
 On 28 December 2026 each effect was read beside its design in Sonic Pi (commit `68a38d0`), and all but
-`filter` and `autotuner` were also measured: the same six seconds went through ours and through Sonic Pi's own compiled effect, played by
-SuperCollider 3.13.0. For 26 of the 40 what differs is 45 dB or more under the sound, but for a slow wave that is up to
-about a millisecond out of place, and `reverb`, whose loops are one sample shorter. The others:
+`filter` were also measured: the same six seconds went through ours and through Sonic Pi's own compiled effect, played by
+SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the sound, but for `reverb`, whose loops are one sample shorter. The others:
 
 | Effect | What is not as in Sonic Pi |
 | --- | --- |
-| `gverb`, `pitch_shift`, `autotuner`, `bitcrusher` | their sums are our own, under Sonic Pi's names and options ([THIRD-PARTY.md](THIRD-PARTY.md)) |
+| `bitcrusher` | its sums are our own, under Sonic Pi's name and options ([THIRD-PARTY.md](THIRD-PARTY.md)) |
 | `filter` | Sonic Pi has no such effect: it is susynth's |
-| `ring_mod` | Sonic Pi adds the unchanged sound to the modulated one. Here it is left out |
-| `whammy` | `transpose: 12` gives an octave here, and three times the pitch in Sonic Pi. For an interval of ratio r, Sonic Pi gives 1 + r |
-| `vowel` | with `voice` 1 to 4 another vowel sounds. Here a voice has its own five vowels, as the table is laid out; Sonic Pi's sum moves one vowel on for each voice. `voice: 0` is the same |
-| `eq` | `low_shelf_slope` and `high_shelf_slope` work the other way round: 0.5 here is 2 in Sonic Pi. At 1, which they are unless a set says, it is the same |
-| `compressor` | it follows the level three times as fast as `clamp_time` and `relax_time` make Sonic Pi's, and acts 1.3 ms later. With `slope_below` under 1 it lets a burst through as a sound begins |
-| `wobble` | it clicks where the cutoff jumps (`wave` 0 and 1), loudly with `filter: 1`; Sonic Pi's does so far less |
-| `distortion`, `krush`, `tanh` | tones that fold back from above the hearing range are kept out (60 dB down or more, where Sonic Pi's can be as loud as the sound). That delays them by 39 samples, which susynth makes up for |
+
+**Improvements of ours**, where we depart from Sonic Pi on purpose:
+
+| Effect | What is better here |
+| --- | --- |
+| `compressor` | no burst. With `slope_below` under 1, Sonic Pi's design turns what is all but silent up by a million times and more, and is still at that as the next sound begins, the longer the slower `clamp_time` is. Here nothing comes out at more than twice the threshold, or twice what it was, and no gain is over 100. With `slope_below` at 1, which it is unless a set says, and above, it is the same as Sonic Pi's |
+| `wobble` | no burst. With `filter: 1` and a cutoff that jumps (`wave` 0 and 1), Sonic Pi's design lets one through at each jump, 38 to 54 times as loud as full in what was measured. Here the filter is worked out in another order. And a cutoff that goes up and down many times a second does not make the sound grow without end: it is held to what a filter that stands still gives at its loudest. That goes for `ixi_techno` too |
+| all | what comes out is always a number. An effect that runs away all the same (over a thousand million times full) begins anew |
+| `gverb` | it is as in SuperCollider 3.13. In SuperCollider's later source (`0f84e2c`), and in Sonic Pi's own engine at the commit that `68a38d0` names, a slip makes the first of its four delay lines one sample long in most sizes of room. We do not follow that |
+| `autotuner` | it hears the right pitch. `Pitch`, which follows it, reads each block of 64 one sample too early in SuperCollider 3.13 and in Sonic Pi's own engine at that commit: in what was measured it took a note of 110 Hz for one of 107. SuperCollider has mended that in its later source (`0f84e2c`), and here it is as there |
+| `pitch_shift` | `quality: 1` is ours: a cleaner sum, 85 ms late, for a set that asks for it by name. Without it `pitch_shift` is Sonic Pi's |
+
+A set can change `max_delay_time` of `whammy`, `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are
+when the effect starts.
 
 And for all of them: there are no `_slide` options (an option changes at once) and no `pre_mix`, and only `whammy` has
 `pre_amp`. Chance (`probability`) has the same odds, but not the same pattern. `amp` counts once in `pan`, `mono`, `panslicer` and

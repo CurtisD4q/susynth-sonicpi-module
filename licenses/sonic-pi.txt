@@ -36,6 +36,9 @@ The notice at the head of the file most of the designs are in
 ;; distribution of modified versions of this work as long as this
 ;; notice is included.
 
+The other files of that folder that are followed here have the same notice, each with its own years: core.clj "Copyright
+2013, 2014, 2015, 2017 by Sam Aaron", and chiptune.clj "Copyright 2013, 2014, 2015, 2016 by Sam Aaron".
+
 The text of the Eclipse Public License 2.0 is the next part. That of the GNU
 General Public License, version 3, is this module's LICENSE.
 

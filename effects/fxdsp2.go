@@ -17,8 +17,9 @@ type simpleFX struct {
 	o    map[string]float64
 	kill float64
 	run  func(f *simpleFX, out, in []float32)
+	mk   func(sr float64) any // makes st
 	st   any
-	lat  int // samples the effect delays its sound by (an oversampler's filters)
+	lat  int // samples the effect delays its sound by (the compressor's control block)
 	// key is a sidechain: another sound for the effect to listen to in
 	// place of its own input, for the next block (SetKey). Only an effect
 	// that listens (the compressor) uses it.
@@ -36,39 +37,6 @@ func (f *simpleFX) SetKey(key []float32) { f.key = key }
 // wrapper can delay the dry sound to match.
 func (f *simpleFX) Latency() int { return f.lat }
 
-// osPair oversamples a stereo saturator.
-type osPair [2]*oversampler
-
-// shaperStages is how many 2x stages the saturating effects run at, with
-// ADAA on top (adaa.go).
-var shaperStages = 2
-
-// shaperSt is a stereo saturating effect: each channel oversampled, its
-// shape anti-aliased.
-type shaperSt struct {
-	os osPair
-	ad [2]adaa
-	fn [2]func(float64) float64 // ad[ch].run, made once
-}
-
-func newShaperSt() *shaperSt {
-	s := &shaperSt{os: osPair{newOversamplerN(shaperStages), newOversamplerN(shaperStages)}}
-	s.fn = [2]func(float64) float64{s.ad[0].run, s.ad[1].run}
-	return s
-}
-
-func (s *shaperSt) latency() int { return s.os.latency() }
-
-// set gives both channels' shape its settings.
-func (s *shaperSt) set(kind adaaKind, k, c float64) {
-	s.ad[0].set(kind, k, c)
-	s.ad[1].set(kind, k, c)
-}
-
-func (s *shaperSt) run(ch int, x float64) float64 { return s.os[ch].run(x, s.fn[ch]) }
-
-func (p osPair) latency() int { return p[0].latency() }
-
 func (f *simpleFX) Set(o map[string]float64) {
 	for k := range o {
 		v := f.o[k]
@@ -76,13 +44,40 @@ func (f *simpleFX) Set(o map[string]float64) {
 		f.o[k] = v
 	}
 }
-func (f *simpleFX) KillDelay() float64        { return f.kill }
-func (f *simpleFX) Process(out, in []float32) { f.run(f, out, in) }
-func (f *simpleFX) g(k string) float64        { return f.o[k] }
+func (f *simpleFX) KillDelay() float64 { return f.kill }
+
+// tooLoud is more than any effect gives that has not gone wrong: 180 dB over full.
+const tooLoud = 1e9
+
+// Process makes a block. Whatever the options are and whatever comes in, what comes out is a number: an effect that has
+// run away begins anew, and the block in which it did is silent.
+func (f *simpleFX) Process(out, in []float32) {
+	if !sane(in) {
+		in = make([]float32, len(in))
+	}
+	f.run(f, out, in)
+	if !sane(out[:len(in)]) {
+		clear(out[:len(in)])
+		if f.mk != nil {
+			f.st = f.mk(f.sr)
+		}
+	}
+}
+
+func sane(x []float32) bool {
+	for _, v := range x {
+		if !(v < tooLoud && v > -tooLoud) {
+			return false
+		}
+	}
+	return true
+}
+
+func (f *simpleFX) g(k string) float64 { return f.o[k] }
 
 func defFX(name string, kill float64, defaults map[string]float64, mk func(sr float64) any, run func(f *simpleFX, out, in []float32)) {
 	fxMakers[name] = func(sr float64) FX {
-		f := &simpleFX{name: name, sr: sr, o: map[string]float64{}, kill: kill, run: run}
+		f := &simpleFX{name: name, sr: sr, o: map[string]float64{}, kill: kill, run: run, mk: mk}
 		for k, v := range defaults {
 			f.o[k] = v
 		}
@@ -114,36 +109,35 @@ func init() {
 		}
 	})
 
-	// the saturators run oversampled and anti-aliased (ADAA), so their
-	// harmonics don't fold back
-	defFX("distortion", 1, map[string]float64{"distort": 0.5}, func(float64) any { return newShaperSt() }, func(f *simpleFX, out, in []float32) {
-		st := f.st.(*shaperSt)
+	// the shapers are Sonic Pi's sums and no more: what they make above half the sample rate
+	// folds back, as it does there
+	defFX("distortion", 1, map[string]float64{"distort": 0.5}, nil, func(f *simpleFX, out, in []float32) {
 		d := clamp(f.g("distort"), -1, 0.99999)
-		st.set(adaaDistortion, 2*d/(1-d), 0)
-		stereo(out, in, st.run)
+		k := 2 * d / (1 - d)
+		stereo(out, in, func(_ int, x float64) float64 { return x * (1 + k) / (1 + k*math.Abs(x)) })
 	})
 
 	defFX("krush", 1, map[string]float64{"gain": 5, "cutoff": 100, "res": 0},
-		func(float64) any { return &krushSt{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}, sh: newShaperSt()} },
+		func(float64) any { return &krushSt{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}} },
 		func(f *simpleFX, out, in []float32) {
 			st := f.st.(*krushSt)
 			hz := midicps(f.g("cutoff"))
 			rq := linlin(f.g("res"), 1, 0, 0, 1)
-			st.sh.set(adaaKrush, f.g("gain"), 0)
+			g := f.g("gain")
 			stereo(out, in, func(ch int, x float64) float64 {
-				return st.dc[ch].run(st.f[ch].run(st.sh.run(ch, x), hz, rq, f.sr))
+				x = math.Abs(x)
+				x = (x*x + g*x) / (x*x + x*(g-1) + 1)
+				return st.dc[ch].run(st.f[ch].run(x, hz, rq, f.sr))
 			})
 		})
 
-	defFX("tanh", 1, map[string]float64{"krunch": 5}, func(float64) any { return newShaperSt() }, func(f *simpleFX, out, in []float32) {
-		st := f.st.(*shaperSt)
+	defFX("tanh", 1, map[string]float64{"krunch": 5}, nil, func(f *simpleFX, out, in []float32) {
 		k := f.g("krunch")
 		if k == 0 {
 			k = 0.0001
 		}
 		k *= 5
-		st.set(adaaTanh, k, 1+k/8)
-		stereo(out, in, st.run)
+		stereo(out, in, func(_ int, x float64) float64 { return math.Tanh(k*x) / k * (1 + k/8) })
 	})
 
 	filt := func(name, freqKey string, def, defRes float64, hasRes, resConv, norm bool, run func(f *simpleFX, st *filtSt, ch int, x, hz, rq float64) float64) {
@@ -229,10 +223,9 @@ func init() {
 				st.p -= math.Floor(st.p)
 				for ch := 0; ch < 2; ch++ {
 					x := float64(in[i+ch])
-					// ring modulation: the sound times the carrier, so a
-					// tone comes out as their sum and difference and none
-					// of itself (x*m + x let the sound through whole)
-					out[i+ch] = float32(st.lm[ch].run(x * m))
+					// SuperCollider's ring1: the sound times the carrier, and the
+					// sound itself
+					out[i+ch] = float32(st.lm[ch].run(x*m + x))
 				}
 			}
 		})
@@ -241,10 +234,7 @@ func init() {
 type krushSt struct {
 	f  [2]scRLPF
 	dc [2]leakDC
-	sh *shaperSt
 }
-
-func (k *krushSt) latency() int { return k.sh.latency() }
 
 type filtSt struct {
 	rlpf [2]scRLPF
