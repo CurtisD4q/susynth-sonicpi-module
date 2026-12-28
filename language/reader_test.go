@@ -56,7 +56,7 @@ func tests(m *testing.M) int {
 		return fail(err)
 	}
 	cfg := wazero.NewRuntimeConfig().WithCloseOnContextDone(true).WithMemoryLimitPages(8192).WithMemoryCapacityFromMax(true) // so that it is not copied as it grows
-	if dir := os.Getenv("READER_CACHE"); dir != "" { // compiled once for many runs
+	if dir := os.Getenv("READER_CACHE"); dir != "" {                                                                         // compiled once for many runs
 		c, err := wazero.NewCompilationCacheWithDir(dir)
 		if err != nil {
 			return fail(err)
