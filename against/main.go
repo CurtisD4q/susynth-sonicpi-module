@@ -7,6 +7,7 @@
 //	                            # and that an effect can: effects/testdata/sonicpi-slides.tsv
 //	go run ./against effects    # seventeen of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
+//	go run ./against round      # what each effect has round it, and effects in each other
 //	go run ./against mixer      # what the mixers do to a part, but for the limiter
 //
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
@@ -39,6 +40,7 @@ var commands = map[string]func(server, bool) error{
 	"samples": samplePlayers,
 	"mixer":   mixers,
 	"slides":  slides,
+	"round":   roundEffects,
 }
 
 func main() {
@@ -60,7 +62,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, samples or mixer")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, round, samples or mixer")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {
