@@ -1,6 +1,7 @@
 package voices_test
 
 import (
+	"maps"
 	"math"
 	"os"
 	"slices"
@@ -13,9 +14,9 @@ import (
 )
 
 // Every synth sounds as it did in the older program, for 40 notes with their
-// options and control changes, to the bit. testdata/sound.txt has the sums of
-// what the older program's own code gives for them ("go run ./older voices" has it
-// give them again), and for those that were changed since (voicetest.Changed) of
+// options and control changes, to the bit, but for how loud it is. testdata/sound.txt has the
+// sums of what the older program's own code, without its level, gives for them ("go run
+// ./older voices" has it give them again), and for those that were changed since (voicetest.Changed) of
 // what this code gave then. It is not written anew without the owner's word.
 func TestTheSoundOfEverySynthIsAsItWas(t *testing.T) {
 	b, err := os.ReadFile("testdata/sound.txt")
@@ -109,41 +110,135 @@ func namesTxt(t *testing.T) (lines []string) {
 	return lines
 }
 
-// Every synth is as loud as beep, to a dB, with nothing said but its note:
-// changing the synth does not change the mix.
-func TestTheSynthsAreEvenlyLoud(t *testing.T) {
-	own := map[string]map[string]float64{} // what the language gives of a synth's own, where the set gives none
+// Every synth is as loud as Sonic Pi's own, to a dB, with nothing said but its note. testdata/sonicpi.tsv
+// has how loud its compiled designs are when SuperCollider plays them (go run ./against synths).
+func TestEverySynthIsAsLoudAsSonicPis(t *testing.T) {
+	b, err := os.ReadFile("testdata/sonicpi.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]float64{}
+	for i, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		f := strings.Split(line, "\t")
+		if i == 0 {
+			continue
+		}
+		x, err := strconv.ParseFloat(f[2], 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[f[0]] += x / float64(len(voicetest.LoudNotes))
+	}
+	if len(want) != len(voices.Names()) {
+		t.Errorf("%d synths, and the levels of %d", len(voices.Names()), len(want))
+	}
+	for _, name := range voices.Names() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var is float64
+			for _, note := range voicetest.LoudNotes {
+				x, err := voicetest.Plain(name, note, voicetest.Times, voicetest.Apart)
+				if err != nil {
+					t.Fatal(err)
+				}
+				l, _ := voicetest.Levels(x, voicetest.Times)
+				is += l / float64(len(voicetest.LoudNotes))
+			}
+			most := 1.0
+			if name == "growl" { // until SuperCollider's PitchShift is here
+				most = 1.5
+			}
+			if d := is - want[name]; math.Abs(d) > most {
+				t.Errorf("%.2f dB louder than Sonic Pi's", d)
+			} else {
+				t.Logf("%.2f dB louder than Sonic Pi's", d)
+			}
+		})
+	}
+}
+
+// What a synth has of its own for the envelope is what the language gives it.
+func TestAPlainNoteHasTheLanguagesOptions(t *testing.T) {
 	entries, _, _ := strings.Cut(namesTxt(t)[1], "~")
 	for e := range strings.SplitSeq(entries, ",") {
 		f := strings.Split(e, "|")
-		own[f[0]] = map[string]float64{}
+		if !voices.Has(f[0]) {
+			continue
+		}
+		own := map[string]float64{}
 		for kv := range strings.SplitSeq(f[2], ";") {
 			if k, v, ok := strings.Cut(kv, "="); ok {
 				x, err := strconv.ParseFloat(v, 64)
 				if err != nil {
 					t.Fatal(err)
 				}
-				own[f[0]][k] = x
+				own[k] = x
 			}
 		}
+		if !maps.Equal(own, voicetest.Own[f[0]]) {
+			t.Errorf("%s has %v, and the language gives it %v", f[0], voicetest.Own[f[0]], own)
+		}
 	}
-	beep, err := voicetest.Loudness("beep", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range voices.Names() {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			l, err := voicetest.Loudness(name, own[name])
+}
+
+// A voice that is loud is not cut or held down here: what is over 1 goes on as it is, to
+// the limiter after the run's level, as in Sonic Pi.
+func TestALoudVoiceIsNotCut(t *testing.T) {
+	const amp = 8
+	for _, name := range []string{"beep", "saw", "zawa"} {
+		play := func(amp float64) []float64 {
+			v, err := voices.New(name, voicetest.Rate, 0, 0, voices.Params{Note: 60, Amp: amp, Release: 1, EnvShape: 1}, 1)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := l - beep; math.Abs(d) > 1 {
-				t.Errorf("%.2f dB from beep", d)
-			} else {
-				t.Logf("%.2f dB from beep", d)
+			var x []float64
+			for !v.Done() {
+				l, _ := v.Next()
+				x = append(x, float64(l))
 			}
-		})
+			return x
+		}
+		one, loud := play(1), play(amp)
+		if peak(loud) < 4 {
+			t.Errorf("%s with amp: %d comes to %g at most", name, amp, peak(loud))
+		}
+		for i := range one {
+			if math.Abs(loud[i]-amp*one[i]) > 1e-5 {
+				t.Fatalf("%s with amp: %d is not %d times what it is with 1: %g and %g", name, amp, amp, loud[i], one[i])
+			}
+		}
+	}
+	if voices.RunLevel != 0.3 {
+		t.Errorf("a run is played at %g, and in Sonic Pi at 0.3", voices.RunLevel)
+	}
+}
+
+// rodeo has its compressor off, and its chorus with it, unless a set turns it on: Sonic Pi
+// sends a synth what the set names and no more, and its compiled design has it off.
+func TestRodeoIsPlain(t *testing.T) {
+	plain, off, on := held(t, "rodeo", 60, nil), held(t, "rodeo", 60, map[string]float64{"use_compressor": 0}), held(t, "rodeo", 60, map[string]float64{"use_compressor": 1})
+	if !slices.Equal(plain, off) {
+		t.Error("plain is not as with use_compressor: 0")
+	}
+	if peak(on) < 1.5*peak(plain) {
+		t.Errorf("with use_compressor: 1 it comes to %g, and without to %g", peak(on), peak(plain))
+	}
+}
+
+// A wave of SuperCollider's Saw or Pulse sinks where it is held: the flat of a low square falls to
+// what a leak of 0.999 a sample leaves of it, and the voice's own slow filter, at 3 Hz, a little more.
+func TestAHeldLevelSinks(t *testing.T) {
+	low := held(t, "square", 24, map[string]float64{"cutoff": 130}) // a half is 734 frames
+	from := 0
+	for i := voicetest.Rate / 2; i < len(low); i++ { // where a half begins
+		if low[i-1] < 0 && low[i] >= 0 {
+			from = i
+			break
+		}
+	}
+	a, b := low[from+100], low[from+600]
+	if want := math.Pow(0.999*(1-2*math.Pi*3/voicetest.Rate), 500); math.Abs(b/a-want) > 0.03 {
+		t.Errorf("after 500 frames there is %.3f of it, and not %.3f", b/a, want)
 	}
 }
 

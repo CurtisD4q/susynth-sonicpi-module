@@ -73,6 +73,35 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `envelope.go` | the shapes of SuperCollider's envelope segments (`EnvGen`, `LFUGens.cpp`) | the same |
 | `voice.go`, `control.go`, `sweep.go`, `tables.go`, `oversample.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 
+## How loud they are
+
+Each synth is as loud as Sonic Pi's own: its design's level (`amp-fudge`) and no other. The older program brought them all to
+the loudness of `beep`. Until 28 December 2026 this module did too, and `hollow` was 16 dB louder beside `beep` than in Sonic Pi.
+
+**Measured:** Sonic Pi's compiled designs (`etc/synthdefs/compiled` at `68a38d0`), played by SuperCollider 3.13.0's scsynth with nothing said but the
+note, at C3, C4 and C5; the loudest 400 ms by BS.1770. `testdata/sonicpi.tsv` has what came of it, and a test holds every synth
+to it, to a dB (`growl` to 1.5, until SuperCollider's PitchShift is here). `go run ./against synths` measures it again.
+Four levels were not the design's, and are now: `fm` has its 0.8, `mod_dsaw` its 1.3 (it had 1.1), and
+`rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet`'s trim
+is 0.92, set by this measurement: it had 0.87.
+SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a sample. The normaliser that comes after most of them sees that, so
+it is here now too (`leaky` in `parts.go`).
+
+**What Sonic Pi's mixers do to the balance.** Read in `app/server/ruby/lib/sonicpi/lang/sound.rb` (`job_mixer`) and
+`etc/synthdefs/designs/supercollider/mixer.scd`, at the same commit:
+
+- All that a run plays, synths and samples alike, goes through that run's own mixer at 0.3 (10.5 dB down), after its effects. It does not change the balance. It
+  leaves room: the sum has to pass 3.3 before the limiter acts. `RunLevel` in `voice.go` is that 0.3. A voice does not have it, and whoever adds
+  the voices of a run up has to apply it, after the effects.
+- The main mixer then takes some of the lowest sounds: a high-pass filter at 29 Hz (MIDI note 22), one at 10 Hz, and `LeakDC` at its 0.995.
+  Together 8.3 dB at 27.5 Hz (A0), 5.9 at 32.7 (C1), 2.5 at 50, 0.6 at 100, and 0.1 at 220. So a deep bass or a kick drum
+  is that much quieter beside the rest there. This is not here: susynth's own mixer has no such filter on.
+- Last is a limiter with a ceiling of 0.99, which looks 1.5 ms ahead and turns both sides down alike. Its gain is one for the whole sum, so
+  the balance stays. susynth's has the same ceiling, look-ahead and release of 50 ms; Sonic Pi's
+  release goes to 400 ms where the sum stays too loud for long.
+
+Nothing is cut or turned down in `voices/`: a sound goes over 1 as it is.
+
 ## Not as in the older program
 
 The plain synths (`saw`, `square`, `pulse`, `tri`, `dpulse`, `dtri`, `fm`, and those that begin with `mod_`, but for

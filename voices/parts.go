@@ -132,6 +132,21 @@ func (l *leakDC) run(x float64) float64 {
 	return y
 }
 
+// leaky is what SuperCollider's Saw and Pulse do besides their shape: each sums up what
+// it makes with a leak of 0.999 a sample, from nothing, so that a held level sinks. It
+// is one for all that are added up, as it is linear.
+type leaky struct {
+	leakDC
+	on bool
+}
+
+func (l *leaky) run(x float64) float64 {
+	if !l.on {
+		l.on, l.x1, l.coef = true, x, 0.999
+	}
+	return l.leakDC.run(x)
+}
+
 // dcBlock is a one-pole high-pass: it takes out a steady lean to one
 // side, and nothing that is heard. Its zero value has its corner at 3 Hz
 // for 48 kHz (a C1 loses 0.04 dB).

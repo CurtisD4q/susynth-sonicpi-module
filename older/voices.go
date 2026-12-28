@@ -22,6 +22,11 @@ import (
 //   - the older program is built again to play its notes on this module's synths,
 //     and must give the 34 examples the sound that is kept in sound.tsv.
 //
+// How loud each synth is has changed for all of them (its level here is Sonic Pi's own,
+// and there it was the older program's). So that the rest can still be held to the bit,
+// the level is taken out of the older program's code for the first, and given back
+// to this module's for the second (levelOut and levelIn).
+//
 // What this module does not have (samples, effects and the synths that are left
 // out) is the older program's own in both.
 
@@ -31,24 +36,31 @@ const (
 	sums  = "voices/testdata/sound.txt"
 )
 
-// apart are the examples that are not to sound as they did, and why.
+// apart are the examples that are not to sound as they did, and why, besides how loud their
+// synths are.
 var apart = map[string]string{
 	"algomancer/blockgame":      "it gives beep a cutoff:, which Sonic Pi's does not have",
 	"algomancer/cloud_beat":     "it plays pnoise",
 	"algomancer/sonic_dreams":   "it plays fm, mod_pulse and mod_saw",
 	"illusionist/fm_noise":      "it plays fm",
 	"incubation/crushed":        "it plays mod_fm",
+	"incubation/mod_303_phade":  "it plays tb303",
 	"incubation/orchard_improv": "it plays tri",
 	"incubation/syncer":         "it plays mod_saw",
 	"magician/acid":             "it plays fm",
 	"magician/compus_beats":     "it plays mod_pulse",
+	"magician/echo_drama":       "it plays tb303",
+	"magician/tron_bike":        "it plays dsaw",
 	"sorcerer/bach":             "it gives beep a cutoff:, which Sonic Pi's does not have",
 	"sorcerer/driving_pulse":    "it plays mod_pulse",
 	"sorcerer/lorezzed":         "it plays fm and square",
 	"sorcerer/monday_blues":     "it plays mod_saw",
+	"sorcerer/rerezzed":         "it plays dsaw",
 	"sorcerer/square_skit":      "it plays square",
 	"wizard/blimp_zones":        "it plays fm",
 	"wizard/blip_rhythm":        "it plays tri",
+	"wizard/shufflit":           "it plays tb303",
+	"wizard/tilburg_2":          "it plays dsaw",
 	"wizard/time_machine":       "it plays pulse",
 }
 
@@ -66,6 +78,10 @@ func voicesCheck(work string, record bool) error {
 	}
 
 	fmt.Println("the notes of voices/voicetest, on the older program's own code")
+	back, err := levelOut(filepath.Join(synth, "voices.go"))
+	if err != nil {
+		return err
+	}
 	own := filepath.Join(work, "sound.txt")
 	if err := run(append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-mod=vendor", "GOWORK=off", "VOICES="+own),
 		"go", "test", "-C", s.src, "-count=1", "-tags", "older", "-run", "^TestRecord$", "./internal/synth"); err != nil {
@@ -93,6 +109,9 @@ func voicesCheck(work string, record bool) error {
 	}
 
 	fmt.Println("building it to play its notes on this module's synths")
+	if err := errors.Join(back(), levelIn(filepath.Join(s.src, "internal", "voices", "voice.go"), filepath.Join(synth, "moved.go"))); err != nil {
+		return err
+	}
 	if err := handOver(filepath.Join(synth, "voices.go"), filepath.Join(synth, "control.go")); err != nil {
 		return err
 	}
@@ -135,6 +154,46 @@ func voicesCheck(work string, record bool) error {
 		return fmt.Errorf("%d examples are not as they should be", len(wrong))
 	}
 	fmt.Printf("%d of %d have the sound that is kept, to the byte\n", len(s.names)-len(apart), len(s.names))
+	return nil
+}
+
+// levelOut takes the level that the older program gives a synth out of its code. back puts
+// the file as it was.
+func levelOut(file string) (back func() error, err error) {
+	was, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	const level, trim = " * env * ToneGain * v.lvl\n", " * env * ToneGain * v.trim * v.lvl\n"
+	if bytes.Count(was, []byte(level)) != 3 || bytes.Count(was, []byte(trim)) != 1 {
+		return nil, fmt.Errorf("%s does not have its level where it had", file)
+	}
+	now := bytes.ReplaceAll(was, []byte(level), []byte(" * env\n"))
+	now = bytes.ReplaceAll(now, []byte(trim), []byte(" * env * v.trim\n"))
+	return func() error { return os.WriteFile(file, was, 0o644) }, os.WriteFile(file, now, 0o644)
+}
+
+// levelIn gives the synths of this module, in the older program, the level they had there.
+func levelIn(voice, moved string) error {
+	for _, e := range []struct {
+		file, was, now string
+		times          int
+	}{
+		{voice, " * env\n", " * env * 0.9 * v.Older\n", 3},
+		{voice, "type Voice struct {\n", "type Voice struct {\n\tOlder float32\n", 1},
+		{moved, "\treturn m\n}\n\nfunc movedControl", "\tm.Older = v.lvl\n\treturn m\n}\n\nfunc movedControl", 1},
+	} {
+		b, err := os.ReadFile(e.file)
+		if err != nil {
+			return err
+		}
+		if n := bytes.Count(b, []byte(e.was)); n != e.times {
+			return fmt.Errorf("%s has %q %d times, and not %d", e.file, e.was, n, e.times)
+		}
+		if err := os.WriteFile(e.file, bytes.ReplaceAll(b, []byte(e.was), []byte(e.now)), 0o644); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

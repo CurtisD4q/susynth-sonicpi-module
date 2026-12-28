@@ -61,10 +61,11 @@ differ (this repository's `README.md`).
 on the way:
 
 - The older program's own code plays 40 notes of each synth, with options and control changes. The sums of what comes of
-  it are in `voices/testdata/sound.txt`, and the module's own test holds the synths here to them.
+  it are in `voices/testdata/sound.txt`, and the module's own test holds the synths here to them. How loud a synth is has changed for
+  all of them, so the older program's level is taken out of its code first.
 - The older program is built again with a change (`into/`, and `handOver` in `voices.go`): where this module has a synth,
   it plays the note. The 34 examples must still have the sound that is in `sound.tsv`, but for those that play a synth that was
-  changed since; `voices.go` names them, and `voices/voicetest` says which synths were changed, and why. What the module does not have
+  changed since; here the older level is given back. `voices.go` names those that change, and `voices/voicetest` says which synths were changed, and why. What the module does not have
   is played as before.
 
 ## How to read the notes

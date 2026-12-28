@@ -2,20 +2,24 @@ package voicetest
 
 import "math"
 
-// Loudness is how loud a synth is with nothing said but its note, in LUFS: the
-// loudest 400 ms (ITU-R BS.1770), averaged over C3, C4 and C5, four times each,
-// as some synths have chance in them. opt is what the synth has of its own for the
-// envelope's options, in seconds.
-func Loudness(synth string, opt map[string]float64) (float64, error) {
-	var sum float64
-	const times = 12
+// LoudNotes are the notes that a synth's loudness is measured at: C3, C4 and C5.
+var LoudNotes = []float64{48, 60, 72}
+
+// A synth's level is the mean of Times notes, Apart seconds one after the other, as some
+// synths have chance in them.
+const Times, Apart = 4, 6
+
+// Plain is a note of a synth with nothing else said, a number of times.
+func Plain(synth string, note float64, times, apart int) ([][2]float32, error) {
+	own := Own[synth]
+	x := make([][2]float32, times*apart*Rate)
 	for i := range times {
 		n := plain(synth)
 		n.Seed = uint32(i)
 		p := &n.Params
-		p.Note, p.Opt = float64(48+12*(i%3)), opt
+		p.Note, p.Opt = note, own
 		get := func(k string, d float64) float64 {
-			if x, ok := opt[k]; ok {
+			if x, ok := own[k]; ok {
 				return x
 			}
 			return d
@@ -24,44 +28,67 @@ func Loudness(synth string, opt map[string]float64) (float64, error) {
 		n.Gate = int((p.Attack + p.Decay + get("sustain", 0)) * Rate)
 		s, err := n.Start()
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		var l, r []float64
-		for range 5 * Rate {
-			var x, y float32
-			if !s.Done() {
-				x, y = s.Next()
-			}
-			l, r = append(l, float64(x)), append(r, float64(y))
+		for j := i * apart * Rate; j < (i+1)*apart*Rate && !s.Done(); j++ {
+			x[j][0], x[j][1] = s.Next()
 		}
-		sum += loudest(l, r)
 	}
-	return sum / times, nil
+	return x, nil
 }
 
-// loudest is the loudest 400 ms of a sound at 48000 frames a second.
-func loudest(l, r []float64) float64 {
+// Levels is the mean level (Level) of the parts a sound is in, each as long as the
+// others.
+func Levels(x [][2]float32, parts int) (lufs, peak float64) {
+	n := (len(x) + parts - 1) / parts
+	for i := range parts {
+		l, p := Level(x[i*n : min(len(x), (i+1)*n)])
+		lufs, peak = lufs+l/float64(parts), peak+p/float64(parts)
+	}
+	return lufs, peak
+}
+
+// Own is what a synth has of its own for the envelope's options, in seconds, where the
+// language gives it another than Sonic Pi's own 0, 0, 0 and 1 (language/names.txt).
+var Own = map[string]map[string]float64{
+	"tb303":           {"attack": 0.01},
+	"growl":           {"attack": 0.1},
+	"organ_tonewheel": {"attack": 0.01, "release": 0.01, "sustain": 1},
+}
+
+// Level is the loudest 400 ms of a sound at 48000 frames a second, in LUFS (ITU-R
+// BS.1770), and its peak.
+func Level(x [][2]float32) (lufs, peak float64) {
 	const win, hop = 19200, 4800
-	for _, x := range [][]float64{l, r} {
+	sum := make([]float64, len(x)/hop+1) // of each hop
+	for side := range 2 {
+		y := make([]float64, len(x))
+		for i, f := range x {
+			y[i] = float64(f[side])
+			peak = max(peak, math.Abs(y[i]))
+		}
 		for _, c := range [2][5]float64{ // the standard's two K-weighting filters
 			{1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585},
 			{1, -2, 1, -1.99004745483398, 0.99007225036621},
 		} {
 			var x1, x2, y1, y2 float64
-			for i, v := range x {
-				y := c[0]*v + c[1]*x1 + c[2]*x2 - c[3]*y1 - c[4]*y2
-				x2, x1, y2, y1 = x1, v, y1, y
-				x[i] = y
+			for i, v := range y {
+				o := c[0]*v + c[1]*x1 + c[2]*x2 - c[3]*y1 - c[4]*y2
+				x2, x1, y2, y1 = x1, v, y1, o
+				y[i] = o
 			}
 		}
-	}
-	best := math.Inf(-1)
-	for s := 0; s+win <= len(l); s += hop {
-		var p float64
-		for i := s; i < s+win; i++ {
-			p += l[i]*l[i] + r[i]*r[i]
+		for i, v := range y {
+			sum[i/hop] += v * v
 		}
-		best = max(best, -0.691+10*math.Log10(p/win+1e-300))
 	}
-	return best
+	lufs = math.Inf(-1)
+	for i := 0; (i+win/hop)*hop <= len(x); i++ {
+		var p float64
+		for _, s := range sum[i : i+win/hop] {
+			p += s
+		}
+		lufs = max(lufs, -0.691+10*math.Log10(p/win+1e-300))
+	}
+	return lufs, peak
 }
