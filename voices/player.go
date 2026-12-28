@@ -42,6 +42,8 @@ type Player struct {
 	lpf, hpf           lagged
 	lpfMin, hpfMax     lagged
 	preAmp             lagged
+	pitch              [3]lagged // pitch, pitch_dis, time_dis
+	shift              [2]*pitchShift
 	comp               [5]lagged // threshold, slope_below, slope_above, clamp_time, relax_time
 	lowEnv, highEnv    stages
 	useLow, useHigh    bool // filters
@@ -75,15 +77,12 @@ var simple = map[string]bool{"amp": true, "pan": true, "cutoff": true, "lpf": tr
 
 var sliding = []string{"_slide_shape", "_slide_curve", "_slide"}
 
-// ErrPitch is that a sample is to be played with pitch:, which needs SuperCollider's
-// PitchShift.
-var ErrPitch = errors.New("a sample's pitch: is not here yet")
-
 // NewPlayer starts a sample. delay is the number of frames before it sounds. Of p it takes Amp, Pan
 // and Opt: Opt has the options that the set gives, by Sonic Pi's names, with times in seconds. One
 // that is not there is as Sonic Pi's design has it, and so is one that Sonic Pi works out before it plays
 // a sample (beat_stretch:, onset:, slice: and so on come here as rate:, start: and finish:).
-func NewPlayer(s *Sample, sr, delay int, p Params) (*Player, error) {
+// seed is what pitch_dis: and time_dis: throw their dice with: the same seed gives the same sound.
+func NewPlayer(s *Sample, sr, delay int, p Params, seed uint32) (*Player, error) {
 	if s == nil || len(s.Left) < 4 || s.Right != nil && len(s.Right) != len(s.Left) || s.Rate <= 0 {
 		return nil, errors.New("there is no sample to play")
 	}
@@ -108,9 +107,6 @@ func NewPlayer(s *Sample, sr, delay int, p Params) (*Player, error) {
 	}
 	v.opt["amp"], v.opt["pan"] = ampOf(p.Amp), p.Pan
 	o := v.o
-	if o("pitch", 0) != 0 {
-		return nil, ErrPitch
-	}
 	rate := o("rate", 1)
 	if rate == 0 {
 		return nil, errors.New("rate: is 0, and has to be something else")
@@ -162,6 +158,11 @@ func NewPlayer(s *Sample, sr, delay int, p Params) (*Player, error) {
 	v.preAmp = v.lag("pre_amp", 1)
 	for i, k := range compOptions {
 		v.comp[i] = v.lag(k.name, k.is)
+	}
+	v.pitch = [3]lagged{v.lag("pitch", 0), v.lag("pitch_dis", 0), v.lag("time_dis", 0)}
+	// it hears the sound from the start, as pitch: can come later
+	for c := range v.shift {
+		v.shift[c] = newPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
 	}
 	v.doNorm, v.doCompress = o("norm", 0) != 0, o("compress", 0) != 0
 	if v.doNorm {
@@ -256,7 +257,7 @@ func (v *Player) Control(c Control, wait int) {
 }
 
 // Set schedules what control does, with any of Sonic Pi's names: amp, pan, lpf (or cutoff), hpf, lpf_min,
-// hpf_max, pre_amp, threshold, clamp_time, slope_above, slope_below and relax_time, and each with
+// hpf_max, pre_amp, pitch, pitch_dis, time_dis, threshold, clamp_time, slope_above, slope_below and relax_time, and each with
 // _slide, _slide_shape and _slide_curve. It happens as the first control block after wait frames begins.
 func (v *Player) Set(opt map[string]float64, wait int) {
 	own := map[string]float64{}
@@ -291,6 +292,9 @@ func (v *Player) apply(opt map[string]float64) {
 	}
 	for i := range v.comp {
 		move(&v.comp[i])
+	}
+	for i := range v.pitch {
+		move(&v.pitch[i])
 	}
 }
 
@@ -384,6 +388,7 @@ func (v *Player) make() {
 				v.block[c][i] *= pre
 			}
 		}
+		v.shiftPitch(sides)
 		v.filterMoving(sides)
 		if v.doNorm {
 			for c := range sides {
@@ -487,6 +492,18 @@ func (v *Player) readAlong() {
 		v.block[0][i] = float64(v.s.Left[k] + f*(v.s.Left[k2]-v.s.Left[k]))
 		if v.stereo {
 			v.block[1][i] = float64(v.s.Right[k] + f*(v.s.Right[k2]-v.s.Right[k]))
+		}
+	}
+}
+
+func (v *Player) shiftPitch(sides int) {
+	pitch, dis, time := v.pitch[0].next(), v.pitch[1].next(), v.pitch[2].next()
+	for c := range sides {
+		v.shift[c].set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
+		for i, x := range v.block[c] {
+			if y := v.shift[c].run(x); pitch != 0 {
+				v.block[c][i] = y
+			}
 		}
 	}
 }

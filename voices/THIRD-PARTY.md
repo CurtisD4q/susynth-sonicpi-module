@@ -39,7 +39,7 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `dull_bell` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/bell.clj`; its comments and its method are those of an example in Overtone (`src/overtone/examples/compositions/bells.clj`). That example names <http://computermusicresource.com/Simple.bell.tutorial.html> for the same four partials | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **Overtone:** "The MIT License" (`licenses/overtone.txt`). The page of the figures states no licence. They are in by the owner's word of 27 December 2026, with the page named |
 | `fm` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **SinOsc** (`OscUGens.cpp`); **LPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `gnoise` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/noise.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **GrayNoise** (`NoiseUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
-| `growl` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/atmos.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Saw and SinOsc** (`OscUGens.cpp`); **LPF and RLPF** (`FilterUGens.cpp`); **PitchShift, of which only the swell it gives an unshifted sound is here** (`DelayUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
+| `growl` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/atmos.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Saw and SinOsc** (`OscUGens.cpp`); **LPF and RLPF** (`FilterUGens.cpp`); **PitchShift** (`DelayUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `hollow` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/atmos.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **PinkNoise, BrownNoise, WhiteNoise, ClipNoise and GrayNoise** (`NoiseUGens.cpp`); **BPF, LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `mod_beep` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **SinOsc** (`OscUGens.cpp`); **the LFSaw, LFPulse and LFTri that move the note** (`LFUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `mod_dsaw` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/basic.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **Saw** (`OscUGens.cpp`); **LPF and Normalizer** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
@@ -73,14 +73,14 @@ compressor. `ReadSample` reads the FLAC files that Sonic Pi has them as. [`SAMPL
 
 | Here | What it follows | Its licence, in its source's own words |
 | --- | --- | --- |
-| `player.go` | **Design:** `overtone/sonic-pi/src/sonic_pi/samplers.clj` and, for options that slide, `core.clj`, read at `68a38d0`, with the compiled players where they say otherwise. Which of the two is used: `app/server/ruby/lib/sonicpi/lang/sound.rb`. **SuperCollider's** units, read at `0f84e2c`: **PlayBuf and BufRd** (`DelayUGens.cpp`); **EnvGen and Line** (`LFUGens.cpp`); **LPF, HPF, Normalizer and Compander** (`FilterUGens.cpp`); **Pan2 and Balance2** (`PanUGens.cpp`) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
+| `player.go` | **Design:** `overtone/sonic-pi/src/sonic_pi/samplers.clj` and, for options that slide, `core.clj`, read at `68a38d0`, with the compiled players where they say otherwise. Which of the two is used: `app/server/ruby/lib/sonicpi/lang/sound.rb`. **SuperCollider's** units, read at `0f84e2c`: **PlayBuf, BufRd and PitchShift** (`DelayUGens.cpp`); **EnvGen and Line** (`LFUGens.cpp`); **LPF, HPF, Normalizer and Compander** (`FilterUGens.cpp`); **Pan2 and Balance2** (`PanUGens.cpp`) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
 | `../samples/flac/flac.go` | the FLAC reader of `github.com/CurtisD4q/min-media` at `2be61e5a001d`, copied, with a note at its head and no other change | "Apache License, Version 2.0" (its `LICENSE`, which names no holder; the text is in `LICENSE-TEXTS.txt`) |
 
-**Measured** against Sonic Pi's compiled players (SuperCollider 3.13.0, its `LFUGens` plug-in built from `0f84e2c`): 82 ways to play a sound made for
+**Measured** against Sonic Pi's compiled players (SuperCollider 3.13.0, its `LFUGens` plug-in built from `0f84e2c`): 92 ways to play a sound made for
 it, one side and two, differ by 57 dB or more under the sound; the 195 samples, played plainly, by 146 dB or more. `go run ./against samples` measures it
 again, and `testdata/sonicpi-samples.tsv` holds the tests to it.
 
-**Not as in Sonic Pi:** `pitch:` other than 0 is an error, and no sound, until SuperCollider's PitchShift is here. With `compress: 1` and `slope_below:` under 1,
+**Not as in Sonic Pi:** `pitch_dis:` and `time_dis:` have the same odds, but not the same throws. With `compress: 1` and `slope_below:` under 1,
 Sonic Pi's compressor lets a burst through as a sound begins after near silence; ours does not, as with the `compressor` effect
 ([README.md](../README.md#where-an-effect-is-not-as-in-sonic-pi)). A control block is 64 frames, as SuperCollider's is unless it is told otherwise.
 
@@ -88,7 +88,7 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence;
 
 | Here | What | Licence |
 | --- | --- | --- |
-| `parts.go` | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC (`DelayUGens.cpp`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
+| `parts.go` | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `envelope.go` | the shapes of SuperCollider's envelope segments (`EnvGen`, `LFUGens.cpp`) | the same |
 | `voice.go`, `control.go`, `sweep.go`, `tables.go`, `oversample.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 
@@ -99,7 +99,7 @@ the loudness of `beep`. Until 28 December 2026 this module did too, and `hollow`
 
 **Measured:** Sonic Pi's compiled designs (`etc/synthdefs/compiled` at `68a38d0`), played by SuperCollider 3.13.0's scsynth with nothing said but the
 note, at C3, C4 and C5; the loudest 400 ms by BS.1770. `testdata/sonicpi.tsv` has what came of it, and a test holds every synth
-to it, to a dB (`growl` to 1.5, until SuperCollider's PitchShift is here). `go run ./against synths` measures it again.
+to it, to a dB. `go run ./against synths` measures it again.
 Four levels were not the design's, and are now: `fm` has its 0.8, `mod_dsaw` its 1.3 (it had 1.1), and
 `rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet`'s trim
 is 0.92, set by this measurement: it had 0.87.

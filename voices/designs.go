@@ -334,37 +334,20 @@ func newGrowl(v *Voice, o func(string, float64) float64) *native {
 	var leak leaky
 	lp := lowpass2(440, v.sr)
 	var f scRLPF
-	n := 0
+	ps := newPitchShift(0.5, v.sr, v.rng)
+	ps.set(1, 0, 0.001)
 	return &native{
 		next: func() float64 {
-			t := float64(n) / v.sr
-			n++
 			a := leak.run(sawBL(sw.step(0.25*v.freq/v.sr), 0.25*v.freq/v.sr))
 			b := math.Sin(2 * math.Pi * sn.step(1.01*v.freq/v.sr))
 			x := lp.run((a + b) * 0.5)
-			// PitchShift(window 0.5 s, ratio 1) is four overlapping grains that
-			// fade in one quarter-window after another: the sound swells in
-			return f.run(x*pitchShiftSwell(t, 0.5), cut.hz(), rq, v.sr) * 3
+			// the pitch stays as it is, and the grains are up to 1 ms apart. They
+			// begin with silence, so the sound swells in over half a second
+			return f.run(ps.run(x), cut.hz(), rq, v.sr) * 3
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
 	}
-}
-
-// pitchShiftSwell is the gain SuperCollider's PitchShift gives a sound at
-// ratio 1: four triangular grains a quarter window apart, the first one
-// starting a quarter window in, so the sound fades in over a window.
-func pitchShiftSwell(t, w float64) float64 {
-	var g float64
-	for i := 1; i <= 4; i++ {
-		x := (t - float64(i)*w/4) / w
-		if x < 0 {
-			continue
-		}
-		x -= math.Floor(x)
-		g += 1 - math.Abs(2*x-1)
-	}
-	return g * 0.5
 }
 
 // The noise synths filter one kind of noise with an RLPF and a fixed gain.

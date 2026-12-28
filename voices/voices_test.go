@@ -144,10 +144,7 @@ func TestEverySynthIsAsLoudAsSonicPis(t *testing.T) {
 				l, _ := voicetest.Levels(x, voicetest.Times)
 				is += l / float64(len(voicetest.LoudNotes))
 			}
-			most := 1.0
-			if name == "growl" { // until SuperCollider's PitchShift is here
-				most = 1.5
-			}
+			const most = 1.0
 			if d := is - want[name]; math.Abs(d) > most {
 				t.Errorf("%.2f dB louder than Sonic Pi's", d)
 			} else {

@@ -63,6 +63,7 @@ var SampleSettings = func() (out []SampleSetting) {
 			{"lpf_release_level": 40}, {"hpf": 70, "hpf_attack": 0.2}, {"hpf_max": 100}, {"hpf_release_level": 100, "hpf_release": 0.2},
 			{"hpf_init_level": 100, "hpf_attack_level": 40, "hpf_decay_level": 80, "hpf_attack": 0.1, "hpf_decay": 0.1, "hpf_sustain": 0.3},
 			{"pre_amp": 0.5}, {"env_curve": 2, "release": 0.3},
+			{"pitch": 7}, {"pitch": -12, "window_size": 0.05}, {"pitch": 24}, {"pitch": 3, "rate": 0.7, "lpf": 100, "compress": 1},
 		} {
 			out = append(out, SampleSetting{Stereo: stereo, Amp: 1, Options: x})
 		}
@@ -70,7 +71,8 @@ var SampleSettings = func() (out []SampleSetting) {
 			SampleSetting{Stereo: stereo, Amp: 1, Then: o{"amp": 0.2, "pan": 0.8}},
 			SampleSetting{Stereo: stereo, Amp: 1, Options: o{"lpf": 60}, Then: o{"lpf": 120, "lpf_slide": 0.3, "amp": 2, "amp_slide": 0.2, "amp_slide_shape": 3}},
 			SampleSetting{Stereo: stereo, Amp: 1, Options: o{"hpf": 60, "start": 0.1}, Then: o{"hpf": 110, "hpf_slide": 0.3, "hpf_slide_shape": 5, "hpf_slide_curve": -4}},
-			SampleSetting{Stereo: stereo, Amp: 1, Options: o{"compress": 1}, Then: o{"threshold": 0.02, "slope_above": 0.2, "pre_amp": 0.5, "pre_amp_slide": 0.4}})
+			SampleSetting{Stereo: stereo, Amp: 1, Options: o{"compress": 1}, Then: o{"threshold": 0.02, "slope_above": 0.2, "pre_amp": 0.5, "pre_amp_slide": 0.4}},
+			SampleSetting{Stereo: stereo, Amp: 1, Options: o{"pitch": 2}, Then: o{"pitch": -5, "pitch_slide": 0.4}})
 	}
 	return out
 }()
@@ -105,7 +107,7 @@ func TestSample(stereo bool) *voices.Sample {
 
 // Play is the sample s as this module plays it.
 func (p SampleSetting) Play(s *voices.Sample) ([][2]float32, error) {
-	v, err := voices.NewPlayer(s, Rate, 0, voices.Params{Amp: p.Amp, Pan: p.Pan, Opt: p.Options})
+	v, err := voices.NewPlayer(s, Rate, 0, voices.Params{Amp: p.Amp, Pan: p.Pan, Opt: p.Options}, 1)
 	if err != nil {
 		return nil, err
 	}

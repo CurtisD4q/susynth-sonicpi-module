@@ -84,7 +84,7 @@ var Changed = map[string]string{
 	"mod_dsaw": "the triangle of mod_wave: starts from the top, as in Sonic Pi's design; its level in the design is 1.3; " + leak,
 	"pnoise":   "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
 	"dsaw":     leak, "bass_foundation": leak, "bass_highend": leak, "winwood_lead": leak, "tb303": leak,
-	"subpulse": leak, "chiplead": leak, "growl": leak, "prophet": leak,
+	"subpulse": leak, "chiplead": leak, "growl": "SuperCollider's PitchShift, in place of the swell that it gives; " + leak, "prophet": leak,
 	"rodeo": "its compressor is off unless a set turns it on, as in Sonic Pi's compiled design; " + leak,
 }
 

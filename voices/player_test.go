@@ -2,7 +2,6 @@ package voices_test
 
 import (
 	"encoding/binary"
-	"errors"
 	"math"
 	"os"
 	"strconv"
@@ -78,15 +77,12 @@ func TestASampleBesideASynth(t *testing.T) {
 // What cannot be played is an error, and not another sound.
 func TestASampleThatCannotBePlayed(t *testing.T) {
 	s := voicetest.TestSample(false)
-	if _, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1, Opt: map[string]float64{"pitch": 7}}); !errors.Is(err, voices.ErrPitch) {
-		t.Errorf("with pitch: %v", err)
-	}
 	for _, o := range []map[string]float64{{"rate": 0}, {"attack": math.NaN()}, {"finish": math.Inf(1)}} {
-		if _, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1, Opt: o}); err == nil {
+		if _, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1, Opt: o}, 1); err == nil {
 			t.Errorf("%v: no error", o)
 		}
 	}
-	if _, err := voices.NewPlayer(nil, voicetest.Rate, 0, voices.Params{Amp: 1}); err == nil {
+	if _, err := voices.NewPlayer(nil, voicetest.Rate, 0, voices.Params{Amp: 1}, 1); err == nil {
 		t.Error("no sample: no error")
 	}
 }
@@ -96,7 +92,7 @@ func TestNoOptionStopsAPlayer(t *testing.T) {
 	s := voicetest.TestSample(true)
 	names := []string{"rate", "start", "finish", "attack", "decay", "sustain", "release", "attack_level", "sustain_level", "env_curve", "lpf", "hpf", "cutoff",
 		"lpf_attack", "lpf_min", "lpf_attack_level", "hpf_max", "hpf_release", "lpf_env_curve", "norm", "compress", "threshold", "slope_below", "slope_above",
-		"clamp_time", "relax_time", "pre_amp"}
+		"clamp_time", "relax_time", "pre_amp", "pitch", "pitch_dis", "time_dis", "window_size"}
 	for _, k := range names {
 		for _, x := range []float64{0, -1, 1e-9, 2, 5, 1e4, -1e4, 1e300, -1e300} {
 			if k == "rate" && x == 0 {
@@ -106,7 +102,7 @@ func TestNoOptionStopsAPlayer(t *testing.T) {
 			if k == "env_curve" {
 				o["attack"] = 0.1
 			}
-			v, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1, Opt: o})
+			v, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1, Opt: o}, 1)
 			if err != nil {
 				t.Errorf("%s: %g: %v", k, x, err)
 				continue
@@ -126,7 +122,7 @@ func TestNoOptionStopsAPlayer(t *testing.T) {
 func TestAPlayerAsAVoice(t *testing.T) {
 	s := voicetest.TestSample(true)
 	start := func(delay int) *voices.Player {
-		v, err := voices.NewPlayer(s, voicetest.Rate, delay, voices.Params{Amp: 1, Opt: map[string]float64{"norm": 1, "compress": 1, "lpf": 90}})
+		v, err := voices.NewPlayer(s, voicetest.Rate, delay, voices.Params{Amp: 1, Opt: map[string]float64{"norm": 1, "compress": 1, "lpf": 90}}, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -165,7 +161,7 @@ func TestControlOnASample(t *testing.T) {
 	for i := range s.Left {
 		s.Left[i] = 1
 	}
-	v, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1})
+	v, err := voices.NewPlayer(s, voicetest.Rate, 0, voices.Params{Amp: 1}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
