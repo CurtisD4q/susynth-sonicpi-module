@@ -39,6 +39,7 @@ var synths = map[string]nativeMaker{
 	"rodeo":           newRodeo,
 	"pretty_bell":     newBellSynth([]bellPart{{1, 0.5, 1}, {4, 0.25, 0.5}, {6.8, 0.125, 0.25}}),
 	"dull_bell":       newBellSynth([]bellPart{{0.56, 0.5, 1}, {1.19, 0.25, 0.5}, {3, 0.125, 0.25}, {3.76, 0.0625, 0.125}}),
+	"pluck":           newPluck,
 	"chipbass":        newChipbass,
 	"chiplead":        newChiplead,
 	"chipnoise":       newChipnoise,

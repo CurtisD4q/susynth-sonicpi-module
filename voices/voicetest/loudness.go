@@ -5,9 +5,18 @@ import "math"
 // LoudNotes are the notes that a synth's loudness is measured at: C3, C4 and C5.
 var LoudNotes = []float64{48, 60, 72}
 
-// A synth's level is the mean of Times notes, Apart seconds one after the other, as some
+// A synth's level is the mean of some notes, Apart seconds one after the other, as some
 // synths have chance in them.
-const Times, Apart = 4, 6
+const Apart = 2
+
+// Times is how many notes that is. pluck is a scrap of noise, another each time, and one note is
+// some dB louder than the next.
+func Times(synth string) int {
+	if synth == "pluck" {
+		return 40
+	}
+	return 4
+}
 
 // Plain is a note of a synth with nothing else said, a number of times.
 func Plain(synth string, note float64, times, apart int) ([][2]float32, error) {

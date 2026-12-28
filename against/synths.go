@@ -14,12 +14,12 @@ import (
 // says how far from it this module's is.
 func synths(s server, record bool) error {
 	const table = "voices/testdata/sonicpi.tsv"
-	const apart, times = voicetest.Apart, voicetest.Times
+	const apart = voicetest.Apart
 	var out strings.Builder
 	out.WriteString("synth\tnote\tLUFS\tpeak\n")
 	fmt.Println("synth            note  Sonic Pi         here             louder here by")
 	for _, name := range voices.Names() {
-		design := "sonic-pi-" + name
+		design, times := "sonic-pi-"+name, voicetest.Times(name)
 		if d, ok := map[string]string{"sine": "sonic-pi-beep", "mod_beep": "sonic-pi-mod_sine"}[name]; ok {
 			design = d
 		}
@@ -28,7 +28,7 @@ func synths(s server, record bool) error {
 			for i := range times {
 				plays = append(plays, play{at: float64(i * apart), design: design, opt: map[string]float64{"note": note}})
 			}
-			x, err := s.render(times*apart, plays, nil, nil)
+			x, err := s.render(float64(times*apart), plays, nil, nil)
 			if err != nil {
 				return err
 			}

@@ -137,11 +137,11 @@ func TestEverySynthIsAsLoudAsSonicPis(t *testing.T) {
 			t.Parallel()
 			var is float64
 			for _, note := range voicetest.LoudNotes {
-				x, err := voicetest.Plain(name, note, voicetest.Times, voicetest.Apart)
+				x, err := voicetest.Plain(name, note, voicetest.Times(name), voicetest.Apart)
 				if err != nil {
 					t.Fatal(err)
 				}
-				l, _ := voicetest.Levels(x, voicetest.Times)
+				l, _ := voicetest.Levels(x, voicetest.Times(name))
 				is += l / float64(len(voicetest.LoudNotes))
 			}
 			const most = 1.0

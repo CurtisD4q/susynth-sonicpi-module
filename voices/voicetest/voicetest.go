@@ -62,6 +62,7 @@ var of = map[string][]option{
 	"subpulse":     {{"sub_amp", 0, 2}, {"sub_detune", -24, 0}},
 	"winwood_lead": {{"lfo_width", 0, 0.1}, {"lfo_rate", 1, 12}, {"ramp_ratio", 0, 1}, {"ramp_length", 0, 1}},
 	"bass_highend": {{"drive", 0.5, 5}},
+	"pluck":        {{"noise_amp", 0, 1}, {"max_delay_time", 0.05, 0.2}, {"pluck_decay", 1, 60}, {"coef", -1, 1}},
 	"chiplead":     {{"width", 0, 2.99}},
 	"chipnoise":    {{"freq_band", 0, 15.99}},
 	"rodeo":        {{"rq", 0.1, 1}, {"use_chorus", 0, 1.99}, {"use_compressor", 0, 1.99}},
@@ -81,6 +82,7 @@ const (
 var Changed = map[string]string{
 	"saw": design, "mod_saw": design, "square": design, "pulse": design, "mod_pulse": design, "dpulse": design,
 	"tri": design, "mod_tri": design, "dtri": design, "fm": design, "mod_fm": design, "mod_sine": design, "mod_beep": design,
+	"pluck":    "SuperCollider's Pluck, as in Sonic Pi's design, in place of one of the older program's own",
 	"mod_dsaw": "the triangle of mod_wave: starts from the top, as in Sonic Pi's design; its level in the design is 1.3; " + leak,
 	"pnoise":   "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
 	"dsaw":     leak, "bass_foundation": leak, "bass_highend": leak, "winwood_lead": leak, "tb303": leak,
