@@ -769,7 +769,9 @@ QUIET = %i[use_bpm use_synth use_synth_defaults use_sample_defaults use_merged_s
            use_random_seed use_random_source use_transpose use_octave use_debug use_cue_logging use_osc use_real_time
            use_sched_ahead_time use_arg_checks use_timing_guarantees use_midi_defaults use_bpm_mul use_sample_bpm
            load_sample load_samples set get define defonce ndefine comment puts print p require ring scale chord knit
-           range spread bools line note rand rand_i rrand rrand_i dice one_in choose shuffle set_volume! sleep wait sync cue].freeze
+           range spread bools line note rand rand_i rrand rrand_i dice one_in choose shuffle set_volume! sleep wait sync cue
+           with_fx with_bpm with_synth with_synth_defaults with_sample_defaults with_transpose with_octave with_random_seed
+           with_random_source control density].freeze
 
 # __inside_texts finds the lines of here-documents (<<~TEXT), which Ruby's tree
 # does not place.

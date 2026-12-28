@@ -87,7 +87,7 @@ func TestASetIsRead(t *testing.T) {
 		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 60"},
 		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 60"},
 		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 60"},
-		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4, main 1-1", "", "tempo 60"},
+		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 60"},
 		// as it is typed: what Ruby cannot read still has its loops
 		{"use_bpm 90\nlive_loop :a do\n  play 60,\n  sleep 1\n\nlive_loop :b do\n  sleep 1\nend\n", "a 2-4, b 6-7", "", "tempo 90, 4 wrong"},
 	} {
