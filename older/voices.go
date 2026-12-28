@@ -33,7 +33,23 @@ const (
 
 // apart are the examples that are not to sound as they did, and why.
 var apart = map[string]string{
-	"algomancer/cloud_beat": "it plays pnoise",
+	"algomancer/blockgame":      "it gives beep a cutoff:, which Sonic Pi's does not have",
+	"algomancer/cloud_beat":     "it plays pnoise",
+	"algomancer/sonic_dreams":   "it plays fm, mod_pulse and mod_saw",
+	"illusionist/fm_noise":      "it plays fm",
+	"incubation/crushed":        "it plays mod_fm",
+	"incubation/orchard_improv": "it plays tri",
+	"incubation/syncer":         "it plays mod_saw",
+	"magician/acid":             "it plays fm",
+	"magician/compus_beats":     "it plays mod_pulse",
+	"sorcerer/bach":             "it gives beep a cutoff:, which Sonic Pi's does not have",
+	"sorcerer/driving_pulse":    "it plays mod_pulse",
+	"sorcerer/lorezzed":         "it plays fm and square",
+	"sorcerer/monday_blues":     "it plays mod_saw",
+	"sorcerer/square_skit":      "it plays square",
+	"wizard/blimp_zones":        "it plays fm",
+	"wizard/blip_rhythm":        "it plays tri",
+	"wizard/time_machine":       "it plays pulse",
 }
 
 func voicesCheck(work string, record bool) error {

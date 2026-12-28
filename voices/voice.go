@@ -10,6 +10,7 @@ package voices
 import (
 	"fmt"
 	"math"
+	"strings"
 )
 
 // Params are what a note is played with.
@@ -27,14 +28,6 @@ type Params struct {
 	EnvShape int
 	EnvCurve float64
 
-	// Cutoff and Res are the low-pass of a synth that has none of its own
-	// (OwnFilter), in Hz (0: none) and 0..1.
-	Cutoff, Res float64
-	// CutoffMin turns on that filter's envelope: the cutoff moves between
-	// CutoffMin and Cutoff (Hz) as CutoffEnv goes from 0 to 1.
-	CutoffMin float64
-	CutoffEnv EnvTimes
-
 	// Opt has the synth's other options by Sonic Pi's names for them, their
 	// times in seconds; one that is not there is as the synth has it.
 	Opt map[string]float64
@@ -46,17 +39,9 @@ type Voice struct {
 	delay  int
 	t      int
 	gl, gr float32
-	phase  float64
-	phase2 float64
-	fmDown *hbDown // fm: twice the rate and back, for a note whose sidebands pass half the rate
-	fmDone bool    // whether it needs that has been worked out
 	freq   float64
 	rng    uint32
-	lp     float32
 	env    Envelope
-	fenv   Envelope // the filter envelope, when cutoffMin > 0
-
-	cutoffMin, cutoffMax, res float64
 
 	killed    bool
 	killStart int
@@ -68,21 +53,18 @@ type Voice struct {
 	// after the note ends.
 	dc [2]dcBlock
 
-	fl     [2]Filter // left (or both), right
 	stereo bool
 	right  float32 // the right channel of the current stereo frame
 
 	// control (control.go): nil until a control touches the voice
-	amp0, pan0, lpf0, res0 float64
-	ctl                    *controlled
-	pend                   []pendingCtl
+	amp0, pan0 float64
+	ctl        *controlled
+	pend       []pendingCtl
 
-	so     synthOpts // options.go
-	wave   wave      // a synth of plain waves
-	nat    *native   // designs.go: one of Sonic Pi's designs, ported as it is
-	envNow float64   // the amplitude envelope now, for a design that uses it inside
-	trim   float32   // this wave's level against Sonic Pi's
-	lvl    float32   // this synth's level
+	nat    *native // designs.go: one of Sonic Pi's designs, ported as it is
+	sweep  *sweep  // sweep.go: what moves the note of a mod_ synth (nil: nothing)
+	envNow float64 // the amplitude envelope now, for a design that uses it inside
+	lvl    float32 // this synth's level
 }
 
 // New starts a note on the Sonic Pi synth called name. delay is the number of
@@ -93,30 +75,26 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 	if !ok {
 		return nil, fmt.Errorf("the synth :%s does not exist", name)
 	}
-	v := &Voice{sr: float64(sr), delay: delay, rng: seed*2654435761 + 12345, wave: d.wave, trim: d.trim}
+	v := &Voice{sr: float64(sr), delay: delay, rng: seed*2654435761 + 12345}
 	v.lvl = d.level * float32(math.Pow(10, d.even/20))
 	g := ampOf(p.Amp)
 	pan := math.Max(-1, math.Min(1, p.Pan))
 	ang := (pan + 1) * math.Pi / 4
 	v.gl = float32(g * math.Cos(ang))
 	v.gr = float32(g * math.Sin(ang))
-	v.amp0, v.pan0, v.lpf0, v.res0 = g, pan, p.Cutoff, p.Res
-	for ch := range v.fl {
-		if p.Cutoff > 0 {
-			v.fl[ch] = NewLowPass(p.Cutoff, p.Res, v.sr)
-		}
-	}
+	v.amp0, v.pan0 = g, pan
 	v.freq = 440 * math.Pow(2, (p.Note-69)/12)
-	v.initOpts(p.Opt)
-	if d.design != nil {
-		v.nat = d.design(v, func(k string, d float64) float64 {
-			if x, ok := p.Opt[k]; ok {
-				return x
-			}
-			return d
-		})
-		v.stereo = v.nat.lr != nil
+	o := func(k string, d float64) float64 {
+		if x, ok := p.Opt[k]; ok {
+			return x
+		}
+		return d
 	}
+	if strings.HasPrefix(name, "mod_") {
+		v.sweep = newSweep(o)
+	}
+	v.nat = d.design(v, o)
+	v.stereo = v.nat.lr != nil
 	rel := 0.08
 	if p.Release > 0 {
 		rel = p.Release
@@ -126,11 +104,6 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 	v.env = NewEnvelope(v.sr, EnvTimes{Attack: p.Attack, Decay: p.Decay, Sustain: sus, Release: rel,
 		AttackLevel: p.AttackLevel, DecayLevel: p.DecayLevel, SustainLevel: p.SustainLevel,
 		Shape: p.EnvShape, Curve: p.EnvCurve})
-	if p.CutoffMin > 0 && p.Cutoff > p.CutoffMin {
-		v.fenv = NewEnvelope(v.sr, p.CutoffEnv)
-		v.cutoffMin, v.cutoffMax, v.res = p.CutoffMin, p.Cutoff, p.Res
-		v.sweep()
-	}
 	return v, nil
 }
 
@@ -167,15 +140,9 @@ func (v *Voice) Next() (float32, float32) {
 	}
 	s := v.tone()
 	v.t++
-	if v.fl[0].Active() {
-		s = v.fl[0].Process(s)
-	}
 	r := s
 	if v.stereo { // pan works as balance
 		r = v.right
-		if v.fl[1].Active() {
-			r = v.fl[1].Process(r)
-		}
 	}
 	if v.killed {
 		fade := 1 - float32(v.t-v.killStart)/(0.005*float32(v.sr))
@@ -193,29 +160,12 @@ func (v *Voice) Next() (float32, float32) {
 // headroom below Sonic Pi's level.
 const ToneGain = 0.9
 
-// sweepEvery is how often (samples) the filter envelope moves the cutoff.
-const sweepEvery = 16
-
-// sweep sets the low-pass cutoff from the filter envelope: between the
-// minimum and maximum cutoff, evenly in pitch.
-func (v *Voice) sweep() {
-	var e float64
-	for i := 0; i < sweepEvery; i++ {
-		e = float64(v.fenv.Next())
-	}
-	hz := v.cutoffMin * math.Pow(v.cutoffMax/v.cutoffMin, e)
-	for ch := range v.fl {
-		v.fl[ch].Set(hz, v.res, v.sr)
-		v.fl[ch].Snap()
-	}
-}
-
 func (v *Voice) tone() float32 {
-	if v.so.mod == nil {
+	if v.sweep == nil {
 		return v.toneBody()
 	}
 	base := v.freq
-	v.freq = base * math.Pow(2, v.so.mod.semis(float64(v.t)/v.sr)/12)
+	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t)/v.sr)/12)
 	s := v.toneBody()
 	v.freq = base
 	return s
@@ -227,22 +177,16 @@ func (v *Voice) toneBody() float32 {
 		return 0
 	}
 	env := v.env.Next()
-	if v.cutoffMin > 0 && v.t%sweepEvery == 0 && v.t > 0 {
-		v.sweep()
+	v.envNow = float64(env)
+	if v.nat.own {
+		env = 1
 	}
-	if v.nat != nil {
-		v.envNow = float64(env)
-		if v.nat.own {
-			env = 1
-		}
-		if v.nat.lr != nil {
-			l, r := v.nat.lr()
-			v.right = float32(v.dc[1].run(r)) * env * ToneGain * v.lvl
-			return float32(v.dc[0].run(l)) * env * ToneGain * v.lvl
-		}
-		return float32(v.dc[0].run(v.nat.next())) * env * ToneGain * v.lvl
+	if v.nat.lr != nil {
+		l, r := v.nat.lr()
+		v.right = float32(v.dc[1].run(r)) * env * ToneGain * v.lvl
+		return float32(v.dc[0].run(l)) * env * ToneGain * v.lvl
 	}
-	return float32(v.dc[0].run(float64(v.plain(env)))) * env * ToneGain * v.trim * v.lvl
+	return float32(v.dc[0].run(v.nat.next())) * env * ToneGain * v.lvl
 }
 
 // maxAmp is the most amp a sound is given. amp is not capped at a level a

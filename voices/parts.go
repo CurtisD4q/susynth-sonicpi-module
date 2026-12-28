@@ -283,6 +283,12 @@ func pulseBL(p, dt, w float64) float64 {
 	return 0.5 * pulseRamp(p, dt, w)
 }
 
+// lfTriBL is lfTriAt, band-limited.
+func lfTriBL(p, dt float64) float64 {
+	p += 0.75
+	return triBL(p-math.Floor(p), dt)
+}
+
 // osc is a phase accumulator.
 type osc struct{ p float64 }
 
