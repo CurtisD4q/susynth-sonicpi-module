@@ -566,18 +566,133 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 	}
 }
 
-func newDsaw(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 100)}
-	det := v.so.detune
-	var a, b osc
-	var lp butter
-	nz := newNormalizer(1, 0.01, v.sr)
-	return &native{
-		next: func() float64 {
+// newBeep is a sine and no more, from phase_offset: of a cycle on. It has no
+// filter: cutoff: does nothing to it.
+func newBeep(v *Voice, o func(string, float64) float64) *native {
+	p := 2 * math.Pi * o("phase_offset", 0)
+	return &native{next: func() float64 {
+		p += v.freq * 2 * math.Pi / v.sr
+		return float64(float32(math.Sin(p)))
+	}}
+}
+
+// filtered is how Sonic Pi makes its plain synths (basic.clj): a wave, a low-pass
+// filter at cutoff:, and a normaliser, which brings what is left back to full
+// level. gain is the design's amp-fudge.
+func filtered(gain float64, wave func(v *Voice, o func(string, float64) float64) func() float64) nativeMaker {
+	return func(v *Voice, o func(string, float64) float64) *native {
+		cut := &cutoffHolder{midi: o("cutoff", 100)}
+		x := wave(v, o)
+		var lp butter
+		nz := newNormalizer(1, 0.01, v.sr)
+		return &native{
+			next: func() float64 { return gain * nz.run(lp.low(x(), cut.hz(), v.sr)) },
+			cut:  func(m float64) { cut.midi = m },
+			cur:  func() float64 { return cut.midi },
+		}
+	}
+}
+
+func sineWave(v *Voice, _ func(string, float64) float64) func() float64 {
+	var p osc
+	return func() float64 { return math.Sin(2 * math.Pi * p.step(v.freq/v.sr)) }
+}
+
+func sawWave(v *Voice, _ func(string, float64) float64) func() float64 {
+	var p osc
+	return func() float64 {
+		dt := v.freq / v.sr
+		return sawBL(p.step(dt), dt)
+	}
+}
+
+func squareWave(v *Voice, _ func(string, float64) float64) func() float64 {
+	var p osc
+	return func() float64 {
+		dt := v.freq / v.sr
+		return pulseBL(p.step(dt), dt, 0.5)
+	}
+}
+
+func pulseWave(v *Voice, o func(string, float64) float64) func() float64 {
+	w := o("pulse_width", 0.5)
+	var p osc
+	return func() float64 {
+		dt := v.freq / v.sr
+		return pulseBL(p.step(dt), dt, w)
+	}
+}
+
+func triWave(v *Voice, _ func(string, float64) float64) func() float64 {
+	var p osc
+	return func() float64 {
+		dt := v.freq / v.sr
+		return lfTriBL(p.step(dt), dt)
+	}
+}
+
+// two is a wave twice, the second detune: semitones over the first.
+func two(wave func(p, dt float64) float64) func(v *Voice, o func(string, float64) float64) func() float64 {
+	return func(v *Voice, o func(string, float64) float64) func() float64 {
+		det := o("detune", 0.1)
+		var a, b osc
+		return func() float64 {
 			d1 := v.freq / v.sr
 			d2 := d1 * math.Pow(2, det/12)
-			s := sawBL(a.step(d1), d1) + sawBL(b.step(d2), d2)
-			return 1.1 * nz.run(lp.low(0.5*s, cut.hz(), v.sr))
+			s := wave(a.step(d1), d1) + wave(b.step(d2), d2)
+			return 0.5 * s
+		}
+	}
+}
+
+func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
+	w1, w2 := o("pulse_width", 0.5), o("dpulse_width", -1)
+	if w2 < 0 {
+		w2 = w1
+	}
+	det := o("detune", 0.1)
+	var a, b osc
+	return func() float64 {
+		d1 := v.freq / v.sr
+		d2 := d1 * math.Pow(2, det/12)
+		return (pulseBL(a.step(d1), d1, w1) + pulseBL(b.step(d2), d2, w2)) / 2
+	}
+}
+
+// newFM is a sine whose frequency another sine moves: divisor: times slower, by
+// depth: times the note's own frequency, as far as the envelope is up. It then
+// goes through a low-pass filter at cutoff:, and no normaliser.
+//
+// Its sidebands spread a modulator's width apart, out to about (index + 1) of
+// them either side (Carson's rule): high notes at a large depth: pass half the
+// sample rate and would fold back as tones that are not in the note. Such a
+// note is made at twice the rate and filtered back down.
+func newFM(v *Voice, o func(string, float64) float64) *native {
+	cut := &cutoffHolder{midi: o("cutoff", 100)}
+	div, depth := math.Max(o("divisor", 2), 1e-3), o("depth", 1)
+	var carrier, modulator osc
+	var lp butter
+	steps := 1.0
+	var down *hbDown
+	if v.freq+(math.Abs(depth)*div+1)*v.freq/div > 0.45*v.sr {
+		steps, down = 2, newHBDown(halfband(stageTaps(0)))
+	}
+	sine := func(p float64) float64 { return math.Sin(2 * math.Pi * p) }
+	at := func() float64 {
+		m := sine(modulator.step(v.freq / div / v.sr / steps))
+		return sine(carrier.step(v.freq * (1 + v.envNow*depth*m) / v.sr / steps))
+	}
+	return &native{
+		next: func() float64 {
+			var x float64
+			if down == nil {
+				x = at()
+			} else {
+				down.push(at())
+				down.push(at())
+				x = down.out()
+			}
+			return lp.low(x, cut.hz(), v.sr)
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },

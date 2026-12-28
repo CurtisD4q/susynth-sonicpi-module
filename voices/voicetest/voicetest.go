@@ -11,6 +11,7 @@ import (
 	"hash/fnv"
 	"math"
 	"math/rand"
+	"strings"
 
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices"
 )
@@ -69,10 +70,15 @@ var of = map[string][]option{
 		{"rs_onset", 0, 0.3}, {"rs_freq_var", 0, 0.5}, {"rs_amplitude_depth", 0, 0.5}, {"rs_pan_depth", 0, 1}, {"rs_pitch_depth", 0, 0.05}},
 }
 
+const design = "Sonic Pi's own design, in place of one of the older program's"
+
 // Changed are the synths that are not to sound as they did in the older program,
 // and why. The sums of these are of what they play here.
 var Changed = map[string]string{
-	"pnoise": "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
+	"saw": design, "mod_saw": design, "square": design, "pulse": design, "mod_pulse": design, "dpulse": design,
+	"tri": design, "mod_tri": design, "dtri": design, "fm": design, "mod_fm": design, "mod_sine": design, "mod_beep": design,
+	"mod_dsaw": "the triangle of mod_wave: starts from the top, as in Sonic Pi's design",
+	"pnoise":   "SuperCollider's PinkNoise, in place of a filter whose page states no licence",
 }
 
 // any are options that more than one synth has. One that does not have it goes
@@ -108,20 +114,12 @@ func Of(synth string) []Note {
 			p.Opt["attack_level"], p.Opt["decay_level"], p.Opt["sustain_level"] = p.AttackLevel, p.DecayLevel, p.SustainLevel
 		}
 		options := append(append([]option{}, any...), of[synth]...)
-		if n%5 == 0 {
+		if strings.HasPrefix(synth, "mod_") {
 			options = append(options, mod...)
 		}
-		if voices.OwnFilter(synth) {
-			options = append(options, option{"cutoff", 20, 130}, option{"res", 0, 0.99})
-		} else if n%2 == 0 {
-			p.Cutoff, p.Res = in(40, 15000), in(0, 1)
-			if n%4 == 0 {
-				p.CutoffMin = in(20, p.Cutoff)
-				p.CutoffEnv = voices.EnvTimes{Attack: p.Attack, Decay: p.Decay, Sustain: sustain, Release: p.Release, AttackLevel: 1}
-			}
-		}
-		for i, o := range options {
-			if v := in(o.lo, o.hi); maybe(2) || n%5 == 0 && i >= len(any)+len(of[synth]) {
+		options = append(options, option{"cutoff", 20, 130}, option{"res", 0, 0.99})
+		for _, o := range options {
+			if v := in(o.lo, o.hi); maybe(2) {
 				p.Opt[o.name] = v
 			}
 		}
@@ -141,6 +139,9 @@ func Of(synth string) []Note {
 					}
 				}
 				c.Kill = maybe(9)
+				if synth == "beep" || synth == "sine" { // it has no filter, though the older program gave it one
+					c.Cutoff, c.CutoffSlide = math.NaN(), -1
+				}
 				x.Changes = append(x.Changes, c)
 			}
 		}

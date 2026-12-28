@@ -5,7 +5,11 @@
 // module where there is one (../voices.go).
 package synth
 
-import "github.com/susynth/susynth-sonicpi/internal/voices"
+import (
+	"math"
+
+	"github.com/susynth/susynth-sonicpi/internal/voices"
+)
 
 // movedName is the synth of this module that plays one of the older program's
 // waves: it has one for all of Sonic Pi's names that sound alike.
@@ -33,7 +37,10 @@ func moved(v *Voice, note float64, p Params, seed uint32) *voices.Voice {
 	}
 	q := voices.Params{Note: note, Amp: p.Gain, Pan: p.Pan, Attack: p.Attack, Decay: p.Decay, Release: p.Release,
 		AttackLevel: p.AttackLevel, DecayLevel: p.DecayLevel, SustainLevel: p.SustainLevel, EnvShape: p.EnvShape, EnvCurve: p.EnvCurve,
-		Cutoff: p.LPF, Res: p.Res, CutoffMin: p.CutoffMin, CutoffEnv: voices.EnvTimes(p.CutoffEnv), Opt: map[string]float64{}}
+		Opt: map[string]float64{}}
+	if p.LPF > 0 { // cutoff:, on a synth that had no filter of its own there
+		q.Opt["cutoff"] = 69 + 12*math.Log2(p.LPF/440)
+	}
 	for k, x := range p.Opt {
 		if _, short := movedOption[k]; !short {
 			q.Opt[k] = x

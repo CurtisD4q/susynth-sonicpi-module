@@ -7,43 +7,39 @@ import (
 
 // A synth is what one of Sonic Pi's names plays.
 type synth struct {
-	design nativeMaker // one of Sonic Pi's designs (designs.go), or
-	wave   wave        // a plain wave (waves.go)
-	trim   float32     // a plain wave's level against the real synth's, measured by rendering both
+	design nativeMaker // designs.go
 	level  float32     // how far below Sonic Pi's level it sits, so that mixes stay clear of the limiter
 	// even is the dB that brings it to beep's loudness with its own defaults
 	// (the loudest moment of a note, BS.1770, averaged over C3, C4 and C5).
-	// Played as they were, the synths spanned 43 LU, so changing a synth
+	// Played as they were, the older program's synths spanned 43 LU, so changing a synth
 	// changed the mix.
 	even float64
 }
 
-// ported is the level of the synths that follow a design, but for two: 12.9 dB
-// below Sonic Pi's, the median of the plain waves, so that Sonic Pi's balance
-// between them is kept.
+// ported is the level of all but a few: 12.9 dB below Sonic Pi's, so that Sonic
+// Pi's balance between the designs is kept.
 const ported = 0.226
 
 var synths = map[string]synth{
-	"beep":     {wave: sine, trim: 1, level: 0.248, even: -0.17},
-	"sine":     {wave: sine, trim: 1, level: 0.248, even: -0.17},
-	"mod_sine": {wave: sine, trim: 1, level: 0.248, even: -0.17},
-	"mod_beep": {wave: sine, trim: 1, level: 0.248, even: -0.17},
-	"saw":      {wave: saw, trim: 0.785, level: 0.316, even: 1.61},
-	"mod_saw":  {wave: saw, trim: 0.785, level: 0.316, even: 1.61},
+	"beep": {design: newBeep, level: 0.248, even: -0.17},
+	"sine": {design: newBeep, level: 0.248, even: -0.17}, // Sonic Pi's other name for beep
 
-	"square":    {wave: square, trim: 1.17, level: 0.211, even: 1.27},
-	"pulse":     {wave: square, trim: 1.17, level: 0.211, even: 1.27},
-	"mod_pulse": {wave: square, trim: 1.17, level: 0.211, even: 1.27},
-	"dpulse":    {wave: twoPulses, trim: 1, level: 0.285, even: -3.56},
+	"mod_sine":  {design: filtered(1, sineWave), level: ported, even: 0.83},
+	"mod_beep":  {design: filtered(1, sineWave), level: ported, even: 0.83}, // its other name for mod_sine
+	"saw":       {design: filtered(0.8, sawWave), level: ported, even: 4.43},
+	"mod_saw":   {design: filtered(0.8, sawWave), level: ported, even: 4.19},
+	"square":    {design: filtered(0.8, squareWave), level: ported, even: 0.58},
+	"pulse":     {design: filtered(0.8, pulseWave), level: ported, even: 0.58},
+	"mod_pulse": {design: filtered(0.8, pulseWave), level: ported, even: 0.51},
+	"dpulse":    {design: filtered(1.1, twoPulses), level: ported, even: -0.23},
+	"tri":       {design: filtered(1.4, triWave), level: ported, even: -0.60},
+	"mod_tri":   {design: filtered(1.5, triWave), level: ported, even: -1.39},
+	"dtri":      {design: filtered(1.1, two(lfTriBL)), level: ported, even: 0.40},
+	"fm":        {design: newFM, level: ported, even: 1.20},
+	"mod_fm":    {design: newFM, level: ported, even: 1.15},
+	"dsaw":      {design: filtered(1.1, two(sawBL)), level: 0.237, even: 1.66},
+	"mod_dsaw":  {design: filtered(1.1, two(sawBL)), level: 0.237, even: 1.66},
 
-	"tri":     {wave: tri, trim: 1.44, level: 0.174, even: 1.47},
-	"mod_tri": {wave: tri, trim: 1.44, level: 0.174, even: 1.47},
-	"dtri":    {wave: twoTris, trim: 1.72, level: 0.178, even: 0.47},
-	"fm":      {wave: fm, trim: 1.33, level: 0.188, even: 2.59},
-	"mod_fm":  {wave: fm, trim: 1.33, level: 0.188, even: 2.59},
-
-	"dsaw":            {design: newDsaw, level: 0.237, even: 1.66},
-	"mod_dsaw":        {design: newDsaw, level: 0.237, even: 1.66},
 	"supersaw":        {design: newSupersaw, level: ported, even: 7.36},
 	"tb303":           {design: newTB303, level: ported, even: 4.80},
 	"zawa":            {design: newZawa, level: ported, even: 0.22},
@@ -80,10 +76,6 @@ func Has(name string) bool {
 	_, ok := synths[name]
 	return ok
 }
-
-// OwnFilter reports whether the synth called name has a filter of its own, which
-// reads cutoff and res from Params.Opt. The others have Params.Cutoff.
-func OwnFilter(name string) bool { return synths[name].design != nil }
 
 // Shape is the amplitude envelope's shape (SuperCollider's: 1 linear, 2
 // exponential, 3 sine, 4 welch, 5 custom with a curve, 6 squared, 7
