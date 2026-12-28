@@ -41,7 +41,7 @@ var tries = map[string]func(dir, addr string) error{
 		_, _, e := syscall.RawSyscall6(sysReadv, uintptr(os.Getpid()), 0, 0, 0, 0, 0)
 		return none(e)
 	},
-	"tgkill, of another process": func(string, string) error {
+	"tgkill, with other arguments": func(string, string) error {
 		_, _, e := syscall.RawSyscall(syscall.SYS_TGKILL, uintptr(parent), uintptr(parent), 0)
 		return none(e)
 	},
