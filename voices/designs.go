@@ -20,6 +20,7 @@ type native struct {
 	cut  func(midi float64)    // control cutoff: (a MIDI note); nil if the synth has none
 	cur  func() float64        // the cutoff now, as a MIDI note
 	own  bool                  // the synth applies its amplitude envelope itself
+	pans bool                  // and its pan (v.panNow), at Pan2's gains
 }
 
 // nativeMaker builds a native voice. o reads an option by Sonic Pi's name,
@@ -510,10 +511,11 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 	}
 	sine, _ := blitTables()
 	n := 0
-	// of the low and the high part: its level, and Pan2's gains with the centre at 1
+	// of the low and the high part: its level, and Pan2's gains
 	var part [2]struct{ level, left, right moving }
 	return &native{
-		own: true,
+		own:  true,
+		pans: true,
 		lr: func() (float64, float64) {
 			if n%blockLen == 0 {
 				pitch := v.freq * (1 + pv.next()) * blitSize * 65536 / v.sr
@@ -522,9 +524,9 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 				}
 				for i, m := range [2][2]*vibrato{{lt, lp}, {ht, hp}} {
 					part[i].level.set(1 + m[0].next())
-					a := (clamp(m[1].next(), -1, 1) + 1) * math.Pi / 4
-					part[i].left.set(math.Cos(a) * math.Sqrt2)
-					part[i].right.set(math.Sin(a) * math.Sqrt2)
+					a := (clamp(m[1].next()+v.panNow, -1, 1) + 1) * math.Pi / 4
+					part[i].left.set(math.Cos(a))
+					part[i].right.set(math.Sin(a))
 				}
 			}
 			n++
@@ -539,7 +541,8 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 			l, h := lo.run(x)*part[0].level.next(), hi.run(x)*part[1].level.next()
 			L := l*part[0].left.next() + h*part[1].left.next()
 			R := l*part[0].right.next() + h*part[1].right.next()
-			return L / (1 + math.Abs(L)) * 4, R / (1 + math.Abs(R)) * 4
+			const full = 4 * math.Sqrt2 // the voice's own gains have the pan in the middle
+			return L / (1 + math.Abs(L)) * full, R / (1 + math.Abs(R)) * full
 		},
 	}
 }
@@ -549,7 +552,8 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 	rq := 1 - o("res", 0.7)
 	p := [5]pulse{newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr)}
 	nz := newNormalizer(1, 0.01, v.sr)
-	lfn := newLFNoise1(0.2, v)
+	wander := newLFNoise2(0.2, v)
+	drift := moving{}
 	var rl scRLPF
 	var dc leakDC
 	dc.coef = 0.995
@@ -565,7 +569,10 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 			w2 := 0.8 * (1.2 + math.Sin(2*math.Pi*0.3*t) + 0.7) / 2
 			w3 := 0.8 * (1.2 + lfTriAt(0.4*t)) / 2
 			w4 := 0.8 * (1.2 + lfTriAt(0.4*t+0.19/4)) / 2
-			ph5 += (2 + lfn.next()) / v.sr
+			if (n-1)%blockLen == 0 {
+				drift.set(wander.next())
+			}
+			ph5 += (2 + drift.to) / v.sr
 			w5 := 0.8 * (1.2 + lfTriAt(ph5)) / 2
 			s := p[0].next(v.freq, w1) + p[1].next(v.freq, w2) + p[2].next(v.freq, w3) + p[3].next(v.freq, w4) + 0.5*p[4].next(v.freq/2, w5)
 			s = nz.run(s * 0.2)
@@ -672,10 +679,16 @@ func fmSynth(gain float64) nativeMaker {
 		var carrier, modulator osc
 		var lp butter
 		sine := func(p float64) float64 { return math.Sin(2 * math.Pi * p) }
+		var hz moving // the carrier goes to another pitch over a control block, the modulator at once
+		n := 0
 		return &native{
 			next: func() float64 {
+				if n%blockLen == 0 {
+					hz.set(v.freq)
+				}
+				n++
 				m := sine(modulator.step(v.freq / div / v.sr))
-				return gain * lp.low(sine(carrier.step(v.freq*(1+v.envNow*depth*m)/v.sr)), cut.hz(), v.sr)
+				return gain * lp.low(sine(carrier.step(hz.next()*(1+v.envNow*depth*m)/v.sr)), cut.hz(), v.sr)
 			},
 			cut: func(m float64) { cut.midi = m },
 			cur: func() float64 { return cut.midi },
