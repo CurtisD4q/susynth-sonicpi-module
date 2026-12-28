@@ -20,7 +20,7 @@ susynth modules check sonicpi song.rb
 | `runtime.rb` | Sonic Pi's words and the scheduler that runs them, from `susynth-sonicpi` |
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
-| `names.txt` | the names of synths and samples, written by `names.sh` |
+| `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's,** so a set that leaves something to chance plays the same each time, and other notes than in Sonic Pi |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
