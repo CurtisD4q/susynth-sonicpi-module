@@ -3,6 +3,11 @@
 // tests hold the module to that without scsynth.
 //
 //	go run ./against synths     # how loud each synth is: voices/testdata/sonicpi.tsv
+//	go run ./against effects    # nine of the effects: effects/testdata/sonicpi.tsv
+//
+// SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
+// since, and is in Sonic Pi's own engine too. For effects, its LFUGens plug-in was built again
+// from SuperCollider's source at 0f84e2c: with the older one, wobble is a control block out of place.
 //
 // scsynth is not in this repository (Debian and Ubuntu have it as supercollider-server), nor
 // are the designs, which are fetched from Sonic Pi's own repository, at one commit.
@@ -24,7 +29,8 @@ const (
 )
 
 var commands = map[string]func(server, bool) error{
-	"synths": synths,
+	"synths":  synths,
+	"effects": throughEffects,
 }
 
 func main() {
@@ -44,7 +50,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths")
+		return fmt.Errorf("what to hold against Sonic Pi: synths or effects")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {

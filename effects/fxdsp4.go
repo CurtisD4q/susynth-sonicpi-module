@@ -188,13 +188,14 @@ func init() {
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*whammy)
 			gs := math.Max(f.g("grainsize"), 0.001)
-			// A delay that shortens by grainsize every 1/gf seconds raises
-			// the pitch by 1 + grainsize*gf: so the grains run at
-			// (ratio - 1) / grainsize for the interval asked for. Sonic
-			// Pi's ratio / grainsize gave 1 + ratio: transpose: 12 three
-			// times the pitch, an octave and a fifth.
+			// The grains run at the interval's ratio / grainsize, by Sonic Pi's design. A delay
+			// that shortens by grainsize that often raises the pitch to 1 + ratio times
+			// what it was: transpose: 12 is not an octave, but three times the pitch, and
+			// there is no transpose: that leaves it alone
 			ratio := math.Pow(2, clamp(f.g("transpose"), -120, 120)/12) // ten octaves are more than are heard
-			gf := (ratio - 1) / gs
+			gf := ratio / gs
+			pre := f.g("pre_amp")
+			pre *= pre // Sonic Pi's design has it twice
 			for i := 0; i+1 < len(in); i += 2 {
 				// LFSaw(gf, 1.0) for the left, LFSaw(gf, 0.0) for the right; SinOsc windows at -pi/2 and +pi/2
 				for ch := 0; ch < 2; ch++ {
@@ -211,12 +212,8 @@ func init() {
 					}
 					dt := saw*(-gs/2) + f.g("deltime")
 					v := s.d[ch].read(dt * f.sr)
-					s.d[ch].write(float64(in[i+ch]) * f.g("pre_amp"))
-					w := (win + 1) / 2
-					if math.Abs(ratio-1) < 1e-6 {
-						w = 0.5 // unshifted, the grains stand still: an even level
-					}
-					out[i+ch] = float32(s.dc[ch].run(v * w))
+					s.d[ch].write(float64(in[i+ch]) * pre)
+					out[i+ch] = float32(s.dc[ch].run(v * (win + 1) / 2))
 				}
 				s.p1 += 2 * gf / f.sr
 				for s.p1 >= 1 {

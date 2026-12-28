@@ -59,8 +59,8 @@ GPL, "either version 2 of the License, or (at your option) any later version, wi
 versions of this work as long as this notice is included." Those of the MIT licence are in Sonic Pi's
 `LICENSE.md`. `licenses/sonic-pi.txt` has all of these whole, with the copyright lines.
 
-**SuperCollider's own words** (at its commit `0f84e2c`): the seven files named in the table, in `server/plugins/`, each have a notice at
-their head. Six say "Copyright (c) 2002 James McCartney", and `ReverbUGens.cpp` says "Copyright (c) 2005 blackrain". All say
+**SuperCollider's own words** (at its commit `0f84e2c`): the eight files named in the table, in `server/plugins/`, each have a notice at
+their head. Seven say "Copyright (c) 2002 James McCartney", and `ReverbUGens.cpp` says "Copyright (c) 2005 blackrain". All say
 that it "is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
 License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
 version". Its `README.md` says that the whole is under version 3. This module is under version 3.
@@ -99,7 +99,7 @@ version". Its `README.md` says that the whole is under version 3. This module is
 | `rbpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Resonz** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `reverb` | `fxdsp.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's FreeVerb2** (`ReverbUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `rhpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RHPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
-| `ring_mod` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Limiter** (`FilterUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
+| `ring_mod` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's ring1** (`BinaryOpUGens.cpp`); **Limiter** (`FilterUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `rlpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `slicer` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's LagUD and Lag** (`FilterUGens.cpp`); **LFSaw, LFPulse, LFTri and Impulse** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `tanh` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". It calls no filter or delay of SuperCollider's |
@@ -129,8 +129,11 @@ Public License 2.0; it did not name a Secondary License yet.
 - **`pitch_shift`** plays two grains where SuperCollider's plays four, and evens their level, which SuperCollider's does not. With
   `quality: 1` it is another sum, `pvshift.go`: a phase vocoder, by the method of Laroche and Dolson as the
   commit it came in with says (`3d9e3af` of the older repository). That names a method, and no code.
-- **What no source is named for** is this module's own, GPL 3.0: `limits.go`, and `oversample.go` and `adaa.go`, which keep
-  `distortion`, `krush` and `tanh` from sounding harsh. The commits they came in with name no code of anyone's.
+- **What no source is named for** is this module's own, GPL 3.0: `limits.go`. The commit it came in with names no code of anyone's.
+- **`ring_mod`, `whammy`, `compressor`, `wobble`, `vowel`, `eq`, `distortion`, `krush` and `tanh`** were brought to their designs on 28 December 2026, from the
+  files that the table names, read at `68a38d0`, and the units they call, read at `0f84e2c`: `ring1` (`BinaryOpUGens.cpp`), `Compander`, `RLPF` and
+  `RHPF` with a cutoff that moves, and `BLowShelf` and `BHiShelf` (`FilterUGens.cpp`). In two places ours differs on purpose:
+  see [README.md](README.md#where-an-effect-is-not-as-in-sonic-pi).
 - **`reverb`** follows SuperCollider's `FreeVerb2`, which its design calls: its comment names it, and its 24
   delay lengths and the way `room` and `damp` are used are the same. (What goes round a delay line comes back one sample
   sooner in ours.) `FreeVerb2` is in

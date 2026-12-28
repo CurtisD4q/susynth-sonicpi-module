@@ -46,66 +46,48 @@ func noiseOf(n int, a float64) []float64 {
 	return x
 }
 
-// whammy transposes by the interval it is given: transpose: 12 is an
-// octave (it gave a twelfth, three times the pitch), 7 a fifth, -12 an
-// octave down.
+// whammy is as Sonic Pi's design has it: for an interval of ratio r it raises the pitch to
+// 1 + r times what it was, so that transpose: 12 gives an octave and a fifth, and 0 an octave.
 //
-// Its grains restart a dozen times a second, and each restart jumps the
+// Its grains restart some tens of times a second, and each restart jumps the
 // tone's phase by its frequency times the grain's length: on a pure tone
-// the partials land beside the note, by up to half the restart rate,
-// unless that product is whole. That is the effect's rough edge, whatever
-// the interval; so the interval is tested on tones whose phase comes round
-// whole each grain (200, 240 and 280 Hz with 0.075 s grains), in each
+// the partials land beside the note, unless that product is whole. So it is tested on tones whose
+// phase comes round whole each grain (200, 240 and 280 Hz with 0.075 s grains), in each
 // channel (the two run half a grain apart, and can be in opposite phase).
-//
-// On any other tone (a C4 here, at both ends of the range) the partials
-// sit either side, centred on the interval: their power-weighted mean is
-// within 1 cent of it.
-func TestWhammyTransposesByItsInterval(t *testing.T) {
-	for _, tr := range []float64{12, -12} {
-		f := midiHz(60)
-		want := f * math.Pow(2, tr/12)
-		l, r := throughFXLR("whammy", map[string]float64{"transpose": tr}, audiotest.Sine(48000, f, 48000*4), 0.5)
-		for ch, out := range [][]float64{l, r} {
-			p := audiotest.Spectrum(out)
-			hz := 48000 / float64(len(p)*2)
-			var m, w float64
-			for k := int((want - 40) / hz); k <= int((want+40)/hz); k++ {
-				m += p[k] * float64(k) * hz
-				w += p[k]
-			}
-			if c := cents(m/w, want); math.Abs(c) > 1 {
-				t.Errorf("whammy transpose %+.0f on C4, channel %d: centred %+.1f cents from the interval", tr, ch, c)
-			}
-		}
-	}
-	for _, tr := range []float64{12, 7, 5, -12} {
+func TestWhammyIsAsInSonicPi(t *testing.T) {
+	for _, tr := range []float64{12, 7, 0, -12} {
 		for _, f := range []float64{200, 240, 280} {
-			want := f * math.Pow(2, tr/12)
+			want := f * (1 + math.Pow(2, tr/12))
 			l, r := throughFXLR("whammy", map[string]float64{"transpose": tr}, audiotest.Sine(48000, f, 48000*3), 0.5)
 			for ch, x := range [][]float64{l, r} {
 				if c := cents(pitchNear(x, want), want); math.Abs(c) > 2 {
-					t.Errorf("whammy transpose %+.0f on %.0f Hz, channel %d: %+.1f cents from the interval", tr, f, ch, c)
+					t.Errorf("whammy transpose %+.0f on %.0f Hz, channel %d: %+.1f cents from %.0f Hz", tr, f, ch, c, want)
 				}
 			}
 		}
 	}
-	// transpose: 0 plays the sound unchanged in pitch
-	in := audiotest.Sine(48000, 220, 48000*2)
-	if c := cents(pitchNear(throughFX("whammy", map[string]float64{"transpose": 0}, in, 0.5), 220), 220); math.Abs(c) > 1 {
-		t.Errorf("whammy transpose 0: %+.1f cents", c)
+	// its pre_amp: counts twice there
+	in := audiotest.Sine(48000, 220, 48000)
+	whole, half := audiotest.RMS(throughFX("whammy", nil, in, 0.5)), audiotest.RMS(throughFX("whammy", map[string]float64{"pre_amp": 0.5}, in, 0.5))
+	if math.Abs(half/whole-0.25) > 0.001 {
+		t.Errorf("with pre_amp: 0.5 there is %.3f of it, and not a quarter", half/whole)
 	}
 }
 
-// ring_mod multiplies the sound by its carrier: a tone comes out as the
-// sum and difference of the two, with none of the tone itself left.
-func TestRingModIsRingModulation(t *testing.T) {
+// ring_mod adds the sound to the sound times its carrier, as Sonic Pi's design does: a tone
+// comes out with the sum and difference of the two either side of it, each half as loud.
+func TestRingModIsAsInSonicPi(t *testing.T) {
 	f0, fc := 440.0, midicps(30)
-	out := throughFX("ring_mod", map[string]float64{"freq": 30}, audiotest.Sine(48000, f0, 48000*2), 0.5)
+	in := audiotest.Sine(48000, f0, 48000*2)
+	for i := range in {
+		in[i] *= 0.3 // under its limiter
+	}
+	out := throughFX("ring_mod", map[string]float64{"freq": 30}, in, 0.5)
 	at := func(f float64) float64 { return pitchMag(out, f) }
-	dry, side := at(f0), math.Max(at(f0+fc), at(f0-fc))
-	if r := 20 * math.Log10(dry/side); r > -30 {
-		t.Errorf("ring_mod left the tone itself %.1f dB against its sidebands, want under -30", r)
+	for _, f := range []float64{f0 + fc, f0 - fc} {
+		if r := at(f) / at(f0); math.Abs(r-0.5) > 0.01 {
+			t.Errorf("at %.0f Hz there is %.3f of the tone itself, and not a half", f, r)
+		}
 	}
 }
 
