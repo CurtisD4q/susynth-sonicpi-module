@@ -3,6 +3,7 @@ package language_test
 import (
 	"fmt"
 	"math"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -404,7 +405,10 @@ func opens(t *testing.T) (reader, func()) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return r, func() { r.Close() }
+	return r, func() {
+		r.Close()
+		debug.FreeOSMemory()
+	}
 }
 
 // Many notes come a part at a time, and each answer is quick to give.

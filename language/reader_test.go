@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"testing"
 
 	"github.com/tetratelabs/wazero"
@@ -33,6 +34,8 @@ var (
 func TestMain(m *testing.M) { os.Exit(tests(m)) }
 
 func tests(m *testing.M) int {
+	// a copy that is done with is a third of a gigabyte that Go lets go of in its own time
+	debug.SetMemoryLimit(1 << 30)
 	ctx := context.Background()
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, err); return 1 }
 	if readerFile = os.Getenv("READER"); readerFile == "" {
@@ -52,7 +55,7 @@ func tests(m *testing.M) int {
 	if err != nil {
 		return fail(err)
 	}
-	cfg := wazero.NewRuntimeConfig().WithCloseOnContextDone(true).WithMemoryLimitPages(8192)
+	cfg := wazero.NewRuntimeConfig().WithCloseOnContextDone(true).WithMemoryLimitPages(8192).WithMemoryCapacityFromMax(true) // so that it is not copied as it grows
 	if dir := os.Getenv("READER_CACHE"); dir != "" { // compiled once for many runs
 		c, err := wazero.NewCompilationCacheWithDir(dir)
 		if err != nil {
