@@ -147,6 +147,24 @@ MOST_STEPS = 500
 # How often a thread may go on with its time standing still (sleep 0, or two
 # loops that wake each other).
 MOST_STILL = 48
+# How much a set may ask to be worked out for each second of its time, all its loops
+# together. It is counted in sleeps: a sleep or a wait is 1, a note or a thread that
+# starts 4, a line that is printed 1, as they cost. This computer (2.3 GHz) works out
+# some 12,000 in a second. With no bound one loop with a very short sleep takes all
+# the time there is, and the whole set is late, and so silent. It goes by the set's
+# own time and by a count, and never by a clock, so that a set plays the same on every
+# computer. (The busiest of Sonic Pi's examples comes to some 300.)
+MOST_WORK = 8000
+# How many seconds of work a set may be behind before it is looked at. Many notes at
+# one moment are caught up with, and stop nothing (__relieve).
+MOST_BEHIND = 0.5
+NOTE_WORK = 4
+$__work = 0       # what has been done, ever
+$__owed = 0.0     # what has been done beyond what the time so far has room for,
+$__owed_at = 0.0  # as it was then
+$__owed_ok = 0.0  # it was looked at, and the set will catch up: not again before then
+$__gone = {}      # by part, what the threads did that have ended with none left that started them
+
 # How many threads may play at once. Each holds a stack, and Ruby has a fixed
 # amount of memory: with no bound a set that starts one a millisecond and ends
 # none takes all of it, and the language with it.
@@ -221,6 +239,7 @@ def __part_of(name, kind, parent)
 end
 
 def __said(text)
+  $__work += 1
   th = $__cur
   line = th ? __buffer_line(caller_locations(2, 8)) : 0
   __push(th ? th.time : $__now, { kind: "said", part: th ? th.part : "", line: line, text: text })
@@ -279,6 +298,7 @@ SOFTEST = 0.001
 def __event(kind, name, o, th, line, delay = 0.0)
   case kind
   when "p", "s"
+    $__work += NOTE_WORK
     e = { kind: "note", part: th.part, line: line, voice: name.to_s }
     held = (o[:a] || 0) + (o[:d] || 0) + (o[:s] || 0) + (o[:r] || 0)
     if kind == "p"
@@ -327,6 +347,8 @@ def __forget
   [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
+  $__owed = $__owed_at = $__owed_ok = 0.0
+  $__gone.clear
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
@@ -371,11 +393,141 @@ def __cull(run)
   end
 end
 
-def __next_thread = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
+# __next_thread is the one furthest behind; of those at one time a run, and then the
+# one that began first. It is asked at every step, and there may be 300.
+def __next_thread
+  first = at = nil
+  $__run.each do |t|
+    time = t.time
+    next if first && (time > at || (time == at && (first.kind == :run) == (t.kind == :run) ? first.seq < t.seq : time == at && first.kind == :run))
+    first, at = t, time
+  end
+  first
+end
+
+# Work is what a thread did over the last second of its own time, or since it began
+# where that is less: did itself, and had of the threads that it started and that
+# have ended. from is where that second begins, and steps how often it has slept, ever.
+# ended is of threads that are gone ($__gone): how many.
+SusynthWork = Struct.new(:did, :had, :from, :steps, :ended)
+
+# __worked adds to a thread's work, that has now got to a time.
+def __worked(w, did, had, to)
+  w.did += did
+  w.had += had
+  span = to - w.from
+  return unless span > 1.0
+  w.did /= span
+  w.had /= span
+  w.ended = w.ended / span if w.ended
+  w.from = to - 1.0
+end
+
+# __asks is how much a thread asks for in a second, by what it did in the last. One
+# that has slept only a few times is not taken to go on as it began, and one that waits
+# for a cue not to be woken at once.
+def __asks(w, to, waits = false)
+  least = waits ? 1.0 : (w.steps < 10 ? 0.05 : 0.001)
+  (w.did + w.had) / [to - w.from, least].max
+end
+
+# __count counts what a thread did in a step that began at a time.
+def __count(th, began, did)
+  th.work.steps += 1
+  if !th.mute_until.nil? && began < th.mute_until - 1e-9
+    # a new version that catches up with the old one: nothing waits for it, but it is
+    # not to have no end
+    __worked(th.work, did, 0, th.time)
+    __too_much(th) if th.work.did > MOST_WORK
+    return
+  end
+  if $__now > $__owed_at
+    $__owed = [$__owed - ($__now - $__owed_at) * MOST_WORK, 0.0].max
+    $__owed_at = $__now
+  end
+  $__owed += did
+  th.alive ? __worked(th.work, did, 0, th.time) : __left(th, did)
+  return if $__owed <= MOST_WORK * MOST_BEHIND || $__now < $__owed_ok
+  __relieve
+  $__owed_ok = $__now + 0.05
+end
+
+# __relieve has the set ask for no more than there is time for: the loops and threads
+# that ask for the most are stopped until what is left does not. Where it asks for no
+# more than that as it is, it has had much to do at one moment, and catches up.
+def __relieve
+  short = [] # the threads of a loop that is stopped: they end of themselves, or are found the next time
+  loop do
+    waits = $__waiting.values.flatten
+    alive = __threads.reject { |t| __silent?(t) || short.include?(t) }
+    asks = alive.to_h { |t| [t, __asks(t.work, [t.time, $__now].max, waits.include?(t))] }
+    # a thread stands with the one that started it, for as long as that plays
+    kin = alive.group_by { |t| __started_by(t) }
+    all = kin.to_h { |root, ts| [root, ts.sum { |t| asks[t] }] }
+    $__gone.each { |part, w| all[part] = __asks(w, $__now) if w.ended > 20 }
+    return if all.values.sum <= MOST_WORK
+    root, = all.max_by { |_, n| n }
+    if root.is_a?(String) # threads that each start the next, and end: the last goes
+      $__gone.delete(root)
+      th = alive.select { |t| t.part == root }.max_by(&:seq) or next
+    else
+      did = kin[root].sum { |t| t.work.did + t.work.had }
+      th = root
+      th = kin[root].max_by { |t| t.work.did + t.work.had } if (root.work.did + root.work.had) * 2 < did
+      short.concat(kin[root]) if th.equal?(root)
+    end
+    $__owed = [$__owed - th.work.did - th.work.had, 0.0].max
+    __too_much(th)
+  end
+end
+
+# __started_by is the first thread there was, of those that play, on the way to one.
+def __started_by(th)
+  while th.by
+    th.by = th.by.by while th.by && !th.by.alive # what has ended is let go
+    break unless th.by
+    th = th.by
+  end
+  th
+end
+
+# __ended has what a thread did be of the one that started it, as it ends.
+def __ended(th)
+  $__gone[th.part].ended += 1 unless __left(th, th.work.did + th.work.had)
+end
+
+# __left puts what a thread that has ended did to the one that started it, and says
+# whether there is one that plays: else it is of its part's threads that are gone.
+def __left(th, did)
+  th.by = th.by.by while th.by && !th.by.alive
+  if th.by
+    __worked(th.by.work, 0, did, [th.by.time, th.time].max)
+    return true
+  end
+  g = ($__gone[th.part] ||= SusynthWork.new(0.0, 0.0, th.time, 0, 0.0))
+  __worked(g, did, 0, [th.time, g.from].max)
+  false
+end
+
+def __too_much(th)
+  line = th.kind == :loop ? 0 : __buffer_line(th.fiber.backtrace_locations) # a thread's, where it sleeps
+  loc = th.block&.source_location
+  line = loc[1] if line.zero? && loc && loc[0] == "buffer"
+  what = th.kind == :loop ? "live_loop :#{th.name}: " : ""
+  text = "#{what}it plays and sleeps more often than there is time to work out, so it is stopped: make its sleeps longer"
+  unless $__warned[key = [:much, line, what]] # fifty threads of one line are said once
+    $__warned[key] = true
+    __push($__now, { kind: "mistake", part: th.part, line: line, text: text })
+  end
+  th.work.did = th.work.had = 0.0 # it is not the doing of what started it
+  __loop_fallback(th) if th.kind == :loop
+  __finish(th)
+end
 
 def __go_on(th)
-  before = th.time
+  before, work = th.time, $__work
   __step(th)
+  __count(th, before, 1 + $__work - work)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
     __cull(th)
@@ -692,7 +844,7 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  with_fx: "with_fx is not heard yet: its block plays without the effect",
+  with_fx: "with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one",
   control: "control is not heard yet: the sound plays on as it began",
   live_audio: "live_audio is not played yet",
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
@@ -763,9 +915,19 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect (with_fx) or change a sound as it plays (control) yet",
+    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect round a block (with_fx) or change a sound as it plays (control) yet: a comment puts a loop through an effect",
                  "send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
 end
+
+# The effects of this module, by which a set's comments can put a part, or a bus,
+# through one (# drums through echo phase 0.25). They are not this code's own: a
+# test holds the list to effects/. What other modules bring susynth says with its
+# question.
+EFFECTS = %w[
+  autotuner band_eq bitcrusher bpf compressor distortion echo eq filter flanger gverb hpf ixi_techno krush level lpf
+  mono nbpf nhpf nlpf normaliser nrbpf nrhpf nrlpf octaver pan panslicer ping_pong pitch_shift rbpf reverb rhpf
+  ring_mod rlpf slicer tanh tremolo vowel whammy wobble
+].freeze
 
 # ---- the answer ----------------------------------------------------------------------
 
@@ -776,11 +938,12 @@ def __ask(question)
   code.scrub!("\ufffd")
   case q["ask"]
   when "until" then __until(play["to"] || 0, play["most"] || 0)
-  when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play], "description" => __description })
+  when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play fx-names], "description" => __description })
   when "read" then SusynthJSON.write({ "reading" => __read(code) })
   when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], nil, []) })
   when "hints" then SusynthJSON.write({ "mistakes" => __hints(code) })
   when "aimless" then "{}"
+  when "fx-names" then SusynthJSON.write({ "names" => (EFFECTS + (q["effects"] || []).map(&:to_s)).uniq.sort })
   when "run" then SusynthJSON.write({ "mistakes" => __run_set(code, play["run"] || {}) })
   when "came"
     raise "nothing is said to have come in" unless play["came"]
