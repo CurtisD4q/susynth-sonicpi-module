@@ -56,6 +56,7 @@ EOF
 	part "Go's standard library and runtime: PATENTS" "$golic/PATENTS"
 	part "Sonic Pi's synth designs, which the effects were ported from" licenses/sonic-pi.txt
 	part "The Eclipse Public License 2.0, as it is beside the Overtone designs" licenses/epl-2.0.txt
+	part "Overtone, whose instruments some of Sonic Pi's synths follow" licenses/overtone.txt
 } >LICENSE-TEXTS.txt.new
 mv LICENSE-TEXTS.txt.new LICENSE-TEXTS.txt
 echo "LICENSE-TEXTS.txt written, with $kit $version"

@@ -107,6 +107,39 @@ func TestASetIsRead(t *testing.T) {
 	}
 }
 
+// What of Sonic Pi's is not here to be played is said, once, and its notes are given.
+func TestWhatIsNotHereIsSaid(t *testing.T) {
+	r := open(t)
+	const set = "use_synth :piano\nplay 60\nsample :bd_haus\nsample [:hat_bdu].first\nsynth [:kalimba].first\nsample :bd_tek\nsynth :beep\nsleep 1\nsample :bd_haus"
+	texts := func(m []lang.Mistake) (out []string) {
+		for _, x := range m {
+			out = append(out, fmt.Sprintf("%d %v %s", x.Line, x.Warning, x.Text))
+		}
+		return out
+	}
+	if got := texts(run(t, r, lang.Run{Code: set})); len(got) != 0 {
+		t.Errorf("with susynth's own voice: %q", got)
+	}
+	same(t, "what is not here", texts(run(t, r, lang.Run{Code: set, Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})), []string{
+		"1 true the synth :piano isn't in this module; it is silent",
+		"3 true the sample :bd_haus isn't in this module; it is silent",
+	})
+	var said, notes []string
+	for _, e := range plays(t, r, 2) {
+		if strings.Contains(e, "isn't in") {
+			said = append(said, e)
+		} else if !strings.Contains(e, "tempo") {
+			notes = append(notes, e)
+		}
+	}
+	if len(said) != 2 || !strings.Contains(said[0], "sample :hat_bdu") || !strings.Contains(said[1], "synth :kalimba") {
+		t.Errorf("as it plays: %q", said)
+	}
+	if len(notes) != 7 {
+		t.Errorf("%d notes: %q", len(notes), notes)
+	}
+}
+
 // A mistake is said where it is, and what is not heard yet is said too.
 func TestWhatIsSaidOfASet(t *testing.T) {
 	r := open(t)

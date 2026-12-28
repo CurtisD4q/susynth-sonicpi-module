@@ -69,7 +69,10 @@ open no file, start no program and call nowhere, whatever became of the sandbox,
 system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
 another, and has no such wall: it opens memory to share with susynth as it goes.
 
-susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi's synths are not here yet.
+**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
+(`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
+Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
+A sample of the person's own is played by its name, by susynth.
 
 ## What a set may do
 
@@ -87,6 +90,7 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 
 - `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
   sent. Each is said once as the set plays, and by `check`.
+- `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
   set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
   a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or

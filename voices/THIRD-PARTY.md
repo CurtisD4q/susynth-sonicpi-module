@@ -1,7 +1,7 @@
 # What the synths are made from
 
-The synths of Sonic Pi that `voices/` plays, and what each one follows. They are not in the module that is
-given out yet; when they are, this list goes with it, as `language/THIRD-PARTY.md` does.
+The synths of Sonic Pi that `voices/` plays, and what each one follows. They are in the
+helper program, and this list goes with every module it is in (`build.sh` puts it after `THIRD-PARTY.md`).
 
 They came from the older program, [`susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi) 1.4.1
 (`c389060`), whose code was written in Go, following the designs: no file of any project below is here.
@@ -142,7 +142,7 @@ designs, under the MIT License, and calls SuperCollider's **HPF, LPF and LeakDC*
   leaves room: the sum has to pass 3.3 before the limiter acts.
 - The main mixer has a high-pass filter at MIDI note 22 (29 Hz), a low-pass one at 135.5 (20.5 kHz), `LeakDC`, and two more filters at 10 Hz and 20.5 kHz.
   Together they take 8.3 dB at 27.5 Hz (A0), 5.9 at 32.7 (C1), 2.5 at 50, 0.6 at 100, and 0.1 at 220.
-- All of that is linear, so `Mixer` does it to each part by itself, and the sum is the same. **Each part has to go through one, after its effects.** Measured against
+- All of that is linear, so `Mixer` does it to each part by itself, and the sum is the same. **Each part goes through one, after its effects**, as its last stage in the helper (`Part` in `voices/play`, which susynth's `kit/voicehelp` asks for). Measured against
   the two compiled mixers: 130 dB under the sound, where the limiter has nothing to do.
 - Last is a limiter, which is not here: susynth's own does it. It has the same ceiling (0.99), look-ahead and release of 50 ms; Sonic Pi's
   release goes to 400 ms where the sum stays too loud for long.
