@@ -15,7 +15,8 @@ import (
 )
 
 // TestRecord writes, to the file that VOICES names, the sum of what the older
-// program's own code plays for the notes of voicetest.
+// program's own code plays for the notes of voicetest, or this module's where the
+// synth was changed.
 func TestRecord(t *testing.T) {
 	short := map[string]string{}
 	for k, long := range movedOption {
@@ -26,6 +27,14 @@ func TestRecord(t *testing.T) {
 		sy, ok := LookupSynth(name)
 		if !ok {
 			t.Fatalf("the older program has no %s", name)
+		}
+		if _, changed := voicetest.Changed[name]; changed {
+			sum, _, err := voicetest.Sum(name, voicetest.Note.Start)
+			if err != nil {
+				t.Fatal(name, err)
+			}
+			fmt.Fprintln(&out, name, sum)
+			continue
 		}
 		sum, _, err := voicetest.Sum(name, func(n voicetest.Note) (voicetest.Sound, error) {
 			q := n.Params

@@ -49,6 +49,7 @@ var synths = map[string]synth{
 	"zawa":            {design: newZawa, level: ported, even: 0.22},
 	"prophet":         {design: newProphet, level: ported, even: 10.34},
 	"growl":           {design: newGrowl, level: ported, even: 2.02},
+	"hollow":          {design: newHollow, level: ported, even: 16.45},
 	"subpulse":        {design: newSubpulse, level: ported, even: 5.37},
 	"winwood_lead":    {design: newWinwoodLead, level: ported, even: 9.01},
 	"bass_foundation": {design: newBassFoundation, level: ported, even: 6.77},
@@ -65,6 +66,7 @@ var synths = map[string]synth{
 	"chipnoise": {design: newChipnoise, level: ported, even: 4.91},
 
 	"noise":  {design: noiseSynth(whiteSrc, 0.9), level: ported, even: 5.73},
+	"pnoise": {design: noiseSynth(pinkSrc, 3), level: ported, even: 7.35},
 	"bnoise": {design: noiseSynth(brownSrc, 1.2), level: ported, even: 4.06},
 	"gnoise": {design: noiseSynth(graySrc, 1), level: ported, even: 1.68},
 	"cnoise": {design: noiseSynth(clipSrc, 0.6), level: ported, even: 4.44},

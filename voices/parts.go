@@ -1,6 +1,9 @@
 package voices
 
-import "math"
+import (
+	"math"
+	"math/bits"
+)
 
 // The parts the synths are built from: SuperCollider's filters, shelves,
 // oscillators, envelopes, delays and noises.
@@ -422,5 +425,46 @@ func graySrc(v *Voice) func() float64 {
 		v.noise() // steps the generator
 		b ^= int32(1) << ((v.rng >> 5) & 31)
 		return float64(b) * 4.65661287308e-10
+	}
+}
+
+// scBPF is SuperCollider's BPF (rq is bandwidth over frequency).
+type scBPF struct{ y1, y2 float64 }
+
+func (b *scBPF) run(x, freq, rq, sr float64) float64 {
+	pf := freq * 2 * math.Pi / sr
+	pbw := rq * pf * 0.5
+	c := 1 / math.Tan(pbw)
+	d := 2 * math.Cos(pf)
+	a0 := 1 / (1 + c)
+	b1, b2 := c*d*a0, (1-c)*a0
+	y0 := x + b1*b.y1 + b2*b.y2
+	out := a0 * (y0 - b.y2)
+	b.y2, b.y1 = b.y1, y0
+	return out
+}
+
+// pinkSrc is SuperCollider's PinkNoise: the sum of sixteen random numbers, of
+// which each sample throws one again, the first every other sample, the next
+// half as often and so on, and one more that is new each time. Its random numbers
+// are the voice's own.
+func pinkSrc(v *Voice) func() float64 {
+	next := func() uint32 {
+		v.noise() // steps the generator
+		return v.rng
+	}
+	var dice [16]uint32
+	var total uint32
+	for i := range dice {
+		dice[i] = next() >> 13
+		total += dice[i]
+	}
+	return func() float64 {
+		throw := next()
+		k := bits.TrailingZeros32(throw) & 15
+		total += throw>>13 - dice[k]
+		dice[k] = throw >> 13
+		// as the last 23 bits of a float from 2 to 4
+		return float64(math.Float32frombits((total+next()>>13)|0x40000000) - 3)
 	}
 }

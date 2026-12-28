@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/voices/voicetest"
 )
 
 // "older voices" holds this module's synths (voices/) against the older
@@ -29,7 +32,9 @@ const (
 )
 
 // apart are the examples that are not to sound as they did, and why.
-var apart = map[string]string{}
+var apart = map[string]string{
+	"algomancer/cloud_beat": "it plays pnoise",
+}
 
 func voicesCheck(work string, record bool) error {
 	s, err := prepare(work)
@@ -66,7 +71,10 @@ func voicesCheck(work string, record bool) error {
 	if !bytes.Equal(b, want) {
 		return fmt.Errorf("%s is not what the older program gives", sums)
 	}
-	fmt.Printf("%s has the sums of what it plays for %d synths\n", sums, bytes.Count(b, []byte("\n")))
+	fmt.Printf("%s has the sums of what it plays for %d synths\n", sums, bytes.Count(b, []byte("\n"))-len(voicetest.Changed))
+	for _, name := range slices.Sorted(maps.Keys(voicetest.Changed)) {
+		fmt.Printf("changed since: %s (%s)\n", name, voicetest.Changed[name])
+	}
 
 	fmt.Println("building it to play its notes on this module's synths")
 	if err := handOver(filepath.Join(synth, "voices.go"), filepath.Join(synth, "control.go")); err != nil {
