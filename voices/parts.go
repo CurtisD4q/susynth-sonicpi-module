@@ -347,6 +347,35 @@ func (b *vibrato) next() float64 {
 	return y
 }
 
+// lfNoise2 is SuperCollider's LFNoise2 at control rate: chance in curves, that begins at 0.
+type lfNoise2 struct {
+	v                   *Voice
+	blocks, left        int
+	level, slope, curve float64
+	next1, middle       float64
+}
+
+func newLFNoise2(hz float64, v *Voice) *lfNoise2 {
+	x := white(v)
+	return &lfNoise2{v: v, blocks: max(2, int(v.sr/blockLen/math.Max(hz, 0.001))), next1: x, middle: x / 2}
+}
+
+func (l *lfNoise2) next() float64 {
+	if l.left <= 0 {
+		was := l.next1
+		l.next1, l.level = white(l.v), l.middle
+		l.middle = (l.next1 + was) / 2
+		l.left = l.blocks
+		n := float64(l.blocks)
+		l.curve = 2 * (l.middle - l.level - n*l.slope) / (n*n + n)
+	}
+	l.left--
+	x := l.level
+	l.slope += l.curve
+	l.level += l.slope
+	return x
+}
+
 // moving is a level that has a new value for each control block, and goes to it over the block.
 type moving struct {
 	now, by, to float64

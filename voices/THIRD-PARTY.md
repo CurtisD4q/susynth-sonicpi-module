@@ -118,8 +118,9 @@ SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a s
 it is here now too (`leaky` in `parts.go`).
 
 **How near the sounds themselves are.** Each synth is measured plain (a second), with `release:` 0.1 and 0.05, with a filter that is all but shut (`cutoff: 30`) and with a narrow
-pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
-are nearer in level than in shape, as they have chance in them or fall out of step by a control block now and then; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
+pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Plain notes of those whose note moves (`mod_`) differ by 43 or more: their waves go by
+SuperCollider's own 32-bit steps, and so turn in the same control block. `prophet`, `growl` and `organ_tonewheel` have chance in them: two of Sonic Pi's own `prophet` notes are as far from each
+other (13 to 30 dB) as ours is from them, and an organ with `rs_freq: 0`, which leaves the chance out, differs by 138; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
 wave begins is Sonic Pi's too: that is most of a short note.
 
 **Where ours differs on purpose:**

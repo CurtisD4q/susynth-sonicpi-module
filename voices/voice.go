@@ -35,13 +35,12 @@ type Params struct {
 
 // Voice is one sounding note. Create with New; read with Next.
 type Voice struct {
-	sr     float64
-	delay  int
-	t      int
-	gl, gr float32
-	freq   float64
-	rng    uint32
-	env    Envelope
+	sr    float64
+	delay int
+	t     int
+	freq  float64
+	rng   uint32
+	env   Envelope
 
 	killed    bool
 	killStart int
@@ -51,13 +50,16 @@ type Voice struct {
 	right  float32 // the right channel of the current stereo frame
 
 	// control (control.go): nil until a control touches the voice
-	amp0, pan0 float64
-	ctl        *controlled
-	pend       []pendingCtl
+	amp, pan lagged    // a value for each control block, as in Sonic Pi
+	side     [2]moving // the gains of the two sides, which go to theirs over the block
+	ctl      *controlled
+	pend     []pendingCtl
 
 	nat    *native // designs.go: one of Sonic Pi's designs, ported as it is
 	sweep  *sweep  // sweep.go: what moves the note of a mod_ synth (nil: nothing)
+	up     float64 // and how far it has it now, as a ratio
 	note   float64 // as it was asked for
+	panNow float64 // pan: now, for a design that pans by itself
 	envNow float64 // the amplitude envelope now, for a design that uses it inside
 }
 
@@ -72,10 +74,7 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 	v := &Voice{sr: float64(sr), delay: delay, rng: seed*2654435761 + 12345}
 	g := ampOf(p.Amp)
 	pan := math.Max(-1, math.Min(1, p.Pan))
-	ang := (pan + 1) * math.Pi / 4
-	v.gl = float32(g * math.Cos(ang))
-	v.gr = float32(g * math.Sin(ang))
-	v.amp0, v.pan0 = g, pan
+	v.amp, v.pan = lagged{level: g}, lagged{level: pan}
 	v.note, v.freq = p.Note, 440*math.Pow(2, (p.Note-69)/12)
 	o := func(k string, d float64) float64 {
 		if x, ok := p.Opt[k]; ok {
@@ -84,7 +83,7 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 		return d
 	}
 	if strings.HasPrefix(name, "mod_") {
-		v.sweep = newSweep(o)
+		v.sweep = newSweep(v.sr, o)
 	}
 	v.nat = design(v, o)
 	v.stereo = v.nat.lr != nil
@@ -127,6 +126,9 @@ func (v *Voice) Next() (float32, float32) {
 		v.delay--
 		return 0, 0
 	}
+	if v.t%blockLen == 0 {
+		v.pans()
+	}
 	s := v.tone()
 	v.t++
 	r := s
@@ -142,7 +144,18 @@ func (v *Voice) Next() (float32, float32) {
 		s *= fade
 		r *= fade
 	}
-	return s * v.gl, r * v.gr
+	return s * float32(v.side[0].next()), r * float32(v.side[1].next())
+}
+
+// pans sets the sides' gains for the next control block, by Pan2 and Balance2: equal power, in 2048 steps.
+func (v *Voice) pans() {
+	g, pan := v.amp.next(), v.pan.next()
+	if v.nat.pans {
+		v.panNow, pan = pan, 0
+	}
+	p := clamp(math.Floor(1024*pan+1024.5), 0, 2048) / 2048 * math.Pi / 2
+	v.side[0].set(g * math.Cos(p))
+	v.side[1].set(g * math.Sin(p))
 }
 
 func (v *Voice) tone() float32 {
@@ -150,7 +163,10 @@ func (v *Voice) tone() float32 {
 		return v.toneBody()
 	}
 	base := v.freq
-	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t/blockLen*blockLen)/v.sr)/12) // by control blocks
+	if v.t%blockLen == 0 {
+		v.up = math.Pow(2, v.sweep.next()/12)
+	}
+	v.freq = base * v.up
 	s := v.toneBody()
 	v.freq = base
 	return s

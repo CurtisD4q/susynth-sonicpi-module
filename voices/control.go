@@ -44,13 +44,14 @@ func (g *glide) next() float64 {
 
 func (g *glide) moving() bool { return g.n > 0 }
 
-// controlled is the state of a voice that control has touched: its note,
-// level, pan and cutoff (as a MIDI note), each able to glide, and the slide
-// times each change takes unless the control says otherwise.
+// controlled is the state of a voice that control has touched: its note and
+// cutoff (as a MIDI note), each able to glide, and the slide times each change
+// takes unless the control says otherwise. Its level and pan slide by themselves
+// (Voice.amp and pan), and go to a value without a slide over a control block.
 type controlled struct {
-	note, amp, pan, cutoff glide
-	filter                 bool       // control has moved the cutoff
-	slide                  [4]float64 // note, amp, pan, cutoff (seconds)
+	note, cutoff glide
+	filter       bool       // control has moved the cutoff
+	slide        [4]float64 // note, amp, pan, cutoff (seconds)
 }
 
 type pendingCtl struct {
@@ -59,7 +60,8 @@ type pendingCtl struct {
 }
 
 // Control schedules a change wait frames from now (counted the way Next
-// counts them, so before the voice starts the change waits with it).
+// counts them, so before the voice starts the change waits with it). Its level and pan
+// change with the next control block, and go to their new values over the one after.
 func (v *Voice) Control(c Control, wait int) {
 	if wait < 0 {
 		wait = 0
@@ -80,8 +82,6 @@ func (v *Voice) initCtl() {
 	}
 	c := &controlled{}
 	c.note.cur = 69 + 12*math.Log2(math.Max(v.freq, 1e-9)/440)
-	c.amp.cur = v.amp0
-	c.pan.cur = v.pan0
 	if v.nat.cur != nil {
 		c.cutoff.cur = v.nat.cur()
 	}
@@ -109,10 +109,10 @@ func (v *Voice) applyCtl(c Control) {
 		k.slide[0] = c.NoteSlide
 	}
 	if !math.IsNaN(c.Amp) {
-		k.amp.set(ampOf(c.Amp), frames(c.AmpSlide, 1))
+		v.amp.move(ampOf(c.Amp), float64(frames(c.AmpSlide, 1))/blockLen, 1, 0)
 	}
 	if !math.IsNaN(c.Pan) {
-		k.pan.set(math.Max(-1, math.Min(1, c.Pan)), frames(c.PanSlide, 2))
+		v.pan.move(math.Max(-1, math.Min(1, c.Pan)), float64(frames(c.PanSlide, 2))/blockLen, 1, 0)
 	}
 	if !math.IsNaN(c.Cutoff) && v.nat.cut != nil {
 		k.filter = true
@@ -126,11 +126,6 @@ func (v *Voice) ctlUpdate(force bool) {
 	k := v.ctl
 	if force || k.note.moving() {
 		v.freq = 440 * math.Pow(2, (k.note.next()-69)/12)
-	}
-	if force || k.amp.moving() || k.pan.moving() {
-		g, pan := k.amp.next(), k.pan.next()
-		ang := (pan + 1) * math.Pi / 4
-		v.gl, v.gr = float32(g*math.Cos(ang)), float32(g*math.Sin(ang))
 	}
 	if k.filter && (force || k.cutoff.moving()) {
 		v.nat.cut(k.cutoff.next())
