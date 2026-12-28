@@ -45,10 +45,10 @@ func (s Setting) String() string {
 }
 
 // Mended says that this module is to differ from Sonic Pi with this setting: its design lets a
-// loud burst through (effects/fxdsp3.go), and here there is none.
+// loud burst through (effects/fxdsp3.go), and here there is none. And bitcrusher's sums are our own.
 func (s Setting) Mended() bool {
 	below, ok := s.Options["slope_below"]
-	return s.Effect == "compressor" && ok && below < 1 || s.Effect == "wobble" && s.Options["filter"] > 0
+	return s.Effect == "bitcrusher" || s.Effect == "compressor" && ok && below < 1 || s.Effect == "wobble" && s.Options["filter"] > 0
 }
 
 type o = map[string]float64
@@ -84,11 +84,30 @@ var Settings = func() (out []Setting) {
 	add("distortion", o{}, o{"distort": 0.1}, o{"distort": 0.95})
 	add("krush", o{"cutoff": 40, "res": 0.9}, o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
 	add("tanh", o{}, o{"krunch": 0.5}, o{"krunch": 20})
+	add("reverb", o{}, o{"mix": 1}, o{"mix": 1, "room": 0, "damp": 0}, o{"mix": 0.7, "room": 1, "damp": 1})
+	add("octaver", o{}, o{"super_amp": 0}, o{"super_amp": 0, "subsub_amp": 0}, o{"sub_amp": 0, "subsub_amp": 0})
+	add("echo", o{}, o{"phase": 0.1, "decay": 8}, o{"phase": 0.7, "decay": 0.5, "mix": 0.5})
+	add("ping_pong", o{}, o{"phase": 0.1, "feedback": 0.9}, o{"phase": 0.4, "feedback": 0.2, "pan_start": -0.5})
+	for _, x := range []string{"lpf", "hpf", "nlpf", "nhpf"} {
+		add(x, o{}, o{"cutoff": 40}, o{"cutoff": 125})
+	}
+	for _, x := range []string{"rlpf", "rhpf", "nrlpf", "nrhpf"} {
+		add(x, o{}, o{"cutoff": 60, "res": 0.9}, o{"cutoff": 80, "res": 0.1})
+	}
+	for _, x := range []string{"bpf", "nbpf", "rbpf", "nrbpf"} {
+		add(x, o{}, o{"centre": 60, "res": 0.95}, o{"centre": 80, "res": 0.1})
+	}
+	add("band_eq", o{}, o{"freq": 60, "db": 12}, o{"freq": 80, "db": -12, "res": 0.9})
+	add("normaliser", o{}, o{"level": 0.2})
+	add("pan", o{}, o{"pan": -0.7}, o{"pan": 1})
+	add("mono", o{}, o{"pan": 0.6})
+	add("level", o{})
+	add("bitcrusher", o{}, o{"bits": 4}, o{"sample_rate": 4000, "cutoff": 80})
 	return out
 }()
 
 // SlideSettings change an option of an effect as it sounds: each that slides in Sonic Pi's, by the ways there are in turn.
-// bitcrusher, octaver and reverb are not among them: standing still they are not Sonic Pi's to the sample (README).
+// bitcrusher is not among them: its sums are our own (README).
 var SlideSettings = func() (out []Setting) {
 	n := 0
 	add := func(effect string, first o, to ...any) {
@@ -131,6 +150,8 @@ var SlideSettings = func() (out []Setting) {
 	add("tremolo", o{"phase": 0.4}, "phase", 0.1, "pulse_width", 0.2, "depth", 1.)
 	add("whammy", o{}, "transpose", -5.)
 	add("wobble", o{"wave": 1}, "phase", 0.2, "cutoff_min", 90., "cutoff_max", 80., "res", 0.2, "pulse_width", 0.2, "smooth", 0.1)
+	add("octaver", o{}, "super_amp", 0.1, "sub_amp", 0., "subsub_amp", 2.)
+	add("reverb", o{"mix": 1}, "room", 0.95, "damp", 1.)
 	return append(out,
 		Setting{"lpf", o{"cutoff": 70}, o{"cutoff": 100}},
 		Setting{"lpf", o{"cutoff": 70, "cutoff_slide": 1}, o{"cutoff": 100}},
@@ -196,6 +217,18 @@ func (s Setting) Through(in [][2]float32) [][2]float32 {
 	x := make([][2]float32, len(in))
 	for i := range x {
 		x[i] = [2]float32{out[2*(i+late)], out[2*(i+late)+1]}
+	}
+	mix, ok := s.Options["mix"]
+	if !ok {
+		mix = effects.FXDefaultMix(s.Effect)
+	}
+	if mix < 1 { // what susynth does round an effect, and Sonic Pi's designs themselves: XFade2
+		dry, wet := math.Cos(mix*math.Pi/2), math.Sin(mix*math.Pi/2)
+		for i := range x {
+			for ch := range x[i] {
+				x[i][ch] = float32(dry*float64(in[i][ch]) + wet*float64(x[i][ch]))
+			}
+		}
 	}
 	return x
 }
