@@ -7,5 +7,3 @@
 # leave the thing out. When something gets its entry, or goes, its line goes too.
 #
 # WHAT | what is known of it
-language: Prism, Ruby's parser | in Ruby's source, folder prism/. Ruby's LEGAL does not name it. github.com/ruby/prism has a LICENSE.md, the MIT text, "Copyright 2022-present, Ruby developers"
-language: Rust's standard library | the bytes name /rustc/ded5c06cf21d2b93bffd5d884aa6e96934ee4234/library/std. It comes with wasi-vfs, which is written in Rust. Which other Rust crates came with it was not looked up
