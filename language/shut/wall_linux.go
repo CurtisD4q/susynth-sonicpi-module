@@ -24,14 +24,14 @@ import (
 // language everything with this wall up.
 var allowed = []uint32{
 	// what is open already
-	unix.SYS_READ, unix.SYS_WRITE, unix.SYS_CLOSE, unix.SYS_FCNTL,
+	unix.SYS_READ, unix.SYS_WRITE, unix.SYS_CLOSE,
 	// memory
 	unix.SYS_MMAP, unix.SYS_MUNMAP, unix.SYS_MPROTECT, unix.SYS_MADVISE, unix.SYS_MINCORE, unix.SYS_BRK,
 	// threads: that they are threads is looked at apart (clone)
 	unix.SYS_FUTEX, unix.SYS_EXIT, unix.SYS_EXIT_GROUP, unix.SYS_GETTID, unix.SYS_GETPID, unix.SYS_SCHED_YIELD, unix.SYS_SCHED_GETAFFINITY,
 	unix.SYS_SET_ROBUST_LIST, unix.SYS_RSEQ, unix.SYS_MEMBARRIER,
-	// signals, which Go stops its own threads with
-	unix.SYS_RT_SIGACTION, unix.SYS_RT_SIGPROCMASK, unix.SYS_RT_SIGRETURN, unix.SYS_SIGALTSTACK, unix.SYS_TGKILL, unix.SYS_RESTART_SYSCALL,
+	// signals, which Go stops its own threads with: tgkill is looked at apart
+	unix.SYS_RT_SIGACTION, unix.SYS_RT_SIGPROCMASK, unix.SYS_RT_SIGRETURN, unix.SYS_SIGALTSTACK, unix.SYS_RESTART_SYSCALL,
 	// time, and waiting
 	unix.SYS_CLOCK_GETTIME, unix.SYS_GETTIMEOFDAY, unix.SYS_NANOSLEEP, unix.SYS_CLOCK_NANOSLEEP,
 	unix.SYS_EPOLL_CREATE1, unix.SYS_EPOLL_CTL, unix.SYS_EPOLL_PWAIT, unix.SYS_EVENTFD2,
@@ -53,6 +53,7 @@ func giveUp() error {
 		number = 0  // where seccomp_data has the call's number, the kind of
 		kind   = 4  // processor it is made for,
 		first  = 16 // and the lower half of its first argument
+		second = 24 // and of its second
 	)
 	var (
 		yes = unix.SockFilter{Code: give, K: unix.SECCOMP_RET_ALLOW}
@@ -69,6 +70,11 @@ func giveUp() error {
 		{Code: is, K: unix.SYS_CLONE3, Jf: 1}, {Code: give, K: unix.SECCOMP_RET_ERRNO | uint32(unix.ENOSYS)},
 		// prctl, for the names Go gives its memory
 		{Code: is, K: unix.SYS_PRCTL, Jf: 4}, {Code: load, K: first}, {Code: is, K: unix.PR_SET_VMA, Jf: 1}, yes, no,
+		// tgkill, for the threads of this process
+		{Code: is, K: unix.SYS_TGKILL, Jf: 4}, {Code: load, K: first}, {Code: is, K: uint32(unix.Getpid()), Jf: 1}, yes, no,
+		// fcntl, for the flags of what is open, which is all that Go asks of it
+		{Code: is, K: unix.SYS_FCNTL, Jf: 7}, {Code: load, K: second},
+		{Code: is, K: unix.F_GETFL, Jt: 3}, {Code: is, K: unix.F_SETFL, Jt: 2}, {Code: is, K: unix.F_GETFD, Jt: 1}, {Code: is, K: unix.F_SETFD, Jf: 1}, yes, no,
 	}
 	for _, call := range allowed {
 		filter = append(filter, unix.SockFilter{Code: is, K: call, Jf: 1}, yes)
