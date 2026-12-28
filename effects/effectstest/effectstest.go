@@ -62,7 +62,7 @@ var Settings = func() (out []Setting) {
 		o{"smooth": 0.05, "amp_min": 0.2}, o{"smooth_up": 0.02, "smooth_down": 0.1, "pulse_width": 0.8, "invert_wave": 1})
 	add("panslicer", o{}, o{"wave": 0, "phase": 0.3}, o{"wave": 3, "pan_min": -0.5}, o{"phase": 0.6, "pulse_width": 0.7, "smooth": 0.02})
 	add("tremolo", o{"phase": 0.4}, o{"phase": 0.5, "wave": 1}, o{"phase": 0.3, "wave": 0, "depth": 0.9}, o{"phase": 0.3, "wave": 3}, o{"phase": 0.3, "wave": 4, "invert_wave": 1})
-	add("flanger", o{}, o{"wave": 1, "phase": 1}, o{"wave": 2, "phase": 0.6, "feedback": 0.4})
+	add("flanger", o{}, o{"wave": 1, "phase": 1}, o{"wave": 2, "phase": 0.6, "feedback": 0.4}, o{"delay": 0}, o{"delay": 0, "depth": 0})
 	add("ixi_techno", o{"phase": 0.7})
 	add("gverb", o{}, o{"room": 70, "release": 8, "damp": 0.2, "spread": 1}, o{"room": 2, "release": 0.5, "spread": 0, "pre_damp": 0.9, "dry": 0.3},
 		o{"ref_level": 0.1, "tail_level": 1, "room": 30})

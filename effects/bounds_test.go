@@ -94,3 +94,12 @@ func TestTheCompressorNeverBursts(t *testing.T) {
 		}
 	}
 }
+
+// Grains that are laid over one another a thousand times are held: they are only louder, and slow to work out.
+func TestTheAutotunersGrainsAreHeld(t *testing.T) {
+	f := NewFX("autotuner", 48000, map[string]float64{"grains_period": 1000, "transpose": 48})
+	most := loudest(f, 4, func(i int) float64 { return 0.5 * math.Sin(float64(i)/20) })
+	if n := len(f.(*simpleFX).st.(*autotune).grains); most > 40 || n > 80 {
+		t.Errorf("%d grains at once, at %g", n, most)
+	}
+}

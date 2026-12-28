@@ -118,7 +118,7 @@ SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a s
 it is here now too (`leaky` in `parts.go`).
 
 **How near the sounds themselves are.** Each synth is measured plain (a second), with `release:` 0.1 and 0.05, with a filter that is all but shut (`cutoff: 30`) and with a narrow
-pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
+pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
 are nearer in level than in shape, as they have chance in them or fall out of step by a control block now and then; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
 wave begins is Sonic Pi's too: that is most of a short note.
 
@@ -128,6 +128,8 @@ wave begins is Sonic Pi's too: that is most of a short note.
   `cutoff: 30` Sonic Pi's came to 465 and 2,585 times full level here, and to 40,226 in another measurement. Ours is held to 4 before its two shelves, which a plain note does not reach.
 - `pluck` with `decay:` or `sustain:` is about 3 dB louder than Sonic Pi's. Its design has -1 for `decay_level:` where a set names none, and no word that it stands for
   `sustain_level:`, as in the others: so its envelope goes through 0 and out on the other side. Ours goes to `sustain_level:`, which is what Sonic Pi's own page says.
+- `chipbass` stays in tune. From about note 80 Sonic Pi's folds to a wrong pitch, and from 96 it is all but silent, by a measurement of 28 December 2026.
+  Ours plays the note, so up there the two are not alike.
 - A wave above half the sample rate is silent. SuperCollider divides by 0 there.
 
 An envelope is
