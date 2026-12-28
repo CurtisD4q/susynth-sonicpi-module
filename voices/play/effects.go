@@ -2,6 +2,7 @@ package play
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/CurtisD4q/susynth/kit/voicehelp"
 
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects"
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // Effect makes one of the module's effects for a with_fx of the set, for one part of it
@@ -22,14 +24,17 @@ func (p *player) Effect(ev lang.Event, after int64) (voicehelp.Effect, error) {
 	for _, o := range ev.Options {
 		opt[o.Name] = o.Value
 	}
-	unit := effects.Source.New(ev.Voice, float64(p.rate), opt)
+	unit := effects.Source.New(ev.Voice, float64(p.rate), maps.Clone(opt))
 	if unit == nil {
 		return nil, fmt.Errorf("there is no room for the effect :%s: a set's effects may hold %d MB. Use fewer, or a shorter max_phase: or room:", ev.Voice, effects.MostMemory>>20)
 	}
-	e := &effect{unit: unit, rate: float64(p.rate)}
+	e := &effect{unit: unit, rate: float64(p.rate), opt: opt}
 	for i, d := range [...]float64{preAmp: 1, preMix: 1, mix: effects.Source.DefaultMix(ev.Voice), amp: 1} {
-		e.around[i].now = around(i, get(opt, aroundNames[i], d))
-		e.around[i].to = e.around[i].now
+		e.around[i] = ugens.NewSlide(aroundNames[i], d, opt)
+		if i == preMix || i == mix {
+			e.around[i].As = share
+			e.around[i].Put(share(e.around[i].Level))
+		}
 	}
 	if l, ok := unit.(interface{ Latency() int }); ok && l.Latency() > 0 {
 		e.held = make([]float32, 2*l.Latency())
@@ -53,48 +58,46 @@ const (
 
 var aroundNames = [...]string{preAmp: "pre_amp", preMix: "pre_mix", mix: "mix", amp: "amp"}
 
-// around is a value of one of them as it is used.
-func around(i int, x float64) float64 {
-	if i == preMix || i == mix {
-		x = min(max(x, 0), 1)
-	}
-	return x
-}
+// share is what Sonic Pi makes of mix: and pre_mix: before they slide.
+func share(x float64) float64 { return min(max(x, 0), 1) }
 
 // effect is an effect with what def-fx has round it: pre_amp: turns what comes in up, pre_mix: is
-// how much of that the effect hears, the rest going round it, and mix: joins the two at equal power.
+// how much of that the effect hears, the rest going round it, and mix: joins the two at equal power. The
+// options of these go to the effect too: whammy's design has pre_amp: once more inside, gverb's amp:
+// and reverb's mix:.
 type effect struct {
 	unit   fx.Unit
 	rate   float64
-	around [4]ramp
+	opt    map[string]float64 // all that the set has said of it
+	around [4]ugens.Slide
+	gains  [4]float64 // what comes in, how much of it the effect hears, and the two as they are joined
+	steps  [4]float64 // to the next frame
+	t      int64
 	held   []float32 // what came in, for as long as the effect holds it back
 	at     int
 	dry    [2 * voicehelp.Block]float32
 	wet    [2 * voicehelp.Block]float32
 }
 
-// ramp is a value that gets to where it is told over a control block, as SuperCollider has it.
-type ramp struct {
-	now, to, step float64
-	left          int
-}
-
 const controlBlock = 64
 
-func (r *ramp) move(to float64) {
-	r.to, r.left = to, controlBlock
-	r.step = (to - r.now) / controlBlock
-}
-
-func (r *ramp) next() float64 {
-	if r.left > 0 {
-		if r.left--; r.left == 0 {
-			r.now = r.to
-		} else {
-			r.now += r.step
+// next goes on by a frame. The four options are read once for each control block, and the gains get
+// there over it, as SuperCollider's do.
+func (e *effect) next() {
+	for i := range e.gains {
+		e.gains[i] += e.steps[i]
+	}
+	if e.t%controlBlock == 0 {
+		pre, part, joined, up := e.around[preAmp].Next(), e.around[preMix].Next(), e.around[mix].Next(), e.around[amp].Next()
+		sin, cos := math.Sincos(joined * math.Pi / 2)
+		for i, to := range [...]float64{pre, part, cos * up, sin * up} {
+			if e.t == 0 {
+				e.gains[i] = to
+			}
+			e.steps[i] = (to - e.gains[i]) / controlBlock
 		}
 	}
-	return r.now
+	e.t++
 }
 
 // Process has the sound go through it (voicehelp.Effect).
@@ -108,10 +111,12 @@ func (e *effect) Process(x []float32) {
 
 func (e *effect) block(x []float32) {
 	dry, wet := e.dry[:len(x)], e.wet[:len(x)]
-	var by [voicehelp.Block]float32 // how much goes round it
+	var by, in, out [voicehelp.Block]float32 // the gains of what goes round it, of what came in, and of the rest
 	for i := 0; i < len(x); i += 2 {
-		pre, part := float32(e.around[preAmp].next()), float32(e.around[preMix].next())
-		x[i], x[i+1], by[i/2] = x[i]*pre, x[i+1]*pre, 1-part
+		e.next()
+		pre, part := float32(e.gains[0]), float32(e.gains[1])
+		by[i/2], in[i/2], out[i/2] = 1-part, float32(e.gains[2]), float32(e.gains[3])
+		x[i], x[i+1] = x[i]*pre, x[i+1]*pre
 		dry[i], dry[i+1] = x[i]*part, x[i+1]*part
 	}
 	e.unit.Process(wet, dry)
@@ -121,37 +126,26 @@ func (e *effect) block(x []float32) {
 			x[i+1], e.held[e.at+1] = e.held[e.at+1], x[i+1]
 			e.at = (e.at + 2) % len(e.held)
 		}
-		sin, cos := math.Sincos(e.around[mix].next() * math.Pi / 2)
-		up := e.around[amp].next()
-		in, out := float32(cos*up), float32(sin*up)
-		x[i] = x[i]*in + (wet[i]+x[i]*by[i/2])*out
-		x[i+1] = x[i+1]*in + (wet[i+1]+x[i+1]*by[i/2])*out
+		for c := i; c < i+2; c++ {
+			x[c] = x[c]*in[i/2] + (wet[c]+x[c]*by[i/2])*out[i/2]
+		}
 	}
 }
 
-// Change has its options change (voicehelp.Effect). An effect that has a Change of its own
-// gets those that are its by it, slides and all; the others are there at once.
+// Change has its options go on as a control of the set says, with their slides (voicehelp.Effect).
 func (e *effect) Change(options []lang.Option) {
-	own := make([]lang.Option, 0, len(options))
+	changed := make(map[string]float64, len(options))
 	for _, o := range options {
-		if i := slices.Index(aroundNames[:], o.Name); i >= 0 {
-			e.around[i].move(around(i, o.Value))
-			continue
-		}
-		own = append(own, o)
+		changed[o.Name], e.opt[o.Name] = o.Value, o.Value
 	}
-	if len(own) == 0 {
-		return
+	for i := range e.around {
+		e.around[i].Change(changed, e.opt, e.rate/controlBlock)
 	}
-	if c, ok := e.unit.(voicehelp.Changer); ok {
-		c.Change(own)
-		return
+	if s, ok := e.unit.(effects.Slider); ok {
+		s.Change(options)
+	} else {
+		e.unit.Set(changed)
 	}
-	set := make(map[string]float64, len(own))
-	for _, o := range own {
-		set[o.Name] = o.Value
-	}
-	e.unit.Set(set)
 }
 
 // Rings is how long it goes on after its sounds (voicehelp.Effect).
@@ -161,7 +155,7 @@ func (e *effect) Rings() float64 { return e.unit.KillDelay() + float64(len(e.hel
 // part of a set that begins later in it hears the same swing as those before. What is
 // the same each time round is not gone through again and again.
 func (e *effect) catchUp(after int64, phase float64, chance bool) {
-	const most = 60 // seconds
+	const most = 60                                                              // seconds
 	if each := phase * e.rate; each >= 1 && float64(after) > 2*each && !chance { // once round, for what is smoothed
 		after = int64(math.Round(each + math.Mod(float64(after), each)))
 	}

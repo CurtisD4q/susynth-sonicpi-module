@@ -119,8 +119,12 @@ type sounding struct {
 	v interface {
 		Next() (left, right float32)
 		Done() bool
+		Change([]lang.Option)
 	}
 }
+
+// Change has it go on as a control of the set says (voicehelp.Changer).
+func (s *sounding) Change(options []lang.Option) { s.v.Change(options) }
 
 // Make adds the next frames.
 func (s *sounding) Make(out []float32) (more bool) {

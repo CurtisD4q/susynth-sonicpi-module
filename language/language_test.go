@@ -700,7 +700,7 @@ func TestTheEffectsOfASet(t *testing.T) {
 		want       []string
 	}{
 		{"one in another, round notes", "use_bpm 120\nwith_fx :echo, phase: 0.5, decay: 4, mix: 0.3 do\n  play 60\n  with_fx :lpf, cutoff: 80 do\n    play 61\n    sleep 1\n  end\n  play 62\nend\nplay 63", 2, []string{
-			"0 echo 1 into 0 phase=0.25 decay=2 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
+			"0 echo 1 into 0 phase=0.25 max_phase=1 decay=2 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
 			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
 		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
 			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},

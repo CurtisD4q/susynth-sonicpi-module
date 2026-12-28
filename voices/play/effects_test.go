@@ -33,6 +33,9 @@ func tone(frames int) []float32 {
 	return x
 }
 
+// steady is a sound that does not move.
+func steady(frames int, level float32) []float32 { return slices.Repeat([]float32{level}, 2*frames) }
+
 // through is a sound put through an effect, so many frames at a time.
 func through(e voicehelp.Effect, x []float32, frames int) []float32 {
 	out := slices.Clone(x)
@@ -47,11 +50,12 @@ func through(e voicehelp.Effect, x []float32, frames int) []float32 {
 func TestAnEffectHasWhatIsRoundItInSonicPi(t *testing.T) {
 	x := tone(rate / 2)
 	for _, name := range effects.Source.Names() {
-		opt := map[string]float64{"seed": 3}
+		opt := map[string]float64{"seed": 3, "pre_amp": 0.8, "pre_mix": 0.75, "mix": 0.4, "amp": 0.5}
 		unit := effects.Source.New(name, rate, opt)
 		dry, wet := slices.Clone(x), make([]float32, len(x))
 		for i := range dry {
-			dry[i] *= 0.8 * 0.75
+			dry[i] = dry[i] * 0.8
+			dry[i] *= 0.75
 		}
 		for i := 0; i < len(x); i += 2 * voicehelp.Block {
 			to := min(len(x), i+2*voicehelp.Block)
@@ -84,23 +88,25 @@ func TestAnEffectHasWhatIsRoundItInSonicPi(t *testing.T) {
 	}
 }
 
-// A change with no slide is there after one block of 64 frames, and does not jump.
+// A change with no slide is there after a control block or two of 64 frames, and does not jump; one
+// with a slide takes that long.
 func TestAnEffectIsChanged(t *testing.T) {
-	x := make([]float32, 2*400)
-	for i := range x {
-		x[i] = 1
-	}
+	x := steady(400, 1)
 	e := effect(t, 0, "level")
 	first := through(e, x, 128)
 	e.Change([]lang.Option{{Name: "amp", Value: 0.5}})
 	then := through(e, x, 100)
-	if first[799] != 1 || math.Abs(float64(then[62])-0.75) > 0.02 || then[2*63] != 0.5 || then[799] != 0.5 {
-		t.Errorf("it is %v, then %v half way, and %v", first[799], then[62], then[2*63])
+	if first[799] != 1 || math.Abs(float64(then[2*200])-0.5) > 1e-6 || then[799] != 0.5 {
+		t.Errorf("it is %v, then %v half way, and %v", first[799], then[128], then[400])
 	}
 	for i := 2; i < len(then); i += 2 {
 		if d := then[i-2] - then[i]; d < 0 || d > 0.01 {
 			t.Fatalf("it jumps by %v at frame %d", d, i/2)
 		}
+	}
+	e.Change([]lang.Option{{Name: "amp", Value: 1}, {Name: "amp_slide", Value: 0.1}})
+	if slid := through(e, steady(4800, 1), 128); math.Abs(float64(slid[4800])-0.75) > 0.02 || slid[9599] < 0.97 {
+		t.Errorf("half way through its slide it is %v, and %v at the end", slid[4800], slid[9599])
 	}
 	// an option of the effect's own
 	e = effect(t, 0, "lpf", "cutoff", 130.0)
@@ -134,5 +140,32 @@ func TestAnEffectThatIsNotThere(t *testing.T) {
 	ev := note("nosuch")
 	if _, err := play.New(nil).Open(rate).(voicehelp.Effects).Effect(ev, 0); err == nil || !strings.Contains(err.Error(), "no effect :nosuch") {
 		t.Errorf("it says %v", err)
+	}
+}
+
+// A note is changed as it sounds, from there on, and one that is killed stops.
+func TestANoteIsChanged(t *testing.T) {
+	v, err := play.New(nil).Open(rate).Start(note("beep", "sustain", 1.0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	loudest := func(frames int) float32 {
+		x := make([]float32, 2*frames)
+		v.Make(x)
+		return slices.Max(x[frames:])
+	}
+	c, ok := v.(voicehelp.Changer)
+	if !ok {
+		t.Fatal("it cannot be changed")
+	}
+	was := loudest(4800)
+	c.Change([]lang.Option{{Name: "amp", Value: 0.25}})
+	if now := loudest(4800); math.Abs(float64(now/was)-0.25) > 0.01 {
+		t.Errorf("at amp: 0.25 it is %v of what it was", now/was)
+	}
+	c.Change([]lang.Option{{Name: "kill", Value: 1}})
+	loudest(480) // it is let go in 5 ms
+	if x := make([]float32, 960); v.Make(x) || slices.Max(x) != 0 {
+		t.Error("killed, it goes on")
 	}
 }
