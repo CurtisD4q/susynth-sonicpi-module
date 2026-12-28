@@ -59,7 +59,6 @@ susynth modules add dist/sonicpi
 | `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
 | `voices/` | the sound of 39 of Sonic Pi's synths, which is not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
 | `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are not in the module yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
-| `addons/` | sounds that are not Sonic Pi's own, for whoever asks for them: none yet. Not in the module |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
 | `older/` | checksums of what the older program plays for Sonic Pi's 34 examples, and how the language here compares with it. Not in the module |
