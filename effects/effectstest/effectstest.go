@@ -67,6 +67,8 @@ var Settings = func() (out []Setting) {
 	add("gverb", o{}, o{"room": 70, "release": 8, "damp": 0.2, "spread": 1}, o{"room": 2, "release": 0.5, "spread": 0, "pre_damp": 0.9, "dry": 0.3},
 		o{"ref_level": 0.1, "tail_level": 1, "room": 30})
 	add("pitch_shift", o{"pitch": 7}, o{}, o{"pitch": -12}, o{"pitch": 5, "window_size": 0.03}, o{"pitch": 24, "window_size": 1.3})
+	add("autotuner", o{}, o{"note": 57}, o{"formant_ratio": 1.5, "transpose": 7}, o{"formant_ratio": 0.6, "grains_period": 3}, o{"strength": 0.5, "retune": 0.2},
+		o{"transpose": -12, "min_freq": 80, "max_formant_ratio": 2})
 	add("distortion", o{}, o{"distort": 0.1}, o{"distort": 0.95})
 	add("krush", o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
 	add("tanh", o{}, o{"krunch": 0.5}, o{"krunch": 20})

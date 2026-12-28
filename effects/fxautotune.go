@@ -1,218 +1,199 @@
 package effects
 
-import (
-	"math"
-	"sort"
-)
+import "math"
 
-// autotuner: tracks the pitch of its input and retunes it to the nearest
-// semitone (or to note:), keeping the formants. Our own design: a normalised
-// autocorrelation pitch tracker, then pitch-synchronous granular synthesis.
-// Grains of grains_period input cycles, read from a phase-locked point of
-// the cycle, are overlapped at the retuned pitch's period; reading them at
-// formant_ratio moves the formants without moving the pitch.
+// autotuner is Sonic Pi's (autotuner.sc), after PitchShiftPA by Marcin Pączkowski: SuperCollider's Pitch follows
+// the pitch of what comes in, its two sides added up. An Impulse at the pitch that is wanted starts grains, each of
+// them grains_period cycles long, and a GrainBuf reads them from the same place in the cycle, so that they join.
+// Reading them faster or slower (formant_ratio) moves the formants and not the pitch.
+//
+// It goes by control blocks: the pitch is that of the whole block, so its sound is a block late (latency).
+type autotune struct {
+	sr, rate float64 // of samples, and of blocks
+	in       [krBlock]float32
+	out      [krBlock]float32
+	pos      int
+
+	pitch *pitchFollower
+	ring  []float32 // what came in
+	w     int
+
+	saw          float64 // the place in the cycle, -1 to 1
+	mul, off, by ramp    // of what the grains are behind
+	lag          float64 // the correction in semitones, after retune:
+	phase, inc   float64 // of the Impulse
+	noise        float64 // time_dispersion's, and how many blocks it lasts
+	noiseFor     int
+	rng          uint64
+	trig         bool
+	grains       []tuneGrain
+}
+
+// tuneGrain is a grain of GrainBuf's: where it reads, and its window, the square of a sine that is worked out from
+// the two values before.
+type tuneGrain struct {
+	phase, rate float64
+	b1, y1, y2  float64
+	left        int
+}
 
 const (
-	atDecim  = 4                     // the tracker works at a quarter of the sample rate
-	atHop    = 480                   // and looks for a pitch 100 times a second
-	atMinHz  = 60.0                  // the lowest pitch it looks for
-	atMaxHz  = 4000.0                // and the highest
-	atAmp    = 0.01                  // below this level the pitch is held
-	atPeak   = 0.5                   // the autocorrelation peak that counts as a pitch
-	atMedian = 7                     // of the last 7 detections
-	atRing   = 1 << 19               // input history, samples
-	atWin    = 768                   // tracker window, at the decimated rate
-	atBuf    = atWin + 250 + atHop/4 // decimated history kept
+	atRing   = 1 << 19 // the longest ring there is, in samples
+	atGrains = 512     // GrainBuf plays one fewer than this at once
 )
 
-type atGrain struct {
-	pos, step float64
-	n, length float64
+// autotuneRing is how many samples the ring has.
+func autotuneRing(sr, minHz, maxFormant float64) int {
+	n := float64(float32(float32(sr)*float32(1/max(minHz, 0.01)))*float32(max(maxFormant, 0.01)) + krBlock)
+	return int(clamp(math.Ceil(n), 2*krBlock, atRing))
 }
 
-type autotune struct {
-	sr float64
-
-	ring [atRing]float32
-	w    int
-
-	// pitch tracking
-	dec     [atBuf]float64
-	dw      int
-	dacc    float64
-	dn      int
-	hop     int
-	hist    []float64
-	f0      float64
-	lagged  float64 // the correction in semitones, after retune's lag
-	thIn    float64 // phase of the input cycle, 0..1
-	thOut   float64 // phase of the output cycle
-	jit     float64
-	grains  []atGrain
-	rng     uint64
-	started bool
+func newAutotune(sr float64, ring int) *autotune {
+	return &autotune{sr: sr, rate: sr / krBlock, pitch: newPitchFollower(sr), ring: make([]float32, ring), rng: 88172645463325252}
 }
 
-func (a *autotune) rand() float64 {
-	a.rng ^= a.rng << 13
-	a.rng ^= a.rng >> 7
-	a.rng ^= a.rng << 17
-	return float64(a.rng>>11) / (1 << 53)
+func (a *autotune) latency() int { return krBlock }
+
+type tuneOpts struct {
+	note, formant, minHz, maxFormant, period, transpose, retune, strength, dispersion float64
 }
 
-// track looks for the pitch of the latest stretch of input.
-func (a *autotune) track() {
-	rate := a.sr / atDecim
-	maxLag := int(rate/atMinHz) + 1
-	minLag := int(rate / atMaxHz)
-	if minLag < 2 {
-		minLag = 2
+// run works out n samples. SuperCollider works out one as an effect starts, and then the first again.
+func (a *autotune) run(o tuneOpts, hz float32, n int, first bool) {
+	hz = max(hz, float32(max(o.minHz, 0.01)))
+	midi := float32(math.Log2(float64(hz*float32(1.0/440))))*12 + 69
+	target := float32(math.Floor(float64(midi) + 0.5))
+	if o.note >= 1 {
+		target = float32(o.note)
 	}
-	// the last atWin+maxLag decimated samples, oldest first
-	n := atWin + maxLag + 1
-	x := make([]float64, n)
-	var e float64
-	for i := range x {
-		x[i] = a.dec[((a.dw-n+i)%atBuf+atBuf)%atBuf]
+	fix := float64((target - midi) * float32(clamp(o.strength, 0, 1)))
+	b1 := 0.0
+	if o.retune > 0 && !first {
+		b1 = math.Exp(math.Log(0.001) / (o.retune * a.rate))
 	}
-	for i := n - atWin; i < n; i++ {
-		e += x[i] * x[i]
+	a.lag = fix + b1*(a.lag-fix)
+	ratio := func(semitones float64) float32 {
+		return float32(math.Pow(2, float64(float32(semitones)*float32(1.0/12))))
 	}
-	if math.Sqrt(e/atWin) < atAmp*0.5 { // below the level threshold: hold the last pitch
-		return
+	want := hz * (ratio(a.lag) * ratio(clamp(o.transpose, -120, 120)))
+
+	cycle := 1 / hz
+	length := float32(o.period) * cycle
+	top := float32(max(o.maxFormant, 0.01))
+	formant := min(max(float32(o.formant), 1/top), top)
+	half, behind := float64(cycle*0.5), float64((max(formant, 1)-1)*length)
+	if a.noiseFor--; a.noiseFor <= 0 {
+		a.noiseFor = max(1, int(a.rate/max(float64(want), 0.001)))
+		a.rng ^= a.rng << 13
+		a.rng ^= a.rng >> 7
+		a.rng ^= a.rng << 17
+		a.noise = 2*float64(a.rng>>11)/(1<<53) - 1
 	}
-	r := make([]float64, maxLag+2)
-	e0 := e
-	cur := x[n-atWin:]
-	for lag := minLag - 1; lag <= maxLag+1 && lag < len(r); lag++ {
-		var c, e1 float64
-		old := x[n-atWin-lag : n-lag]
-		for i := 0; i < atWin; i++ {
-			c += cur[i] * old[i]
-			e1 += old[i] * old[i]
-		}
-		if e1 > 0 && e0 > 0 {
-			r[lag] = c / math.Sqrt(e0*e1)
-		}
+	inc := float64((float32(a.noise)*float32(o.dispersion) + want) * float32(1/a.sr))
+	if first {
+		a.inc = inc
 	}
-	best := 0.0
-	for lag := minLag; lag <= maxLag; lag++ {
-		if r[lag] > best {
-			best = r[lag]
-		}
-	}
-	if best < atPeak {
-		return
-	}
-	// the first peak close to the best one avoids octave errors
-	pick := 0
-	for lag := minLag; lag <= maxLag; lag++ {
-		if r[lag] >= 0.9*best && r[lag] >= r[lag-1] && r[lag] >= r[lag+1] {
-			pick = lag
-			break
+	a.mul.set(half)
+	a.by.set(behind)
+	slope := (inc - a.inc) / krBlock
+
+	frames := float32(len(a.ring))
+	seconds := frames / float32(a.sr)
+	step := float64(hz * float32(2/a.sr))
+	if first {
+		a.saw, a.phase = 1, 1
+		if inc < 0 {
+			a.phase = 0
 		}
 	}
-	if pick == 0 {
-		return
+	saw, phase, now := a.saw, a.phase, a.inc
+	for i := range n {
+		a.ring[(a.w+i)%len(a.ring)] = a.in[i]
 	}
-	tau := float64(pick)
-	if d := r[pick-1] - 2*r[pick] + r[pick+1]; d < 0 {
-		tau += 0.5 * (r[pick-1] - r[pick+1]) / d
+	clear(a.out[:])
+	live := a.grains[:0]
+	for _, g := range a.grains {
+		if g.play(a.ring, a.out[:n]); g.left > 0 {
+			live = append(live, g)
+		}
 	}
-	hz := rate / tau
-	a.hist = append(a.hist, hz)
-	if len(a.hist) > atMedian {
-		a.hist = a.hist[1:]
+	a.grains = live
+	for i := range n {
+		m := a.mul.next()
+		late := float32(saw*m+m) + float32(a.by.next())
+		if saw += step; saw >= 1 {
+			saw -= 2
+		}
+		at := float32((a.w+i)%len(a.ring))/frames - late/seconds
+		hit := phase >= 1 && now >= 0 || phase <= 0 && now < 0
+		if hit {
+			phase -= math.Floor(phase)
+			if now < 0 && phase == 0 {
+				phase = 1
+			}
+		}
+		now += slope
+		phase += now
+		if hit && !a.trig && len(a.grains)+1 < atGrains {
+			counter := max(4, float64(length)*a.sr)
+			w := math.Pi / counter
+			g := tuneGrain{phase: float64(at * frames), rate: float64(formant), b1: 2 * math.Cos(w), y1: math.Sin(w), left: int(counter)}
+			if g.play(a.ring, a.out[i:n]); g.left > 0 {
+				a.grains = append(a.grains, g)
+			}
+		}
+		a.trig = hit
 	}
-	s := append([]float64(nil), a.hist...)
-	sort.Float64s(s)
-	a.f0 = s[len(s)/2]
+	if !first {
+		a.w = (a.w + n) % len(a.ring)
+		a.saw, a.phase, a.inc = saw, phase, inc
+	}
+}
+
+func (g *tuneGrain) play(ring, out []float32) {
+	n, end := min(g.left, len(out)), float64(len(ring))
+	for i := range n {
+		if g.phase >= end || g.phase < 0 {
+			g.phase -= end * math.Floor(g.phase/end)
+			if g.phase >= end { // a hair under 0 rounds to it
+				g.phase = 0
+			}
+		}
+		k := int(g.phase)
+		b, c := ring[k], ring[0]
+		if k+1 < len(ring) {
+			c = ring[k+1]
+		}
+		amp := float32(g.y1 * g.y1)
+		out[i] += float32(float64(amp) * (float64(b) + (g.phase-float64(k))*float64(c-b)))
+		g.y1, g.y2 = g.b1*g.y1-g.y2, g.y1
+		g.phase += g.rate
+	}
+	g.left -= n
 }
 
 func init() {
 	defFX("autotuner", 1, map[string]float64{"note": 0, "formant_ratio": 1, "min_freq": 10, "max_formant_ratio": 10,
 		"grains_period": 2, "transpose": 0, "retune": 0, "strength": 1, "time_dispersion": 0},
-		func(sr float64) any { return &autotune{sr: sr, f0: 440, rng: 88172645463325252} },
+		func(sr float64) any { return newAutotune(sr, autotuneRing(sr, 10, 10)) },
 		func(f *simpleFX, out, in []float32) {
 			a := f.st.(*autotune)
-			sr := f.sr
-			gp := math.Max(f.g("grains_period"), 0.1)
-			maxFR := math.Max(f.g("max_formant_ratio"), 0.01)
-			fr := clamp(f.g("formant_ratio"), 1/maxFR, maxFR)
-			trans := math.Pow(2, f.g("transpose")/12)
-			strength := clamp(f.g("strength"), 0, 1)
-			retune := math.Max(f.g("retune"), 0)
-			td := f.g("time_dispersion")
-			lagc := 0.0
-			if retune > 0 {
-				lagc = math.Exp(math.Log(0.001) / (retune * sr))
+			o := tuneOpts{f.g("note"), f.g("formant_ratio"), f.g("min_freq"), f.g("max_formant_ratio"), clamp(f.g("grains_period"), 0, 1000),
+				f.g("transpose"), f.g("retune"), f.g("strength"), f.g("time_dispersion")}
+			if n := autotuneRing(f.sr, o.minHz, o.maxFormant); n != len(a.ring) {
+				*a = *newAutotune(f.sr, n) // Sonic Pi's stays as it was made; here a set can change it, and it begins anew
 			}
 			for i := 0; i+1 < len(in); i += 2 {
-				m := float64(in[i]) + float64(in[i+1])
-				a.ring[a.w&(atRing-1)] = float32(m)
-				a.w++
-				// decimate for the tracker
-				a.dacc += m
-				if a.dn++; a.dn == atDecim {
-					a.dec[a.dw%atBuf] = a.dacc / atDecim
-					a.dw++
-					a.dacc, a.dn = 0, 0
-				}
-				if a.hop++; a.hop >= atHop {
-					a.hop = 0
-					a.track()
-				}
-				// the correction: to the nearest semitone, or to note:
-				midi := 12*math.Log2(a.f0/440) + 69
-				target := math.Round(midi)
-				if nt := f.g("note"); nt > 0 {
-					target = nt
-				}
-				shift := (target - midi) * strength
-				a.lagged = shift + lagc*(a.lagged-shift)
-				ratio := math.Pow(2, a.lagged/12) * trans
-				fout := a.f0 * ratio
-
-				tin := sr / a.f0
-				a.thIn += a.f0 / sr
-				a.thIn -= math.Floor(a.thIn)
-				if !a.started {
-					a.started = true
-					a.jit = 1
-				}
-				a.thOut += fout / sr / a.jit
-				if a.thOut >= 1 {
-					a.thOut -= math.Floor(a.thOut)
-					a.jit = 1 + td*(2*a.rand()-1)
-					if a.jit < 0.1 {
-						a.jit = 0.1
+				out[i] = a.out[a.pos]
+				out[i+1] = out[i]
+				a.in[a.pos] = in[i] + in[i+1]
+				if a.pos++; a.pos == krBlock {
+					a.pos = 0
+					if a.pitch.fresh() {
+						a.run(o, 0, 1, true)
 					}
-					length := gp * tin
-					cycles := math.Ceil(gp * math.Max(fr, 1))
-					start := float64(a.w) - (a.thIn+cycles)*tin
-					if start > 0 && len(a.grains) < 96 {
-						a.grains = append(a.grains, atGrain{pos: start, step: fr, length: length})
-					}
+					a.run(o, a.pitch.run(a.in[:]), krBlock, false)
 				}
-				var y float64
-				live := a.grains[:0]
-				for _, g := range a.grains {
-					if g.n >= g.length {
-						continue
-					}
-					w := 0.5 * (1 - math.Cos(2*math.Pi*g.n/g.length))
-					p0 := math.Floor(g.pos)
-					fp := g.pos - p0
-					k := int(p0)
-					v := float64(a.ring[k&(atRing-1)])*(1-fp) + float64(a.ring[(k+1)&(atRing-1)])*fp
-					y += w * v
-					g.pos += g.step
-					g.n++
-					live = append(live, g)
-				}
-				a.grains = live
-				y *= 2 / (gp * ratio)
-				out[i], out[i+1] = float32(y), float32(y)
 			}
 		})
 }

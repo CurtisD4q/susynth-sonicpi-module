@@ -3,6 +3,7 @@ package effects
 import (
 	"math"
 	"math/cmplx"
+	"slices"
 	"testing"
 )
 
@@ -72,5 +73,67 @@ func TestAutotuner(t *testing.T) {
 	}
 	if r := math.Sqrt(e / e0); r < 0.7 || r > 1.4 {
 		t.Errorf("level ratio %.2f", r)
+	}
+}
+
+// The pitch it goes by is right to two cents, with a hum of 12 partials as a singer has. SuperCollider 3.13 reads each
+// block one sample too early, and takes 110 Hz for 107.
+func TestThePitchOfAHumIsFollowed(t *testing.T) {
+	const sr = 48000.0
+	for _, hz := range []float64{82.41, 110, 196, 440, 1046.5} {
+		p := newPitchFollower(sr)
+		var got float32
+		for b := range 200 {
+			var in [krBlock]float32
+			for i := range in {
+				for h := 1; h <= 12; h++ {
+					in[i] += float32(0.3 / float64(h) * math.Sin(2*math.Pi*hz*float64(h)*float64(b*krBlock+i)/sr))
+				}
+			}
+			got = p.run(in[:])
+		}
+		if cents := 1200 * math.Log2(float64(got)/hz); math.Abs(cents) > 2 {
+			t.Errorf("%g Hz is followed as %g", hz, got)
+		}
+	}
+}
+
+// The autotuner goes by blocks of 64, whatever pieces the sound comes in; and no option makes it fall over.
+func TestTheAutotunerTakesSoundInAnyPieces(t *testing.T) {
+	in := make([]float32, 2*24000)
+	for i := range in {
+		in[i] = float32(0.3 * math.Sin(2*math.Pi*200*float64(i/2)/48000))
+	}
+	through := func(piece int, o map[string]float64) []float32 {
+		f, out := NewFX("autotuner", 48000, o), make([]float32, len(in))
+		for i := 0; i < len(in); i += 2 * piece {
+			j := min(i+2*piece, len(in))
+			f.Process(out[i:j], in[i:j])
+		}
+		return out
+	}
+	if !slices.Equal(through(64, nil), through(97, nil)) {
+		t.Error("in pieces of 97 frames it does not sound as in pieces of 64")
+	}
+	for _, name := range []string{"note", "formant_ratio", "min_freq", "max_formant_ratio", "grains_period", "transpose", "retune", "strength", "time_dispersion"} {
+		for _, v := range []float64{-1e12, -3, 0, 1e-9, 60.5, 1e12} {
+			for _, x := range through(480, map[string]float64{name: v}) {
+				if math.IsNaN(float64(x)) || math.IsInf(float64(x), 0) {
+					t.Errorf("%s: %g gives %g", name, v, x)
+					break
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkAutotuner(b *testing.B) {
+	in := make([]float32, 2*480)
+	for i := range in {
+		in[i] = float32(0.3 * math.Sin(2*math.Pi*200*float64(i/2)/48000))
+	}
+	f, out := NewFX("autotuner", 48000, nil), make([]float32, len(in))
+	for b.Loop() {
+		f.Process(out, in)
 	}
 }

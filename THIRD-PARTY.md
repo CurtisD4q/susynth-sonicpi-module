@@ -67,7 +67,7 @@ version". Its `README.md` says that the whole is under version 3. This module is
 
 | Effect | Here, in `effects/` | Sonic Pi's design | Its licence, in its source's own words |
 | --- | --- | --- | --- |
-| `autotuner` | `fxautotune.go` | the options, and what each is unless a set says, are those of `supercollider/autotuner.sc`; the sums are our own, by the comment in our file | ours: this module's, GPL 3.0. Sonic Pi's file: "Published there under GPL v3, so re-published under the same terms". So it is GPL 3.0 either way |
+| `autotuner` | `fxautotune.go`, `pitchfollow.go` | `supercollider/autotuner.sc`, "based on the pseudo-UGen by Marcin Pączkowski", PitchShiftPA, and by its own words on the work of Keith Lent, Juan Pampin and Joseph Anderson | **Design:** "Published there under GPL v3, so re-published under the same terms". **SuperCollider's Pitch and BufWr** (`DelayUGens.cpp`); **GrainBuf** (`GrainUGens.cpp`); **LFSaw, Impulse and Phasor** (`LFUGens.cpp`, `TriggerUGens.cpp`); **LFNoise0** (`NoiseUGens.cpp`); **Lag** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `band_eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's MidEQ** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `bitcrusher` | `fxcrush.go` | none: ours, written from the plain maths of the effect, following nobody. Its name and its options are Sonic Pi's | ours: this module's, GPL 3.0 |
 | `bpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's BPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
@@ -129,6 +129,7 @@ Public License 2.0; it did not name a Secondary License yet.
   in the folder `gverb/`: there `gverb.c` and `gverbdsp.c` say "Copyright (C) 1999 Juhana Sadeharju" and "either version 2 of the License, or (at your option) any later version",
   and `gverb_1216.xml` says "GVerb algorithm designed and implemented by Juhana Sadeharju. LADSPA implementation and GVerb speeds ups by Steve Harris."
   So it is under the same licence whichever way it came. Both were read on 28 December 2026.
+- **`autotuner`** was a sum of our own until 28 December 2026, under Sonic Pi's name and options. It is its design now, unit by unit.
 - **`pitch_shift`** is SuperCollider's `PitchShift`, on each side. Until 28 December 2026 it was a sum of our own of two grains. With
   `quality: 1` it is another sum, `pvshift.go`: a phase vocoder, by the method of Laroche and Dolson as the
   commit it came in with says (`3d9e3af` of the older repository). That names a method, and no code.

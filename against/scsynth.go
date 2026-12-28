@@ -112,7 +112,7 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 }
 
 // design is the file of a compiled design. Those that Sonic Pi compiled last are of version 3, which
-// SuperCollider 3.13 does not read: it says before each design how long that is, and is version 2 without.
+// SuperCollider 3.13 does not read (version2.go).
 func (s server) design(name string) (string, error) {
 	path := filepath.Join(s.compiled, name+".scsyndef")
 	b, err := os.ReadFile(path)
@@ -132,8 +132,7 @@ func (s server) design(name string) (string, error) {
 		return path, nil
 	}
 	path = own
-	two := append([]byte("SCgf\x00\x00\x00\x02"), b[8:10]...)
-	return path, os.WriteFile(path, append(two, b[14:]...), 0o644)
+	return path, os.WriteFile(path, version2(b), 0o644)
 }
 
 func options(opt map[string]float64) (out []any) {
