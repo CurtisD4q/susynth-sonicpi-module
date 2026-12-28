@@ -87,9 +87,11 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 
 - `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
   sent. Each is said once as the set plays, and by `check`.
-- **A sleep or a `time_warp` below 0** asks for a sound before the time that has been played. It plays at once
-  instead, late by that much, and that is said. Two of Sonic Pi's examples do it, by 40 and 48 ms
-  (`lorezzed`, `rerezzed`).
+- **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
+  set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
+  a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or
+  further back, plays late, and that is said. So is the first one, where the text does not show that the set goes back
+  (`sleep x`, with `x` below 0).
 - **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
   state no licence (`THIRD-PARTY.md`).
 - What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:

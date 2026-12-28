@@ -115,16 +115,16 @@ and `blockgame`. A name that is left out is still in the notes.
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |
-| `sorcerer/lorezzed` | all 58 of the synth in line 13 | each 48 ms late in the language | the older program |
-| `sorcerer/rerezzed` | all 16 of the synth in line 11 | each 40 ms late in the language; so the last is at 120 s, and out of what is compared | the older program |
+| `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
+| `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
 | `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
 | `magician/ambient` | all 81 samples (line 16) | another sample; when, pan, cutoff and rate are the same | the language |
 
 Who is right was read in Sonic Pi's source, at the commit above:
 
 - **`lorezzed` and `rerezzed`** begin each round with `sleep -t`. In Sonic Pi a `sleep` of less than nothing puts the
-  thread's time back (`sleep` in `lang/core.rb`), and what follows sounds at that time. The language here
-  plays what is asked for before the time it has reached at that time instead.
+  thread's time back (`sleep` in `lang/core.rb`), and what follows sounds at that time. So does the language here, but for
+  the first round: its sound is asked for before the set begins, and the language gives nothing before that.
 - **`sonic_dreams`** shuffles the letters of a word, given as a string and as a symbol. Sonic Pi can (`shuffle`
   of `String` and `Symbol` in its `core.rb`); the older program says `undefined method 'to_a'`, and two of its loops
   stop. Its first 57 seconds are the same in both.

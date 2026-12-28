@@ -128,8 +128,10 @@ end
 
 $__taken = false # a set has been run
 $__asked = 0.0   # the furthest time asked for
-$__now = 0.0     # the time the scheduler has got to: it only goes on
+$__now = 0.0     # the time the scheduler has got to: it only goes on, but for a set run afresh
 $__told = []     # what is to happen: [time, what to do], in order
+$__back = 0.0    # how much further than it gives the scheduler works (BACK, or nothing)
+$__settled = 0.0 # the time before which every event has been given, or may have been
 $__queue = []    # events not given yet: [time, number, event], in order
 $__events = 0
 $__stopped = {}  # the parts that were stopped, until a set is run
@@ -150,6 +152,39 @@ MOST_STILL = 48
 # none takes all of it, and the language with it.
 MOST_THREADS = 300
 
+# A set can go back in time: sleep -0.04, or a time_warp below 0. What it plays
+# then is before the time the scheduler has got to, and must not have been given
+# yet. So for such a set the scheduler works this many seconds further than it
+# gives, and a sound can be asked for that far back. What is told of a time (a
+# set that is run, a cue) then happens that much later, as the set has been worked
+# out up to there; not so a stop, or a set run afresh, which take away what was
+# worked out. For any other set nothing is held back.
+BACK = 0.25
+GOES_BACK = %i[sleep wait time_warp with_swing].freeze
+
+# __goes_back? is whether a set says in so many words that it goes back: one of
+# those words with a minus in what it is given (sleep -t).
+def __goes_back?(calls)
+  calls.any? do |word, args, _|
+    next unless GOES_BACK.include?(word)
+    found = false
+    args.each do |a|
+      __walk(a) do |node, _|
+        v = __literal(node)
+        found ||= node.children.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
+      end
+    end
+    found
+  end
+end
+
+# __settle is the time before which no more events can come. It only goes on.
+def __settle
+  at = $__now - $__back
+  $__settled = at if at > $__settled
+  $__settled
+end
+
 # __tell keeps what is to happen until its time, after what was told of the same
 # time before it.
 def __tell(at, &what)
@@ -158,10 +193,10 @@ def __tell(at, &what)
   $__told.insert(i, [at, what])
 end
 
-# __push adds an event. What the code asks for before the time the scheduler has
-# got to (time_warp -0.1) happens now: what was before it has been given.
+# __push adds an event. What the code asks for before what is settled happens
+# there: what was before it has been given.
 def __push(at, event)
-  at = $__now if at < $__now
+  at = $__settled if at < __settle
   n = ($__events += 1)
   q = $__queue
   if q.empty? || q.last[0] <= at
@@ -260,8 +295,9 @@ def __event(kind, name, o, th, line, delay = 0.0)
       return __wrong(line, th, "a note with no pitch")
     end
     e[:options] = __options(o, th.ctx[:bpm])
-    if (late = $__now - th.time - delay) > 0.001
+    if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
+      $__back = BACK # the set goes back, though it does not say so in its text: from here on there is room
     end
     __push(th.time + delay, e)
   when "f" then __undone("fx#{name}", "with_fx :#{name} is not heard yet: its block plays without it")
@@ -283,7 +319,9 @@ $__born = nil # taken last, when all is loaded (language.go)
 def __forget
   __stop_all
   $__run.clear
-  $__queue.reject! { |e| e[0] >= $__now }
+  # nothing plays, so what was worked out past the moment it is told of can go
+  $__now = $__settled
+  $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
   [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
@@ -361,14 +399,17 @@ def __until(to, most)
   loop do
     th = __next_thread
     now = th ? [th.time, $__now].max : Float::INFINITY
-    told = $__told.first
-    now, th = told[0], nil if told && told[0] <= now
-    break if now >= to
-    began ||= now
-    ready = $__queue.empty? || $__queue.first[0] > now ? 0 : ($__queue.bsearch_index { |e| e[0] > now } || $__queue.size)
-    return __given(most, now) if ready >= most || (steps >= MOST_STEPS && (ready.positive? || now > began))
+    if (told = $__told.first) && (at = [told[0] + $__back, $__now].max) <= now
+      now, th = at, nil
+    end
+    break if now >= to + $__back
+    safe = [now - $__back, $__settled].max
+    began ||= safe
+    ready = $__queue.empty? || $__queue.first[0] > safe ? 0 : ($__queue.bsearch_index { |e| e[0] > safe } || $__queue.size)
+    return __given(most, safe) if ready >= most || (steps >= MOST_STEPS && (ready.positive? || safe > began))
     steps += 1
     $__now = now
+    __settle
     unless $__retiring.empty?
       # an old version waiting for a cue ends when the new one has taken over
       $__retiring.reject! { |w| !w.alive || w.retire_at.nil? || (w.retire_at < now && (__finish(w) || true)) }
@@ -419,7 +460,11 @@ def __run_set(code, run)
   parts = got[:parts].to_h { |p| [p["Name"], true] }
   own = $__names[:samples].keys
   samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
-  __tell(run["at"] || 0) { __take(source, tree, armed, parts, samples, run["afresh"]) }
+  back = __goes_back?(got[:calls]) ? BACK : 0.0
+  __tell(run["at"] || 0) do
+    __take(source, tree, armed, parts, samples, run["afresh"])
+    $__back = back
+  end
   $__taken = true
   __unknown(got, run["samples"] || [], run["voices"] || [])
 end
@@ -448,7 +493,7 @@ end
 def __stop_part(at, part)
   __tell(at) do
     $__stopped[part] = true
-    $__queue.reject! { |at, _, e| at >= $__now && (part.empty? || e[:part] == part) }
+    $__queue.reject! { |at, _, e| at >= $__settled && (part.empty? || e[:part] == part) }
     list = part.empty? ? __threads : __threads.select { |th| th.part == part }
     list.each { |th| __finish(th) }
   end
