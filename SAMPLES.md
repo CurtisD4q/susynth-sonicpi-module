@@ -1,6 +1,7 @@
 # The samples
 
-Sonic Pi comes with 206 samples. 195 of them are in this module, under Sonic Pi's names, and 11 are not. They are the
+Sonic Pi comes with 206 samples. 195 of them are for this module, under Sonic Pi's names, and 11 are not. They go with Sonic Pi the
+language: the module of effects alone has none, and nor has the repository, which has only this table of them. They are the
 files of Sonic Pi's own repository, at its commit [`68a38d0`](https://github.com/sonic-pi-net/sonic-pi/tree/68a38d07b8bd7e261e05649228f365635641b55c/etc/samples), to the byte:
 `go run ./samples` fetches them, holds each to the SHA-256 in `samples/samples.tsv`, and packs them.
 

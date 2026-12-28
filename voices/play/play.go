@@ -79,7 +79,7 @@ func (p *player) synth(ev lang.Event, opt map[string]float64) (voicehelp.Voice, 
 	if err != nil {
 		return nil, err
 	}
-	return p.sounding(v), nil
+	return &sounding{v}, nil
 }
 
 // notPlayers are what the language says of a sample and its player has no such option for.
@@ -100,7 +100,7 @@ func (p *player) sample(ev lang.Event, opt map[string]float64) (voicehelp.Voice,
 	if err != nil {
 		return nil, fmt.Errorf("the sample :%s: %w", ev.Drum, err)
 	}
-	return p.sounding(v), nil
+	return &sounding{v}, nil
 }
 
 // seed is where a note's noise begins: from the note itself, so that a set sounds the same each time it is made.
@@ -110,35 +110,25 @@ func seed(ev lang.Event) uint32 {
 	return h.Sum32()
 }
 
-// sounding is a Voice or a Player as susynth's kit asks for it, with what Sonic Pi's
-// mixers do to it: a run's, RunLevel, and the main one's bass. Both come after the run's effects there.
-// No effect of the code's is in here yet; when they are, both have to move behind them.
+// Part is what Sonic Pi's mixers do to a part's whole sound, after its effects: the level of a run and
+// the main mixer's filters (voicehelp.Parts). A note by itself has neither.
+func (p *player) Part() voicehelp.Part { return voices.NewMixer(p.rate) }
+
+// sounding is a Voice or a Player as susynth's kit asks for it.
 type sounding struct {
 	v interface {
 		Next() (left, right float32)
 		Done() bool
 	}
-	bass *voices.Bass
-	ring int // how many frames the bass has to ring on once v is over
-}
-
-func (p *player) sounding(v interface {
-	Next() (left, right float32)
-	Done() bool
-}) *sounding {
-	return &sounding{v, voices.NewBass(p.rate), p.rate / 10}
 }
 
 // Make adds the next frames.
 func (s *sounding) Make(out []float32) (more bool) {
 	for i := 0; i+1 < len(out); i += 2 {
-		var l, r float32
-		if !s.v.Done() {
-			l, r = s.v.Next()
-		} else if s.ring--; s.ring < 0 {
+		if s.v.Done() {
 			return false
 		}
-		l, r = s.bass.Run(l*voices.RunLevel, r*voices.RunLevel)
+		l, r := s.v.Next()
 		out[i] += l
 		out[i+1] += r
 	}

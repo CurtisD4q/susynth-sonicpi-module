@@ -20,11 +20,11 @@ var synths = map[string]nativeMaker{
 	"dpulse":          filtered(1.1, twoPulses),
 	"tri":             filtered(1.4, triWave),
 	"mod_tri":         filtered(1.5, triWave),
-	"dtri":            filtered(1.1, two(lfTriBL, false)),
+	"dtri":            filtered(1.1, twoTris),
 	"fm":              fmSynth(0.8),
 	"mod_fm":          fmSynth(1),
-	"dsaw":            filtered(1.1, two(sawBL, true)),
-	"mod_dsaw":        filtered(1.3, two(sawBL, true)),
+	"dsaw":            filtered(1.1, twoSaws),
+	"mod_dsaw":        filtered(1.3, twoSaws),
 	"supersaw":        newSupersaw,
 	"tb303":           newTB303,
 	"zawa":            newZawa,
@@ -40,6 +40,7 @@ var synths = map[string]nativeMaker{
 	"rodeo":           newRodeo,
 	"pretty_bell":     newBellSynth([]bellPart{{1, 0.5, 1}, {4, 0.25, 0.5}, {6.8, 0.125, 0.25}}),
 	"dull_bell":       newBellSynth([]bellPart{{0.56, 0.5, 1}, {1.19, 0.25, 0.5}, {3, 0.125, 0.25}, {3.76, 0.0625, 0.125}}),
+	"piano":           newPiano,
 	"pluck":           newPluck,
 	"chipbass":        newChipbass,
 	"chiplead":        newChiplead,
@@ -68,6 +69,11 @@ func Shape(name string, envCurve float64, given bool) (shape int, curve float64)
 	case "tb303":
 		if !given {
 			envCurve = 2
+		}
+		return 5, envCurve
+	case "piano":
+		if !given {
+			envCurve = 1
 		}
 		return 5, envCurve
 	case "organ_tonewheel":

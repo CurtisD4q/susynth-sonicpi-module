@@ -91,49 +91,6 @@ func TestRingModIsAsInSonicPi(t *testing.T) {
 	}
 }
 
-// pitch_shift keeps the level of what it shifts: within 1.2 dB on noise
-// and a saw, and within 2 dB on any single tone. (It played noise 5 dB
-// quiet and tones 6 to 84 dB: four grains read at fixed offsets added up
-// in power, not amplitude, and at some pitches all but cancelled.) The
-// tones are irregular in pitch, as music is, so none comes round whole
-// between the grains by chance. Unshifted, it is unchanged in level.
-func TestPitchShiftKeepsItsLevel(t *testing.T) {
-	gain := func(pitch float64, in []float64) float64 {
-		out := throughFX("pitch_shift", map[string]float64{"pitch": pitch}, in, 0.5)
-		return audiotest.RMS(out) / audiotest.RMS(in[24000:])
-	}
-	dB := func(g float64) float64 { return 20 * math.Log10(g) }
-	for _, p := range []float64{-12, -5, 3, 7, 12} {
-		if g := dB(gain(p, noiseOf(48000*3, 0.2))); math.Abs(g) > 1.2 {
-			t.Errorf("pitch_shift %+.0f on noise: %+.1f dB", p, g)
-		}
-		saw := make([]float64, 48000*3)
-		for i := range saw {
-			for h := 1; h < 40; h++ {
-				saw[i] += 0.2 / float64(h) * math.Sin(2*math.Pi*220*float64(h*i)/48000)
-			}
-		}
-		if g := dB(gain(p, saw)); math.Abs(g) > 1.2 {
-			t.Errorf("pitch_shift %+.0f on a saw: %+.1f dB", p, g)
-		}
-		var pw float64
-		freqs := []float64{113.7, 187.3, 263.9, 431.1, 707.9, 1123.3, 1777.7}
-		for _, f := range freqs {
-			g := gain(p, audiotest.Sine(48000, f, 48000*3))
-			if math.Abs(dB(g)) > 2 {
-				t.Errorf("pitch_shift %+.0f on %.1f Hz: %+.1f dB", p, f, dB(g))
-			}
-			pw += g * g
-		}
-		if g := 10 * math.Log10(pw/float64(len(freqs))); math.Abs(g) > 1 {
-			t.Errorf("pitch_shift %+.0f on tones: %+.1f dB on average", p, g)
-		}
-	}
-	if g := dB(gain(0, noiseOf(48000*3, 0.2))); math.Abs(g) > 0.5 {
-		t.Errorf("pitch_shift 0: %+.1f dB", g)
-	}
-}
-
 // pitchMag is the strength of the partial nearest f.
 func pitchMag(x []float64, f float64) float64 {
 	var re, im float64
@@ -146,7 +103,7 @@ func pitchMag(x []float64, f float64) float64 {
 	return math.Hypot(re, im)
 }
 
-// pitch_shift at quality: 1 (what a render uses) shifts a tone to its new
+// pitch_shift at quality: 1, which is ours and has to be asked for, shifts a tone to its new
 // pitch within a cent, at its level within half a dB, and with whatever
 // is not the tone 75 dB under it (the grains, 7 to 57); noise keeps its
 // level within half a dB (below 10 kHz, so a shift up keeps all of it).

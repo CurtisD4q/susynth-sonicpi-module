@@ -47,7 +47,7 @@ func heard(t *testing.T, v voicehelp.Voices, ev lang.Event, chunk int) []float32
 }
 
 // A note is the synth's own sound, with the options as the language gives them,
-// at the level a run has in Sonic Pi, whatever the size it is asked for in.
+// at its own level, whatever the size it is asked for in.
 func TestANoteIsTheSynths(t *testing.T) {
 	v := play.New(nil).Open(rate)
 	ev := note("saw", "amp", 0.5, "pan", -0.5, "attack", 0.01, "sustain", 0.1, "release", 0.2, "cutoff", 90.0, "env_curve", 3.0)
@@ -58,16 +58,15 @@ func TestANoteIsTheSynths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mixer := voices.NewBass(rate)
-	for i, after := 0, 0; i < len(got); i += 2 {
+	for i := 0; i < len(got); i += 2 {
 		if want.Done() {
-			if after++; after > rate/10 && got[i] != 0 || math.Abs(float64(got[i])) > 0.001 {
+			if got[i] != 0 {
 				t.Fatalf("it goes on at frame %d", i/2)
 			}
 			continue
 		}
 		l, r := want.Next()
-		if l, r = mixer.Run(l*voices.RunLevel, r*voices.RunLevel); got[i] != l || got[i+1] != r {
+		if got[i] != l || got[i+1] != r {
 			t.Fatalf("frame %d is %v and %v, want %v and %v", i/2, got[i], got[i+1], l, r)
 		}
 	}
@@ -82,6 +81,37 @@ func TestANoteIsTheSynths(t *testing.T) {
 		if slices.Max(a) < 0.001 {
 			t.Errorf("%s is silent", name)
 		}
+	}
+}
+
+// The level and the filters of Sonic Pi's mixers are the last stage of a part, over all its notes together, and
+// what trails off in them comes to an end.
+func TestAPartGoesThroughSonicPisMixers(t *testing.T) {
+	v := play.New(nil).Open(rate)
+	x := make([]float32, 2*8*rate)
+	for _, name := range []string{"saw", "beep"} {
+		copy32(x, heard(t, v, note(name, "release", 0.5), 480))
+	}
+	want := slices.Clone(x)
+	voices.NewMixer(rate).Process(want)
+	stage := v.(voicehelp.Parts).Part()
+	for i := 0; i < len(x); i += 2 * 77 {
+		stage.Process(x[i:min(i+2*77, len(x))])
+	}
+	if !slices.Equal(x, want) {
+		t.Error("in other pieces it is another sound, or not the mixers'")
+	}
+	if peak := slices.Max(x); peak < 0.1 || peak > 0.6 {
+		t.Errorf("two notes come to %v", peak)
+	}
+	if x[len(x)-1] != 0 || x[len(x)-2] != 0 {
+		t.Error("it never ends")
+	}
+}
+
+func copy32(to, x []float32) {
+	for i, v := range x {
+		to[i] += v
 	}
 }
 
@@ -135,10 +165,8 @@ func TestASample(t *testing.T) {
 		t.Fatal(err)
 	}
 	var peak float32
-	mixer := voices.NewBass(rate)
 	for i := 0; i < len(got) && !want.Done(); i += 2 {
-		l, r := want.Next()
-		if l, _ = mixer.Run(l*voices.RunLevel, r*voices.RunLevel); got[i] != l {
+		if l, _ := want.Next(); got[i] != l {
 			t.Fatalf("frame %d is %v, want %v", i/2, got[i], l)
 		}
 		peak = max(peak, got[i])

@@ -54,8 +54,8 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 	for i, p := range plays {
 		if !seen[p.design] {
 			seen[p.design] = true
-			path := filepath.Join(s.compiled, p.design+".scsyndef")
-			if _, err := os.Stat(path); err != nil {
+			path, err := s.design(p.design)
+			if err != nil {
 				return nil, err
 			}
 			score = append(score, packet{0, message("/d_load", path)})
@@ -109,6 +109,30 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 		return nil, fmt.Errorf("%s: %w\n%s", s.scsynth, errors.Join(err, errors.New("it could not play")), b)
 	}
 	return readWAV(to)
+}
+
+// design is the file of a compiled design. Those that Sonic Pi compiled last are of version 3, which
+// SuperCollider 3.13 does not read (version2.go).
+func (s server) design(name string) (string, error) {
+	path := filepath.Join(s.compiled, name+".scsyndef")
+	b, err := os.ReadFile(path)
+	if err != nil || len(b) < 14 || string(b[:4]) != "SCgf" {
+		return path, err
+	}
+	own := filepath.Join(s.work, name+".scsyndef")
+	if scope := []byte("\x09ScopeOut2"); bytes.Contains(b, scope) {
+		// it draws on a screen, and without one it falls over: here it writes to a bus that nobody hears
+		b = bytes.Replace(b, scope, []byte("\x09OffsetOut"), 1)
+		if err := os.WriteFile(own, b, 0o644); err != nil {
+			return "", err
+		}
+		path = own
+	}
+	if binary.BigEndian.Uint32(b[4:]) != 3 {
+		return path, nil
+	}
+	path = own
+	return path, os.WriteFile(path, version2(b), 0o644)
 }
 
 func options(opt map[string]float64) (out []any) {

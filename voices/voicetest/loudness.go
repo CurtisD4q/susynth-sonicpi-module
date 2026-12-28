@@ -1,27 +1,88 @@
 package voicetest
 
-import "math"
+import (
+	"maps"
+	"math"
+	"slices"
+	"strings"
+)
 
 // LoudNotes are the notes that a synth's loudness is measured at: C3, C4 and C5.
 var LoudNotes = []float64{48, 60, 72}
 
-// A synth's level is the mean of some notes, Apart seconds one after the other, as some
-// synths have chance in them.
-const Apart = 2
+// A Kind is a way to play a synth that its loudness is measured in.
+type Kind struct {
+	Name    string
+	Release float64            // 0: what the synth has of its own (Own)
+	Opt     map[string]float64 // what else is said
+}
 
-// Times is how many notes that is. pluck is a scrap of noise, another each time, and one note is
-// some dB louder than the next.
-func Times(synth string) int {
-	if synth == "pluck" || synth == "dark_ambience" {
-		return 40
+// Kinds are a plain note, and short ones, in which how a wave begins is most of what is heard: a filter that is all but
+// shut lets through how far it leans.
+var Kinds = []Kind{
+	{Name: "plain"},
+	{Name: "short", Release: 0.1},
+	{Name: "shorter", Release: 0.05},
+	{Name: "low", Release: 0.1, Opt: map[string]float64{"cutoff": 30}},
+	{Name: "narrow", Release: 0.05, Opt: map[string]float64{"pulse_width": 0.05}},
+}
+
+// Times is how many notes of a synth of that kind its level is the mean of, as some synths have chance in them, and
+// Apart how many frames there are from one to the next.
+func (k Kind) Times(synth string) int {
+	switch {
+	case synth == "pluck" || synth == "dark_ambience" || synth == "hollow" || k.Release != 0 && strings.HasSuffix(synth, "noise"):
+		return 40 // one of them is some dB louder than the next
+	case synth == "prophet" && k.Release != 0:
+		return 16
 	}
 	return 4
 }
 
-// Plain is a note of a synth with nothing else said, a number of times.
-func Plain(synth string, note float64, times, apart int) ([][2]float32, error) {
-	own := Own[synth]
-	x := make([][2]float32, times*apart*Rate)
+func (k Kind) Apart() int {
+	if k.Release == 0 {
+		return 2 * Rate
+	}
+	return Rate / 2
+}
+
+// For says whether a synth is measured so: only some have a pulse to be narrow, or a filter to be shut.
+func (k Kind) For(synth string) bool {
+	switch k.Name {
+	case "narrow":
+		return slices.Contains([]string{"pulse", "dpulse", "mod_pulse", "subpulse"}, synth)
+	case "low":
+		return !slices.Contains([]string{"beep", "sine", "dull_bell", "pretty_bell", "piano", "pluck", "chipbass", "chiplead", "chipnoise", "organ_tonewheel", "growl"}, synth)
+	}
+	return k.Release == 0 || synth != "growl" // which is silent for longer than a short note
+}
+
+// Most is how many dB a synth's level may be from Sonic Pi's. Noise through a filter that is all but shut is louder one time than another.
+func (k Kind) Most(synth string) float64 {
+	if k.Name == "low" && (strings.HasSuffix(synth, "noise") || synth == "hollow" || synth == "dark_ambience") {
+		return 2
+	}
+	return 1
+}
+
+// Mended says that this module is to differ from Sonic Pi there: its bass_highend lets a burst through (voices/designs.go).
+func (k Kind) Mended(synth string) bool { return synth == "bass_highend" && k.Name == "low" }
+
+// Of are the options of a synth's notes of that kind.
+func (k Kind) Of(synth string) map[string]float64 {
+	if k.Release == 0 {
+		return Own[synth]
+	}
+	o := map[string]float64{"attack": 0, "sustain": 0, "release": k.Release}
+	maps.Copy(o, k.Opt)
+	return o
+}
+
+// Play plays a synth's notes of that kind.
+func (k Kind) Play(synth string, note float64) ([][2]float32, error) {
+	times, apart := k.Times(synth), k.Apart()
+	own := k.Of(synth)
+	x := make([][2]float32, times*apart)
 	for i := range times {
 		n := plain(synth)
 		n.Seed = uint32(i)
@@ -39,7 +100,7 @@ func Plain(synth string, note float64, times, apart int) ([][2]float32, error) {
 		if err != nil {
 			return nil, err
 		}
-		for j := i * apart * Rate; j < (i+1)*apart*Rate && !s.Done(); j++ {
+		for j := i * apart; j < (i+1)*apart && !s.Done(); j++ {
 			x[j][0], x[j][1] = s.Next()
 		}
 	}

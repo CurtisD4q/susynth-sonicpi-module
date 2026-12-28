@@ -1,4 +1,4 @@
-package voices
+package ugens
 
 import (
 	"math"
@@ -10,11 +10,11 @@ import (
 func TestPitchShift(t *testing.T) {
 	const sr, hz = 48000, 400.0
 	for _, ratio := range []float64{0.5, 1, 1.5, 2, 4} {
-		p := newPitchShift(0.2, sr, 1)
-		p.set(ratio, 0, 0)
+		p := NewPitchShift(0.2, sr, 1)
+		p.Set(ratio, 0, 0)
 		var x []float64
 		for i := range 3 * sr {
-			y := p.run(math.Sin(2 * math.Pi * hz * float64(i) / sr))
+			y := p.Run(math.Sin(2 * math.Pi * hz * float64(i) / sr))
 			if i >= sr {
 				x = append(x, y)
 			}

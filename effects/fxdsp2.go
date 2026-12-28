@@ -17,6 +17,7 @@ type simpleFX struct {
 	o    map[string]float64
 	kill float64
 	run  func(f *simpleFX, out, in []float32)
+	mk   func(sr float64) any // makes st
 	st   any
 	lat  int // samples the effect delays its sound by (the compressor's control block)
 	// key is a sidechain: another sound for the effect to listen to in
@@ -43,13 +44,40 @@ func (f *simpleFX) Set(o map[string]float64) {
 		f.o[k] = v
 	}
 }
-func (f *simpleFX) KillDelay() float64        { return f.kill }
-func (f *simpleFX) Process(out, in []float32) { f.run(f, out, in) }
-func (f *simpleFX) g(k string) float64        { return f.o[k] }
+func (f *simpleFX) KillDelay() float64 { return f.kill }
+
+// tooLoud is more than any effect gives that has not gone wrong: 180 dB over full.
+const tooLoud = 1e9
+
+// Process makes a block. Whatever the options are and whatever comes in, what comes out is a number: an effect that has
+// run away begins anew, and the block in which it did is silent.
+func (f *simpleFX) Process(out, in []float32) {
+	if !sane(in) {
+		in = make([]float32, len(in))
+	}
+	f.run(f, out, in)
+	if !sane(out[:len(in)]) {
+		clear(out[:len(in)])
+		if f.mk != nil {
+			f.st = f.mk(f.sr)
+		}
+	}
+}
+
+func sane(x []float32) bool {
+	for _, v := range x {
+		if !(v < tooLoud && v > -tooLoud) {
+			return false
+		}
+	}
+	return true
+}
+
+func (f *simpleFX) g(k string) float64 { return f.o[k] }
 
 func defFX(name string, kill float64, defaults map[string]float64, mk func(sr float64) any, run func(f *simpleFX, out, in []float32)) {
 	fxMakers[name] = func(sr float64) FX {
-		f := &simpleFX{name: name, sr: sr, o: map[string]float64{}, kill: kill, run: run}
+		f := &simpleFX{name: name, sr: sr, o: map[string]float64{}, kill: kill, run: run, mk: mk}
 		for k, v := range defaults {
 			f.o[k] = v
 		}

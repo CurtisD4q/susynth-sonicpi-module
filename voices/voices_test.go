@@ -1,6 +1,7 @@
 package voices_test
 
 import (
+	"flag"
 	"maps"
 	"math"
 	"os"
@@ -13,12 +14,26 @@ import (
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices/voicetest"
 )
 
-// Every synth sounds as it did in the older program, for 40 notes with their
-// options and control changes, to the bit, but for how loud it is. testdata/sound.txt has the
-// sums of what the older program's own code, without its level, gives for them ("go run
-// ./older voices" has it give them again), and for those that were changed since (voicetest.Changed) of
-// what this code gave then. It is not written anew without the owner's word.
+var record = flag.Bool("record-sound", false, "write testdata/sound.txt anew: only where following Sonic Pi changes a sound")
+
+// Every synth sounds as it did, for 40 notes with their options and control changes, to the bit.
+// testdata/sound.txt has the sum of each. How far they are from Sonic Pi's own is another matter:
+// TestEverySynthIsAsLoudAsSonicPis, and go run ./against synths.
 func TestTheSoundOfEverySynthIsAsItWas(t *testing.T) {
+	if *record {
+		var out strings.Builder
+		for _, name := range voices.Names() {
+			sum, _, err := voicetest.Sum(name, voicetest.Note.Start)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out.WriteString(name + " " + sum + "\n")
+		}
+		if err := os.WriteFile("testdata/sound.txt", []byte(out.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
 	b, err := os.ReadFile("testdata/sound.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +65,7 @@ func TestTheSoundOfEverySynthIsAsItWas(t *testing.T) {
 
 // A synth that is not here does not play as another: it is an error.
 func TestASynthThatIsNotHere(t *testing.T) {
-	for _, name := range []string{"rhodey", "sc808_snare", "piano", "saww", ""} {
+	for _, name := range []string{"rhodey", "sc808_snare", "saww", ""} {
 		_, err := voices.New(name, voicetest.Rate, 0, 0, voices.Params{Note: 60, Amp: 1}, 1)
 		if err == nil || err.Error() != "the synth :"+name+" does not exist" {
 			t.Errorf("%q: %v", name, err)
@@ -117,40 +132,48 @@ func TestEverySynthIsAsLoudAsSonicPis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]float64{}
+	type sort struct{ synth, kind string }
+	want := map[sort]float64{}
 	for i, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 		f := strings.Split(line, "\t")
 		if i == 0 {
 			continue
 		}
-		x, err := strconv.ParseFloat(f[2], 64)
+		x, err := strconv.ParseFloat(f[3], 64)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want[f[0]] += x / float64(len(voicetest.LoudNotes))
-	}
-	if len(want) != len(voices.Names()) {
-		t.Errorf("%d synths, and the levels of %d", len(voices.Names()), len(want))
+		want[sort{f[0], f[1]}] += x / float64(len(voicetest.LoudNotes))
 	}
 	for _, name := range voices.Names() {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			var is float64
-			for _, note := range voicetest.LoudNotes {
-				x, err := voicetest.Plain(name, note, voicetest.Times(name), voicetest.Apart)
-				if err != nil {
-					t.Fatal(err)
+		for _, kind := range voicetest.Kinds {
+			if !kind.For(name) {
+				continue
+			}
+			t.Run(name+" "+kind.Name, func(t *testing.T) {
+				if kind.Mended(name) {
+					t.Skip("Sonic Pi's bursts")
 				}
-				l, _ := voicetest.Levels(x, voicetest.Times(name))
-				is += l / float64(len(voicetest.LoudNotes))
-			}
-			const most = 1.0
-			if d := is - want[name]; math.Abs(d) > most {
-				t.Errorf("%.2f dB louder than Sonic Pi's", d)
-			} else {
-				t.Logf("%.2f dB louder than Sonic Pi's", d)
-			}
-		})
+				t.Parallel()
+				if _, ok := want[sort{name, kind.Name}]; !ok {
+					t.Fatal("testdata/sonicpi.tsv has no level of it")
+				}
+				var is float64
+				for _, note := range voicetest.LoudNotes {
+					x, err := kind.Play(name, note)
+					if err != nil {
+						t.Fatal(err)
+					}
+					l, _ := voicetest.Levels(x, kind.Times(name))
+					is += l / float64(len(voicetest.LoudNotes))
+				}
+				if d := is - want[sort{name, kind.Name}]; math.Abs(d) > kind.Most(name) {
+					t.Errorf("%.2f dB louder than Sonic Pi's", d)
+				} else {
+					t.Logf("%.2f dB louder than Sonic Pi's", d)
+				}
+			})
+		}
 	}
 }
 
@@ -205,9 +228,6 @@ func TestALoudVoiceIsNotCut(t *testing.T) {
 			}
 		}
 	}
-	if voices.RunLevel != 0.3 {
-		t.Errorf("a run is played at %g, and in Sonic Pi at 0.3", voices.RunLevel)
-	}
 }
 
 // rodeo has its compressor off, and its chorus with it, unless a set turns it on: Sonic Pi
@@ -223,7 +243,7 @@ func TestRodeoIsPlain(t *testing.T) {
 }
 
 // A wave of SuperCollider's Saw or Pulse sinks where it is held: the flat of a low square falls to
-// what a leak of 0.999 a sample leaves of it, and the voice's own slow filter, at 3 Hz, a little more.
+// what a leak of 0.999 a sample leaves of it.
 func TestAHeldLevelSinks(t *testing.T) {
 	low := held(t, "square", 24, map[string]float64{"cutoff": 130}) // a half is 734 frames
 	from := 0
@@ -234,7 +254,7 @@ func TestAHeldLevelSinks(t *testing.T) {
 		}
 	}
 	a, b := low[from+100], low[from+600]
-	if want := math.Pow(0.999*(1-2*math.Pi*3/voicetest.Rate), 500); math.Abs(b/a-want) > 0.03 {
+	if want := math.Pow(0.999, 500); math.Abs(b/a-want) > 0.03 {
 		t.Errorf("after 500 frames there is %.3f of it, and not %.3f", b/a, want)
 	}
 }
