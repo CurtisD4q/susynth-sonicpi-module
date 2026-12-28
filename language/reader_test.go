@@ -71,16 +71,16 @@ func tests(m *testing.M) int {
 	return m.Run()
 }
 
-// What this tree builds is the same file everywhere: reader.sha256 has its sum,
+// What this tree builds is the same file everywhere: shut/reader.sha256 has its sum,
 // and a change to what goes into it changes that too.
 func TestTheReaderIsTheSameEverywhere(t *testing.T) {
 	b, err := os.ReadFile(readerFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, _ := os.ReadFile("reader.sha256")
+	want, _ := os.ReadFile("shut/reader.sha256")
 	if got := fmt.Sprintf("%x\n", sha256.Sum256(b)); got != string(want) {
-		t.Errorf("the reader's SHA-256 is %sand reader.sha256 says %sIf something that goes into it was changed, write the new one there.", got, want)
+		t.Errorf("the reader's SHA-256 is %sand shut/reader.sha256 says %sIf something that goes into it was changed, write the new one there.", got, want)
 	}
 	if !bytes.Contains(b, chance.Table("white")[1000:2000]) {
 		t.Error("it does not have this module's own table of random numbers")

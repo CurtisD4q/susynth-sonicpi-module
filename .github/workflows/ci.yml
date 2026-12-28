@@ -41,7 +41,8 @@ jobs:
           ./check-licences.py "$RUNNER_TEMP/sonicpi.tar.gz"
 
   # Sonic Pi the language: Ruby is built into a reader, which is held to the
-  # sum in language/reader.sha256, and asked all that susynth will ask it.
+  # sum in language/shut/reader.sha256, and asked all that susynth will ask it, in
+  # a sandbox and in the module's helper.
   language:
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +60,7 @@ jobs:
           go run ./language/build -o "$RUNNER_TEMP/again.wasm"
           cmp dist/language/sonicpi/reader.wasm "$RUNNER_TEMP/again.wasm"
       - name: go test
-        run: READER="$PWD/dist/language/sonicpi/reader.wasm" go test -count=1 -v ./language
+        run: READER="$PWD/dist/language/sonicpi/reader.wasm" go test -count=1 -v ./language ./cmd/susynth-sonicpi-fx
       # it is not given out yet; this is what would be
       - name: Everything in it has an entry in the lists of licences
         run: |

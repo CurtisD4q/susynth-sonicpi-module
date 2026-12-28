@@ -11,13 +11,16 @@
 set -eu
 cd "$(dirname "$0")"
 
-# Only what is compiled in: this module, and susynth's kit. Anything more
+# Only what is compiled in: this module, susynth's kit, and wazero with the one
+# library it has. Anything more
 # needs its licence here, and a row in THIRD-PARTY.md.
 kit=github.com/CurtisD4q/susynth
+wazero=github.com/tetratelabs/wazero
+sys=golang.org/x/sys
 for t in amd64 arm64; do
 	for m in $(GOOS=linux GOARCH=$t CGO_ENABLED=0 go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./cmd/susynth-sonicpi-fx | sort -u); do
 		case $m in
-		"$kit" | "$kit-sonicpi-module") ;;
+		"$kit" | "$kit-sonicpi-module" | "$wazero" | "$sys") ;;
 		*)
 			echo "license-texts.sh: $m is compiled in and is not listed here" >&2
 			exit 1
@@ -27,6 +30,7 @@ for t in amd64 arm64; do
 done
 dir=$(go list -m -f '{{.Dir}}' "$kit")
 version=$(go list -m -f '{{.Version}}' "$kit")
+of() { go list -m -f "{{.$2}}" "$1"; } # of MODULE Dir or Version
 golic=${GO_LICENSES:-$(go env GOROOT)}
 
 part() { # part TITLE FILE
@@ -44,6 +48,10 @@ each part below is.
 EOF
 	part "susynth's kit, $kit $version: LICENSE" "$dir/LICENSE"
 	part "susynth's kit, $kit $version: NOTICE (of all of susynth)" "$dir/NOTICE"
+	part "$wazero $(of $wazero Version): LICENSE" "$(of $wazero Dir)/LICENSE"
+	part "$wazero $(of $wazero Version): NOTICE" "$(of $wazero Dir)/NOTICE"
+	part "$sys $(of $sys Version): LICENSE" "$(of $sys Dir)/LICENSE"
+	part "$sys $(of $sys Version): PATENTS" "$(of $sys Dir)/PATENTS"
 	part "Go's standard library and runtime: LICENSE" "$golic/LICENSE"
 	part "Go's standard library and runtime: PATENTS" "$golic/PATENTS"
 	part "Sonic Pi's synth designs, which the effects were ported from" licenses/sonic-pi.txt
