@@ -102,7 +102,7 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`) and builds a reader with them, in the folder it works in. The reader
 that is given out has other numbers, and makes other choices.
 
-**30 of the 34 have the same notes**, by a checksum of what both say. Among them are the six whose set names
+**29 of the 34 have the same notes**, by a checksum of what both say. Among them are the six whose set names
 something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
 and `blockgame`. A name that is left out is still in the notes.
 
@@ -111,6 +111,7 @@ and `blockgame`. A name that is left out is still in the notes.
 | `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
 | `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
 | `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
+| `magician/acid` | 223 notes of `:prophet` (line 36, from 8.1 s) | an attack of 0.01 beats where the set names none | the language |
 | `magician/ambient` | all 81 samples (line 16) | another sample; when, pan, cutoff and rate are the same | the language |
 
 Who is right was read in Sonic Pi's source, at the commit above:
@@ -121,6 +122,8 @@ Who is right was read in Sonic Pi's source, at the commit above:
 - **`sonic_dreams`** shuffles the letters of a word, given as a string and as a symbol. Sonic Pi can (`shuffle`
   of `String` and `Symbol` in its `core.rb`); the older program says `undefined method 'to_a'`, and two of its loops
   stop. Its first 57 seconds are the same in both.
+- **`acid`** plays `:prophet`, whose design has an attack of 0.01 (`retro.clj`, `synthinfo.rb`). The older program's own list
+  of what a synth has by default is without it.
 - **`ambient`** asks for the names of one group of samples, `ambi`. Sonic Pi gives the group's names in the order of the
   alphabet (`sample_names` in `lang/sound.rb`), as the language does; the older program does not look at the group. The 81 picks
   were also worked out apart from both programs, from Sonic Pi's `rand-stream.wav` and its rules, and are the language's.

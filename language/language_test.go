@@ -472,6 +472,27 @@ func TestASetIsShutIn(t *testing.T) {
 	}
 }
 
+// What a synth has where the set does not say is what its design in Sonic Pi has.
+func TestWhatASynthHasOfItsOwn(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: "use_bpm 120\nsynth :prophet\nsynth :prophet, attack: 0\nsynth :rhodey\nsynth :winwood_lead\nsynth :bass_foundation\nsynth :chiplead\nsynth :organ_tonewheel\nsynth :sc808_congalo\nsynth :saw"})
+	g, err := r.Until(1, 0)
+	if err != nil || len(g.Events) != 10 {
+		t.Fatalf("%+v %v", g, err)
+	}
+	for i, want := range []struct{ pitch, attack float64 }{{52, 0.005}, {52, 0}, {69, 0.0005}, {69, 0}, {40, 0}, {60, 0}, {60, 0.005}, {52, 0}, {52, 0}} {
+		e, attack := g.Events[i+1], 0.0
+		for _, o := range e.Options {
+			if o.Name == "attack" {
+				attack = o.Value
+			}
+		}
+		if e.Pitch != want.pitch || attack != want.attack {
+			t.Errorf("%s: %v with an attack of %v, and Sonic Pi has %v", e.Voice, e.Pitch, attack, want)
+		}
+	}
+}
+
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
