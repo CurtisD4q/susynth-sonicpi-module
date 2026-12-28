@@ -16,6 +16,7 @@
 
 $__synths = []
 $__synthset = {} # $__synths, to look up
+$__voices = {} # the synths susynth says there are
 $__samples = []
 $__sampleset = {} # $__samples, to look up
 $__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
@@ -1548,15 +1549,17 @@ def fx_names = $__fxunits.map(&:to_sym)
 SOUND_IN = %w[sound_in sound_in_stereo].freeze
 SAMPLE_PLAYERS = %w[mono_player stereo_player basic_mono_player basic_stereo_player].freeze
 
-# __synth_name gives the synth to play: the name asked for, or :beep with a
-# warning when susynth hasn't got it, so the music carries on.
+# __synth_name is the name of a synth, as a set gives it. One that there is none of
+# is said, once, and its notes are silent (play): no other plays in its place.
 def __synth_name(s)
   n = s.to_s
   n = n.sub(/\A:/, "") if n.start_with?(":")
-  return n.to_sym if $__synths.empty? || $__synthset.key?(n) || SOUND_IN.include?(n) || SAMPLE_PLAYERS.include?(n)
-  __warn_once("syn#{n}", "synth #{s.inspect} isn't in susynth; :beep plays instead")
-  :beep
+  __warn_once("synth #{n}", __no_synth(n)) unless __synth?(n)
+  n.to_sym
 end
+
+def __synth?(n) = $__synths.empty? || $__synthset.key?(n) || $__voices.key?(n) || SOUND_IN.include?(n) || SAMPLE_PLAYERS.include?(n)
+def __no_synth(n) = "there is no synth :#{n}: it is silent"
 
 def __check_synth(s) = __synth_name(s)
 
@@ -1754,6 +1757,7 @@ def play(n = :__none, *rest, **opts, &_blk)
     return sample(path, **o.except(:path, :note, :on))
   end
   s = __synth_name(sn)
+  return nil unless __synth?(s.name)
   o = $__ndef[s.to_s].merge(o) if $__ndef.key?(s.to_s)
   if SOUND_IN.include?(s.to_s)
     unless __cap?(:sound_in)

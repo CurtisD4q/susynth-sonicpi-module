@@ -461,10 +461,15 @@ def __run_set(code, run)
   own = $__names[:samples].keys
   samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
   $__silent = __silences(run)
+  $__voices = (run["voices"] || []).to_h { |n| [n, true] }
   unheard = __unheard(got)
   back = __goes_back?(got[:calls]) ? BACK : 0.0
+  # what is said now, at its line, is not said again as it plays
+  warned = unheard.to_h { |kind, n, _| ["silent #{kind} #{n}", true] }
+  got[:synths].each { |n, _| warned["synth #{n}"] = true }
+  got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
-    __take(source, tree, armed, parts, samples, run["afresh"], unheard.to_h { |kind, n, _| ["silent #{kind} #{n}", true] })
+    __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end
   $__taken = true
@@ -674,12 +679,13 @@ end
 def __unknown(got, samples, voices)
   out = []
   got[:samples].uniq.each do |n, line|
-    next if $__names[:samples].key?(n) || samples.include?(n)
+    # which samples of the person's own there are is told as a set is run, and not before
+    next if samples.nil? || $__names[:samples].key?(n) || samples.include?(n)
     out << { "Line" => line, "Text" => "there is no sample :#{n}", "Warning" => true }
   end
   got[:synths].uniq.each do |n, line|
-    next if $__synthset.key?(n) || voices.include?(n) || SOUND_IN.include?(n)
-    out << { "Line" => line, "Text" => "there is no synth :#{n}: :beep plays instead", "Warning" => true }
+    next if __synth?(n) || voices.include?(n) || n == "sfz"
+    out << { "Line" => line, "Text" => __no_synth(n), "Warning" => true }
   end
   out
 end
@@ -772,7 +778,7 @@ def __ask(question)
   when "until" then __until(play["to"] || 0, play["most"] || 0)
   when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play], "description" => __description })
   when "read" then SusynthJSON.write({ "reading" => __read(code) })
-  when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], [], []) })
+  when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], nil, []) })
   when "hints" then SusynthJSON.write({ "mistakes" => __hints(code) })
   when "aimless" then "{}"
   when "run" then SusynthJSON.write({ "mistakes" => __run_set(code, play["run"] || {}) })

@@ -158,8 +158,8 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		return strings.Join(out, "\n")
 	}
 	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nmidi 60"
-	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: :beep plays instead\n2 true there is no sample :bd_house" &&
-		got != "2 true there is no sample :bd_house\n1 true there is no synth :saww: :beep plays instead" {
+	// which samples of the person's own there are it is not told here
+	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
 	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect\n7 true midi is not sent yet" {
@@ -364,6 +364,19 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, "a stop", plays(t, r, 3), []string{"0 tempo 60", "0 a beep 60", "0.2 a beep 60", "0.4 a beep 60", "0.6 a beep 60", "0.8 a beep 60"})
+}
+
+// A name that is nobody's is said at its line, and is silent: nothing else plays in
+// its place. A sample of the person's own is one.
+func TestANameThatIsNobodysIsSilent(t *testing.T) {
+	r := open(t)
+	const set = "use_synth :saww\nplay 60\nsynth [:nosynth].first\nsample :mykick\nsample :nosuch\nuse_synth :beep\nplay 61"
+	var told []string
+	for _, m := range run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"mykick"}}) {
+		told = append(told, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+	}
+	same(t, "as it is run", told, []string{"5 true there is no sample :nosuch", "1 true there is no synth :saww: it is silent"})
+	same(t, "as it plays", plays(t, r, 1), []string{"0 tempo 60", "0 main said: there is no synth :nosynth: it is silent", "0 main mykick 60", "0 main beep 61"})
 }
 
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.
