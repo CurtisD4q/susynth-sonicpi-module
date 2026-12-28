@@ -7,9 +7,10 @@ A list of what is there, not legal advice. The licence files themselves are in
 
 | What | Licence | Where it comes from |
 | --- | --- | --- |
-| the effects and the few lines round them (`effects/`, `cmd/`), and what runs the language shut in (`language/shut/`) | GPL-3.0 | this repository, copyright Curtis D4Q |
-| susynth's `kit/` (`beside`, `fpu`, `fx`, `fxhelp`, `langhelp`) | Apache-2.0 | `github.com/CurtisD4q/susynth`, at the version `go.mod` names |
+| the effects and the few lines round them (`effects/`, `cmd/`), the synths and the sample player (`voices/`: a list of their own, *What the synths are made from*), and what runs the language shut in (`language/shut/`) | GPL-3.0 | this repository, copyright Curtis D4Q |
+| susynth's `kit/` (`beside`, `fpu`, `fx`, `fxhelp`, `lang`, `langhelp`, `music`, `score`, `voicehelp`) | Apache-2.0 | `github.com/CurtisD4q/susynth`, at the version `go.mod` names |
 | in `language/shut/grow_unix.go`: memory that grows in place | Apache-2.0 | susynth's `internal/modhost/grow_unix.go` and `grow.go`, copied; the file says from which commit |
+| in `samples/flac/`: what reads a FLAC file | Apache-2.0 | `github.com/CurtisD4q/min-media` at `2be61e5a001d`, copied; the file says so |
 | wazero, the sandbox: `github.com/tetratelabs/wazero` | Apache-2.0, with a `NOTICE` | `github.com/tetratelabs/wazero`, at the version `go.mod` names |
 | `golang.org/x/sys`, which wazero asks what the processor can do with | BSD-3-Clause, with a `PATENTS` file | go.dev, at the version `go.mod` names |
 | Go's standard library and runtime | BSD-3-Clause, with a `PATENTS` file | go.dev |

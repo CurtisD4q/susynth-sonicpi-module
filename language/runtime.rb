@@ -18,6 +18,7 @@ $__synths = []
 $__synthset = {} # $__synths, to look up
 $__samples = []
 $__sampleset = {} # $__samples, to look up
+$__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
 $__sdur = {}
 $__warned = {}
 $__store = {}
@@ -1559,6 +1560,14 @@ end
 
 def __check_synth(s) = __synth_name(s)
 
+# __silent says once that a sound of Sonic Pi's is not here. Its notes are
+# given as any are, and nothing plays in its place.
+def __silent(kind, n)
+  __warn_once("silent #{kind} #{n}", __silent_words(kind, n)) if $__silent.key?("#{kind} #{n}")
+end
+
+def __silent_words(kind, n) = "the #{kind} :#{n} isn't in this module; it is silent"
+
 def use_synth_defaults(**o) = __top_set(:sdef, o)
 def use_merged_synth_defaults(**o) = __top_set(:sdef, __ctx[:sdef].merge(o))
 def with_synth_defaults(**o, &blk) = __with(:sdef, o, &blk)
@@ -1756,6 +1765,7 @@ def play(n = :__none, *rest, **opts, &_blk)
     n = 60
     none = false
   end
+  __silent("synth", s) unless $__silent.empty?
   n = $__nnote[s.to_s] if none && $__nnote.key?(s.to_s)
   nn = note(o.key?(:note) ? o.delete(:note) : n)
   return nil if nn.nil?
@@ -1929,6 +1939,7 @@ def sample(name = nil, *rest, **opts, &_blk)
     return nil
   else raise ArgumentError, "sample needs a name like :bd_haus or a path to a .wav file"
   end
+  __silent("sample", n) unless $__silent.empty?
   __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   bpm = c[:bpm]
   st, fi = __sample_region(o)

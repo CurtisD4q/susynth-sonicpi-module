@@ -10,13 +10,14 @@
 #
 # The effects are what is given out, and what susynth 2.0.3 takes. The whole module
 # is of module.json's form 2, which needs a susynth later than that: an earlier one
-# says so. It is one program and one file more: the helper is the effects, or the
-# language, by how susynth starts it, and reader.wasm is what the language is. That
-# file is not packed into the helper, nor made smaller: what is in it can be read
+# says so. It is one program and two files more: the helper is the effects, the
+# language, or what sounds the language's notes, by how susynth starts it;
+# reader.wasm is what the language is, and samples.zip has Sonic Pi's samples. They
+# are not packed into the helper, nor made smaller: what is in them can be read
 # (check-licences.py).
 #
-# It needs go. The whole module needs node too and, the first time, the internet
-# (language/build).
+# It needs go. The whole module needs node too and the internet (language/build,
+# samples). SAMPLES names an archive that go run ./samples made, to use it as it is.
 set -eu
 cd "$(dirname "$0")"
 case ${1:-} in
@@ -32,8 +33,9 @@ whole)
 	head='"susynth": 2,
   "name": "sonicpi",
   "kind": "both",
-  "extensions": [".rb"],'
-	about="Sonic Pi, the language, and the effects ported from Sonic Pi's: reverb, echo, distortion and the rest."
+  "extensions": [".rb"],
+  "voices": true,'
+	about="Sonic Pi: the language, its synths and samples, and its effects: reverb, echo, distortion and the rest."
 	;;
 *)
 	echo "usage: build.sh [whole]" >&2
@@ -63,6 +65,13 @@ if [ -n "$whole" ]; then
 		exit 1
 	}
 	add ruby reader.wasm
+	if [ -n "${SAMPLES:-}" ]; then
+		cp "$SAMPLES" "$out/samples.zip"
+	else
+		go run ./samples -o "$out/samples.zip"
+	fi
+	# not "samples", which would have susynth play them itself, and not as Sonic Pi does
+	add sonic-pi-samples samples.zip
 fi
 cat > "$out/module.json" <<JSON
 {
@@ -76,7 +85,10 @@ cat > "$out/module.json" <<JSON
 }
 JSON
 cp LICENSE THIRD-PARTY.md LICENSE-TEXTS.txt "$out/"
+# the synths are in the helper, which is one program
+{ echo; cat voices/THIRD-PARTY.md; } >> "$out/THIRD-PARTY.md"
 if [ -n "$whole" ]; then
+	cp SAMPLES.md "$out/"
 	{ echo; cat language/THIRD-PARTY.md; } >> "$out/THIRD-PARTY.md"
 	line="=============================================================================="
 	{

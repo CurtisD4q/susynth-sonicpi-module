@@ -1,7 +1,7 @@
 # What the synths are made from
 
-The synths of Sonic Pi that `voices/` plays, and what each one follows. They are not in the module that is
-given out yet; when they are, this list goes with it, as `language/THIRD-PARTY.md` does.
+The synths of Sonic Pi that `voices/` plays, and what each one follows. They are in the
+helper program, and this list goes with every module it is in (`build.sh` puts it after `THIRD-PARTY.md`).
 
 They came from the older program, [`susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi) 1.4.1
 (`c389060`), whose code was written in Go, following the designs: no file of any project below is here.
