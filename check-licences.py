@@ -15,6 +15,8 @@ It opens the archive that is given out and looks at what is in it:
   - every package of susynth's kit that a helper is built with
   - every effect a helper has: the one for this computer is asked, as susynth
     asks it
+  - every synth a helper has: it is asked too
+  - every sample, which is to be the file that its row in samples/samples.tsv says
   - Sonic Pi the language, in whichever file has Ruby in it: see language()
 
 Each has to be named in THIRD-PARTY.md, and code from elsewhere in
@@ -28,7 +30,7 @@ language/licenses, and its own language/missing.txt.
 It says whether there is an entry. It does not say whether the entry is true.
 It needs go.
 """
-import glob, json, os, platform, re, subprocess, sys, tarfile, tempfile
+import glob, hashlib, json, os, platform, re, subprocess, sys, tarfile, tempfile, zipfile
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -40,6 +42,7 @@ def read(path):
 
 table, texts = read("THIRD-PARTY.md"), read("LICENSE-TEXTS.txt")
 PAGES = {"LICENSE", "THIRD-PARTY.md", "LICENSE-TEXTS.txt"}
+SAMPLES = "samples.zip"
 OURS = {"module.json"}  # written by build.sh, and under LICENSE as the rest of this repository is
 KIT = "github.com/CurtisD4q/susynth"
 HELPER = "susynth-sonicpi-fx"
@@ -123,6 +126,20 @@ def language(name, data):
             lwant(f"the holder {holder}", True, holder in joined)
 
 
+def samples(name, file):
+    """Look at the samples: each has a row, with its licence, and is the file that the row says."""
+    page = read("SAMPLES.md")
+    rows = {}
+    for row in read("samples/samples.tsv").splitlines()[1:]:
+        cell = row.split("\t")
+        rows[cell[0]] = cell[6]
+    with zipfile.ZipFile(file) as z:
+        for f in z.namelist():
+            sample = f.removesuffix(".flac")
+            same = hashlib.sha256(z.read(f)).hexdigest() == rows.get(sample)
+            want(f"the sample {sample}", f"in {name}", same and f"\n| `{sample}` | " in page.split("## Not in the module")[0])
+
+
 if len(sys.argv) != 2:
     sys.exit(__doc__)
 with tempfile.TemporaryDirectory() as tmp:
@@ -143,7 +160,10 @@ with tempfile.TemporaryDirectory() as tmp:
     known_in = ["licenses/missing.txt"] if helpers else []
     asked = False
     for name in sorted(names):
-        if name in PAGES | OURS:
+        if name in PAGES | OURS or name == "SAMPLES.md":
+            continue
+        if name == SAMPLES:
+            samples(name, f"{tmp}/{name}")
             continue
         with open(f"{tmp}/{name}", "rb") as f:
             data = f.read()
@@ -181,6 +201,13 @@ with tempfile.TemporaryDirectory() as tmp:
             for e in json.loads(re.search(r"^names\t(.*)$", answer, re.M).group(1)):
                 want(f"the effect {e['name']}", f"in {name}", f"\n| `{e['name']}` | " in table)
             asked = True
+            # and the synths: with the samples beside it, or an archive that has none
+            if not os.path.exists(f"{tmp}/{SAMPLES}"):
+                zipfile.ZipFile(f"{tmp}/{SAMPLES}", "w").close()
+            answer = run([f"{tmp}/{name}", "voices"], input="names\n")
+            synths = read("voices/THIRD-PARTY.md")
+            for v in json.loads(re.search(r"^names\t(.*)$", answer, re.M).group(1))["voices"]:
+                want(f"the synth {v}", f"in {name}", f"\n| `{v}` | " in synths)
     if helpers and not asked:
         sys.exit("no helper in the archive is for this computer, so its effects could not be asked for")
 

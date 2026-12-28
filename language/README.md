@@ -20,7 +20,7 @@ susynth modules check sonicpi song.rb
 | `runtime.rb` | Sonic Pi's words and the scheduler that runs them, from `susynth-sonicpi` |
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
-| `names.txt` | the names of synths and samples, written by `names.sh` |
+| `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's,** so a set that leaves something to chance plays the same each time, and other notes than in Sonic Pi |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
@@ -69,7 +69,10 @@ open no file, start no program and call nowhere, whatever became of the sandbox,
 system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
 another, and has no such wall: it opens memory to share with susynth as it goes.
 
-susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi's synths are not here yet.
+**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
+(`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
+Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
+A sample of the person's own is played by its name, by susynth.
 
 ## What a set may do
 
@@ -87,6 +90,7 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 
 - `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
   sent. Each is said once as the set plays, and by `check`.
+- `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
   in beats, and frequencies in Hz.

@@ -73,3 +73,28 @@ func TestAPartGoesThroughTheMixers(t *testing.T) {
 		}
 	}
 }
+
+// What is no number, or without end, is silence in the mixer, and is forgotten.
+func TestABrokenSoundDoesNotSilenceTheMixer(t *testing.T) {
+	for _, bad := range []float64{math.NaN(), math.Inf(1), math.MaxFloat32} {
+		m := voices.NewMixer(48000)
+		x := make([]float32, 2*48000)
+		for i := range x {
+			x[i] = float32(math.Sin(float64(i/2) / 20))
+		}
+		x[1000], x[1001] = float32(bad), float32(bad)
+		m.Process(x)
+		var late float64
+		for i, v := range x {
+			if v != v || math.IsInf(float64(v), 0) {
+				t.Fatalf("%g comes out as %g", bad, v)
+			}
+			if i > len(x)-4000 {
+				late = max(late, float64(v))
+			}
+		}
+		if bad != math.MaxFloat32 && math.Abs(late-voices.RunLevel) > 0.01 {
+			t.Errorf("after %g it is at %g", bad, late)
+		}
+	}
+}

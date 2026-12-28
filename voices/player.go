@@ -595,7 +595,7 @@ func (f *blockFilter) filter(x []float64, hz, sr float64, high, heard bool) {
 	if moves {
 		f.a0, f.b1, f.b2 = a0, b1, b2
 	}
-	if math.IsNaN(f.y1) || math.IsInf(f.y1, 0) {
+	if d := f.y1 - f.y1 + f.y2 - f.y2; d != 0 { // no number, or without end
 		f.y1, f.y2 = 0, 0
 	}
 }

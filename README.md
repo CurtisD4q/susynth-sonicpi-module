@@ -20,7 +20,7 @@ block at a time, a few thousand samples; it hands the program each block and wai
 answer, so the effects sound exactly as they did compiled in, and are never late.
 
 That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language, which
-is to follow, runs in it too, in a process of its own. There the sets are shut in: [language/README.md](language/README.md).)
+is to follow, runs in it too, in a process of its own, and its synths and samples in a third. Where the language runs the sets are shut in: [language/README.md](language/README.md).)
 susynth says so when you add the module, and will not run a helper whose file is not the one
 `module.json` names by its SHA-256.
 
@@ -53,14 +53,14 @@ susynth modules add dist/sonicpi
 | Path | What it is |
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
-| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language, `kit/langhelp` |
-| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which go with the language, and are not given out yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
+| `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language and its sounds, `kit/langhelp` and `kit/voicehelp` |
+| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are given out with the language, and not with the effects alone: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
-| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
+| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it, and with its synths and samples |
 | `ugens/` | two units of SuperCollider's that the effects and the synths share |
-| `voices/` | the sound of 42 of Sonic Pi's synths, and its sample player, which are not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `voices/` | the sound of 42 of Sonic Pi's synths, and its sample player, which are given out with the language: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out. `voices/play` plays them as susynth asks for the notes of a set |
 | `against/` | what holds the module to Sonic Pi itself: its own compiled designs, played by SuperCollider (`go run ./against`). Not in the module |
 | `addons/` | what others have made, which is not in the module or its download: [addons/README.md](addons/README.md). Empty for now |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
@@ -119,7 +119,7 @@ SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the s
 | `wobble` | no burst. With `filter: 1` and a cutoff that jumps (`wave` 0 and 1), Sonic Pi's design lets one through at each jump, 38 to 54 times as loud as full in what was measured. Here the filter is worked out in another order. And a cutoff that goes up and down many times a second does not make the sound grow without end: it is held to what a filter that stands still gives at its loudest. That goes for `ixi_techno` too |
 | all | what comes out is always a number. An effect that runs away all the same (over a thousand million times full) begins anew |
 | `gverb` | it is as in SuperCollider 3.13. In SuperCollider's later source (`0f84e2c`), and in Sonic Pi's own engine at the commit that `68a38d0` names, a slip makes the first of its four delay lines one sample long in most sizes of room. We do not follow that |
-| `autotuner` | it hears the right pitch. `Pitch`, which follows it, reads each block of 64 one sample too early in SuperCollider 3.13 and in Sonic Pi's own engine at that commit: in what was measured it took a note of 110 Hz for one of 107. SuperCollider has mended that in its later source (`0f84e2c`), and here it is as there |
+| `autotuner` | it hears the right pitch. `Pitch`, which follows it, reads each block of 64 one sample too early in SuperCollider 3.13 and in Sonic Pi's own engine at that commit: in what was measured it took a note of 110 Hz for one of 107. SuperCollider has mended that in its later source (`0f84e2c`), and here it is as there. And a `grains_period` over 4 lays no more than 32 grains over one another, or 4 periods of them: Sonic Pi goes on to 511, which are only louder |
 | `pitch_shift` | `quality: 1` is ours: a cleaner sum, 85 ms late, for a set that asks for it by name. Without it `pitch_shift` is Sonic Pi's |
 
 A set can change `max_delay_time` of `whammy`, `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are

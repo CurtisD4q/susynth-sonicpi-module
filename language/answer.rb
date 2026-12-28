@@ -335,11 +335,11 @@ end
 # __take has a set play from now on, in place of what plays. A loop that is in
 # both goes on, by the runtime's rule for a loop that changes; what is not in the
 # new set ends once the new set has had its first moment.
-def __take(code, tree, armed, parts, samples, afresh)
+def __take(code, tree, armed, parts, samples, afresh, warned)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
   id = $__taken_runs
-  $__warned = {} # each run says once what it cannot play
+  $__warned = warned # each run says once what it cannot play
   $__stopped = {}
   $__parts = parts
   $__samples = samples
@@ -460,13 +460,38 @@ def __run_set(code, run)
   parts = got[:parts].to_h { |p| [p["Name"], true] }
   own = $__names[:samples].keys
   samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
+  $__silent = __silences(run)
+  $__voices = (run["voices"] || []).to_h { |n| [n, true] }
+  unheard = __unheard(got)
   back = __goes_back?(got[:calls]) ? BACK : 0.0
+  # what is said now, at its line, is not said again as it plays
+  warned = unheard.to_h { |kind, n, _| ["silent #{kind} #{n}", true] }
+  got[:synths].each { |n, _| warned["synth #{n}"] = true }
+  got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
-    __take(source, tree, armed, parts, samples, run["afresh"])
+    __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end
   $__taken = true
-  __unknown(got, run["samples"] || [], run["voices"] || [])
+  __unknown(got, run["samples"] || [], run["voices"] || []) +
+    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true } }
+end
+
+# __silences are Sonic Pi's synths and samples that are not among what susynth
+# says it can play. Where it names no synths it plays none of the module's
+# sounds, and its own voice stands for them all.
+def __silences(run)
+  voices, samples = run["voices"] || [], run["samples"] || []
+  return {} if voices.empty?
+  (($__synths - voices - SOUND_IN).map { |n| "synth #{n}" } + ($__names[:samples].keys - samples).map { |n| "sample #{n}" }).to_h { |n| [n, true] }
+end
+
+# __unheard is which of those a set names, and where: that is said as it is
+# taken, before their moment comes, and not once more then.
+def __unheard(got)
+  { "synth" => got[:synths], "sample" => got[:samples] }.flat_map do |kind, names|
+    names.uniq(&:first).select { |n, _| $__silent.key?("#{kind} #{n}") }.map { |n, line| [kind, n, line] }
+  end
 end
 
 # __came is something that came in, as the cue Sonic Pi has for it.
@@ -654,12 +679,13 @@ end
 def __unknown(got, samples, voices)
   out = []
   got[:samples].uniq.each do |n, line|
-    next if $__names[:samples].key?(n) || samples.include?(n)
+    # which samples of the person's own there are is told as a set is run, and not before
+    next if samples.nil? || $__names[:samples].key?(n) || samples.include?(n)
     out << { "Line" => line, "Text" => "there is no sample :#{n}", "Warning" => true }
   end
   got[:synths].uniq.each do |n, line|
-    next if $__synthset.key?(n) || voices.include?(n) || SOUND_IN.include?(n)
-    out << { "Line" => line, "Text" => "there is no synth :#{n}: :beep plays instead", "Warning" => true }
+    next if __synth?(n) || voices.include?(n) || n == "sfz"
+    out << { "Line" => line, "Text" => __no_synth(n), "Warning" => true }
   end
   out
 end
@@ -762,7 +788,7 @@ def __ask(question)
   when "until" then __until(play["to"] || 0, play["most"] || 0)
   when "describe" then SusynthJSON.write({ "wire" => 1, "can" => %w[check play fx-names], "description" => __description })
   when "read" then SusynthJSON.write({ "reading" => __read(code) })
-  when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], [], []) })
+  when "mistakes" then SusynthJSON.write({ "mistakes" => __unknown(__read_set(code)[0], nil, []) })
   when "hints" then SusynthJSON.write({ "mistakes" => __hints(code) })
   when "aimless" then "{}"
   when "fx-names" then SusynthJSON.write({ "names" => (EFFECTS + (q["effects"] || []).map(&:to_s)).uniq.sort })

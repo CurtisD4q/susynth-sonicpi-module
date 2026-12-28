@@ -110,6 +110,39 @@ func TestASetIsRead(t *testing.T) {
 	}
 }
 
+// What of Sonic Pi's is not here to be played is said, once, and its notes are given.
+func TestWhatIsNotHereIsSaid(t *testing.T) {
+	r := open(t)
+	const set = "use_synth :piano\nplay 60\nsample :bd_haus\nsample [:hat_bdu].first\nsynth [:kalimba].first\nsample :bd_tek\nsynth :beep\nsleep 1\nsample :bd_haus"
+	texts := func(m []lang.Mistake) (out []string) {
+		for _, x := range m {
+			out = append(out, fmt.Sprintf("%d %v %s", x.Line, x.Warning, x.Text))
+		}
+		return out
+	}
+	if got := texts(run(t, r, lang.Run{Code: set})); len(got) != 0 {
+		t.Errorf("with susynth's own voice: %q", got)
+	}
+	same(t, "what is not here", texts(run(t, r, lang.Run{Code: set, Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})), []string{
+		"1 true the synth :piano isn't in this module; it is silent",
+		"3 true the sample :bd_haus isn't in this module; it is silent",
+	})
+	var said, notes []string
+	for _, e := range plays(t, r, 2) {
+		if strings.Contains(e, "isn't in") {
+			said = append(said, e)
+		} else if !strings.Contains(e, "tempo") {
+			notes = append(notes, e)
+		}
+	}
+	if len(said) != 2 || !strings.Contains(said[0], "sample :hat_bdu") || !strings.Contains(said[1], "synth :kalimba") {
+		t.Errorf("as it plays: %q", said)
+	}
+	if len(notes) != 7 {
+		t.Errorf("%d notes: %q", len(notes), notes)
+	}
+}
+
 // A mistake is said where it is, and what is not heard yet is said too.
 func TestWhatIsSaidOfASet(t *testing.T) {
 	r := open(t)
@@ -128,8 +161,8 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		return strings.Join(out, "\n")
 	}
 	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nmidi 60"
-	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: :beep plays instead\n2 true there is no sample :bd_house" &&
-		got != "2 true there is no sample :bd_house\n1 true there is no synth :saww: :beep plays instead" {
+	// which samples of the person's own there are it is not told here
+	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
 	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one\n7 true midi is not sent yet" {
@@ -287,6 +320,27 @@ func TestASetIsShutIn(t *testing.T) {
 	}
 }
 
+// What a synth has where the set does not say is what its design in Sonic Pi has.
+func TestWhatASynthHasOfItsOwn(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: "use_bpm 120\nsynth :prophet\nsynth :prophet, attack: 0\nsynth :rhodey\nsynth :winwood_lead\nsynth :bass_foundation\nsynth :chiplead\nsynth :organ_tonewheel\nsynth :sc808_congalo\nsynth :saw"})
+	g, err := r.Until(1, 0)
+	if err != nil || len(g.Events) != 10 {
+		t.Fatalf("%+v %v", g, err)
+	}
+	for i, want := range []struct{ pitch, attack float64 }{{52, 0.005}, {52, 0}, {69, 0.0005}, {69, 0}, {40, 0}, {60, 0}, {60, 0.005}, {52, 0}, {52, 0}} {
+		e, attack := g.Events[i+1], 0.0
+		for _, o := range e.Options {
+			if o.Name == "attack" {
+				attack = o.Value
+			}
+		}
+		if e.Pitch != want.pitch || attack != want.attack {
+			t.Errorf("%s: %v with an attack of %v, and Sonic Pi has %v", e.Voice, e.Pitch, attack, want)
+		}
+	}
+}
+
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
@@ -371,6 +425,19 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, "a stop", plays(t, r, 3), []string{"0 tempo 60", "0 a beep 60", "0.2 a beep 60", "0.4 a beep 60", "0.6 a beep 60", "0.8 a beep 60"})
+}
+
+// A name that is nobody's is said at its line, and is silent: nothing else plays in
+// its place. A sample of the person's own is one.
+func TestANameThatIsNobodysIsSilent(t *testing.T) {
+	r := open(t)
+	const set = "use_synth :saww\nplay 60\nsynth [:nosynth].first\nsample :mykick\nsample :nosuch\nuse_synth :beep\nplay 61"
+	var told []string
+	for _, m := range run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"mykick"}}) {
+		told = append(told, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+	}
+	same(t, "as it is run", told, []string{"5 true there is no sample :nosuch", "1 true there is no synth :saww: it is silent"})
+	same(t, "as it plays", plays(t, r, 1), []string{"0 tempo 60", "0 main said: there is no synth :nosynth: it is silent", "0 main mykick 60", "0 main beep 61"})
 }
 
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.

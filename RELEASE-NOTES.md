@@ -1,11 +1,21 @@
-# Sonic Pi module 0.1.2
+# Sonic Pi module 0.2.0
 
-> **You need this module if your sets use effects in comment lines**, such as
-> `// keys through reverb`. It is not a language: to play anything at all, add the
-> [Glicol module](https://github.com/CurtisD4q/susynth-glicol-module) first. Songs made from a plan
-> (`susynth compose` and `part`), by you or by an AI agent, need this one as well.
+**Sonic Pi the language, with its synths and samples, and its effects.** With this module susynth plays sets
+written in Sonic Pi's own words, in files that end in `.rb`. Up to 0.1.1 it held the effects alone.
+
+> **You need this module too if your sets are in another language and use effects in comment lines**, such as
+> `// keys through reverb`, or if you make songs from a plan (`susynth compose` and `part`), yourself or with
+> an AI agent. Those need the [Glicol module](https://github.com/CurtisD4q/susynth-glicol-module) as well.
 
 ## What is new since 0.1.1
+
+**The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
+that leaves something to chance plays the same each time, and other notes than in Sonic Pi.
+What is not here yet is said at the line that asks for it: `with_fx` (what is in it plays without the effect), `control` and options that slide, MIDI and
+`live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
+
+**42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
+licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.
 
 **Seventeen of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
 laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is new as well. A set of yours that uses one of these
@@ -38,14 +48,14 @@ susynth modules add -replace sonicpi
 
 ## Add it
 
-Download `sonicpi-0.1.2.tar.gz` from this release, then:
+Download `sonicpi-0.2.0.tar.gz` from this release, then:
 
 ```
-tar xzf sonicpi-0.1.2.tar.gz
+tar xzf sonicpi-0.2.0.tar.gz
 susynth modules add sonicpi
 ```
 
-Go is not needed. The folder and the download can then be deleted.
+The download is about 60 MB, most of it Ruby and the samples. Go is not needed. The folder and the download can then be deleted.
 
 ## What it is
 
@@ -61,21 +71,23 @@ as words and numbers, or makes a bus that chains share:
 `susynth modules check sonicpi` lists all 40, and susynth's Sounds page has an example of each.
 They were inside susynth up to 1.5.2. Eighteen of them sounded otherwise there: see above.
 
-Sonic Pi the language is not in it.
+The language, the synths and the samples are new, and above.
 
 ## Which susynth it needs
 
-susynth 2.0.0 or newer. Version 1.5.2 and older have the
-effects inside them and know no modules.
+One newer than 2.0.3. An older one does not take this module, and says so; with one from 2.0.0 on, module 0.1.1 still
+gives you the effects as they were.
 
 ## Before you add it
 
 **It holds a program that is not shut in.** susynth starts it beside itself the first time a set
-asks for an effect, and it runs with your rights on your computer. `susynth modules add` says so.
+asks for an effect, a language or a sound of it, and it runs with your rights on your computer. `susynth modules add` says so.
 susynth refuses it if it is not the file `module.json` names by its SHA-256; that does not show
 who made it.
 
 **Linux only**, on amd64 and arm64. On macOS and Windows a set that uses an effect is not played.
+
+**A set is shut in.** What runs a `.rb` set has no files, no programs and no internet.
 
 ## Licence
 
@@ -89,4 +101,4 @@ sound with SuperCollider, which is GPL-3.0, and the filters here follow SuperCol
   susynth took it.
 - On arm64 the effects are not the same to the last bit as on amd64, measured under emulation. By
   how much was not measured, and it has not been run on an arm64 machine.
-- The effects have been measured, and not listened to, since they left susynth.
+- The effects, the synths and the samples have been measured beside Sonic Pi's, and not listened to.

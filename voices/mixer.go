@@ -44,7 +44,7 @@ func (m *Mixer) Process(x []float32) {
 		for c := range m.on {
 			b, s := &m.buf[c], &m.on[c]
 			for i := range n {
-				b[i] = float64(x[2*i+c]) * RunLevel
+				b[i] = float64(clean(float64(x[2*i+c]))) * RunLevel // what is no number does not get into the filters
 			}
 			s.high.runs(b[:n], midicps(22), m.sr, true)
 			s.low.runs(b[:n], midicps(135.5), m.sr, false)

@@ -123,6 +123,7 @@ func Levels(x [][2]float32, parts int) (lufs, peak float64) {
 var Own = map[string]map[string]float64{
 	"tb303":           {"attack": 0.01},
 	"growl":           {"attack": 0.1},
+	"prophet":         {"attack": 0.01},
 	"organ_tonewheel": {"attack": 0.01, "release": 0.01, "sustain": 1},
 }
 

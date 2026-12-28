@@ -40,6 +40,7 @@ type tuneGrain struct {
 const (
 	atRing   = 1 << 19 // the longest ring there is, in samples
 	atGrains = 512     // GrainBuf plays one fewer than this at once
+	atOver   = 32      // the most grains over one another, where grains_period is over 4: with more it is only louder, and slower
 )
 
 // autotuneRing is how many samples the ring has.
@@ -78,7 +79,7 @@ func (a *autotune) run(o tuneOpts, hz float32, n int, first bool) {
 	want := hz * (ratio(a.lag) * ratio(clamp(o.transpose, -120, 120)))
 
 	cycle := 1 / hz
-	length := float32(o.period) * cycle
+	length := float32(min(o.period, max(4, float64(atOver*hz/want)))) * cycle
 	top := float32(max(o.maxFormant, 0.01))
 	formant := min(max(float32(o.formant), 1/top), top)
 	half, behind := float64(cycle*0.5), float64((max(formant, 1)-1)*length)

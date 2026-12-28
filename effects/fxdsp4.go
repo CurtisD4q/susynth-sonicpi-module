@@ -136,13 +136,13 @@ func init() {
 		})
 
 	type flanger struct {
-		w         *ctlWave
-		d         [2]*delayC
-		lim       [2]*normalizer
-		local     [2][krBlock]float64 // LocalIn: what the effect made a control block ago
-		cur, from [2]float64          // delay in samples, now and at the start of the block
-		to        [2]float64
-		n         int
+		w       *ctlWave
+		d       [2]*delayC
+		lim     [2]*normalizer
+		local   [2][krBlock]float64 // LocalIn: what the effect made a control block ago
+		samples [2]ramp             // the delay
+		back    [2]ramp             // and the feedback
+		n       int
 	}
 	defFX("flanger", 1, map[string]float64{"phase": 4, "phase_offset": 0, "wave": 4, "invert_wave": 0, "stereo_invert_wave": 0,
 		"pulse_width": 0.5, "delay": 5, "max_delay": 20, "depth": 5, "feedback": 0, "decay": 2, "invert_flange": 0},
@@ -171,32 +171,29 @@ func init() {
 						cl = 1 - c
 					}
 					for ch, cw := range [2]float64{cl, c} {
-						t := math.Max(cw*f.g("depth")/1000+f.g("delay")/1000, 0)
-						s.from[ch] = s.cur[ch]
-						if s.n == 0 {
-							s.from[ch] = t * f.sr
+						// AllpassC: its delay is never less than 2 samples, and its feedback, which makes the
+						// tail last decay seconds, is that of the delay that was asked for. Both go to their next over the block
+						t, dec := math.Max(cw*f.g("depth")/1000+f.g("delay")/1000, 0), f.g("decay")/1000
+						g := 0.0
+						if dec != 0 && t != 0 {
+							g = math.Copysign(math.Pow(0.001, t/math.Abs(dec)), dec)
 						}
-						s.to[ch] = t * f.sr
+						s.samples[ch].set(math.Max(t*f.sr, 2))
+						s.back[ch].set(g)
 					}
 				}
-				frac := float64(s.n%krBlock+1) / krBlock
 				s.n++
 				mul := 1.0
 				if f.g("invert_flange") > 0 {
 					mul = -1
 				}
 				for ch := 0; ch < 2; ch++ {
-					s.cur[ch] = s.from[ch] + (s.to[ch]-s.from[ch])*frac
 					x := float64(in[i+ch])
 					li := (s.n - 1) % krBlock
 					fbk := s.lim[ch].run(s.local[ch][li]*fb) + (1-fb)*x
-					dl := math.Max(s.cur[ch], 1)
-					// AllpassC: the feedback gain makes the tail last decay seconds
-					dec := f.g("decay") / 1000
-					g := 0.0
-					if dec != 0 {
-						g = math.Copysign(math.Pow(0.001, dl/f.sr/math.Abs(dec)), dec)
-					}
+					s.samples[ch].next()
+					s.back[ch].next()
+					dl, g := s.samples[ch].now, s.back[ch].now // as they are one sample on
 					v := s.d[ch].read(dl)
 					wr := fbk + g*v
 					y := v - g*wr

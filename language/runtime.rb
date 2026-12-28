@@ -16,8 +16,10 @@
 
 $__synths = []
 $__synthset = {} # $__synths, to look up
+$__voices = {} # the synths susynth says there are
 $__samples = []
 $__sampleset = {} # $__samples, to look up
+$__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
 $__sdur = {}
 $__warned = {}
 $__store = {}
@@ -1547,17 +1549,27 @@ def fx_names = $__fxunits.map(&:to_sym)
 SOUND_IN = %w[sound_in sound_in_stereo].freeze
 SAMPLE_PLAYERS = %w[mono_player stereo_player basic_mono_player basic_stereo_player].freeze
 
-# __synth_name gives the synth to play: the name asked for, or :beep with a
-# warning when susynth hasn't got it, so the music carries on.
+# __synth_name is the name of a synth, as a set gives it. One that there is none of
+# is said, once, and its notes are silent (play): no other plays in its place.
 def __synth_name(s)
   n = s.to_s
   n = n.sub(/\A:/, "") if n.start_with?(":")
-  return n.to_sym if $__synths.empty? || $__synthset.key?(n) || SOUND_IN.include?(n) || SAMPLE_PLAYERS.include?(n)
-  __warn_once("syn#{n}", "synth #{s.inspect} isn't in susynth; :beep plays instead")
-  :beep
+  __warn_once("synth #{n}", __no_synth(n)) unless __synth?(n)
+  n.to_sym
 end
 
+def __synth?(n) = $__synths.empty? || $__synthset.key?(n) || $__voices.key?(n) || SOUND_IN.include?(n) || SAMPLE_PLAYERS.include?(n)
+def __no_synth(n) = "there is no synth :#{n}: it is silent"
+
 def __check_synth(s) = __synth_name(s)
+
+# __silent says once that a sound of Sonic Pi's is not here. Its notes are
+# given as any are, and nothing plays in its place.
+def __silent(kind, n)
+  __warn_once("silent #{kind} #{n}", __silent_words(kind, n)) if $__silent.key?("#{kind} #{n}")
+end
+
+def __silent_words(kind, n) = "the #{kind} :#{n} isn't in this module; it is silent"
 
 def use_synth_defaults(**o) = __top_set(:sdef, o)
 def use_merged_synth_defaults(**o) = __top_set(:sdef, __ctx[:sdef].merge(o))
@@ -1745,6 +1757,7 @@ def play(n = :__none, *rest, **opts, &_blk)
     return sample(path, **o.except(:path, :note, :on))
   end
   s = __synth_name(sn)
+  return nil unless __synth?(s.name)
   o = $__ndef[s.to_s].merge(o) if $__ndef.key?(s.to_s)
   if SOUND_IN.include?(s.to_s)
     unless __cap?(:sound_in)
@@ -1756,6 +1769,7 @@ def play(n = :__none, *rest, **opts, &_blk)
     n = 60
     none = false
   end
+  __silent("synth", s) unless $__silent.empty?
   n = $__nnote[s.to_s] if none && $__nnote.key?(s.to_s)
   nn = note(o.key?(:note) ? o.delete(:note) : n)
   return nil if nn.nil?
@@ -1929,6 +1943,7 @@ def sample(name = nil, *rest, **opts, &_blk)
     return nil
   else raise ArgumentError, "sample needs a name like :bd_haus or a path to a .wav file"
   end
+  __silent("sample", n) unless $__silent.empty?
   __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   bpm = c[:bpm]
   st, fi = __sample_region(o)
