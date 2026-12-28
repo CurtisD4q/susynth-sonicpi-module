@@ -1,32 +1,74 @@
 #!/bin/sh
-# Builds the module as susynth takes it: a folder, dist/sonicpi, holding the
-# effects helper for each kind of computer and a module.json that names each
-# with its SHA-256. The licences go with them.
+# Builds the module as susynth takes it: a folder with the helper for each kind of
+# computer, what it needs beside it, the licences, and a module.json that names
+# each file with its SHA-256.
 #
-#   ./build.sh            # then: susynth modules add dist/sonicpi
+#   ./build.sh            # the effects: dist/sonicpi
+#   ./build.sh whole      # the effects and Sonic Pi the language: dist/whole/sonicpi
+#
+# Then: susynth modules add FOLDER
+#
+# The effects are what is given out, and what susynth 2.0.3 takes. The whole module
+# is of module.json's form 2, which needs a susynth later than that: an earlier one
+# says so. It is one program and one file more: the helper is the effects, or the
+# language, by how susynth starts it, and reader.wasm is what the language is. That
+# file is not packed into the helper, nor made smaller: what is in it can be read
+# (check-licences.py).
+#
+# It needs go. The whole module needs node too and, the first time, the internet
+# (language/build).
 set -eu
-version=${VERSION:-0.1.1}
-out=dist/sonicpi
+cd "$(dirname "$0")"
+case ${1:-} in
+"")
+	whole= out=dist/sonicpi version=${VERSION:-0.1.1}
+	head='"susynth": 1,
+  "name": "sonicpi",
+  "kind": "effects",'
+	about="The effects ported from Sonic Pi's: reverb, echo, distortion, the filters and the rest."
+	;;
+whole)
+	whole=yes out=dist/whole/sonicpi version=${VERSION:-0.2.0}
+	head='"susynth": 2,
+  "name": "sonicpi",
+  "kind": "both",
+  "extensions": [".rb"],'
+	about="Sonic Pi, the language, and the effects ported from Sonic Pi's: reverb, echo, distortion and the rest."
+	;;
+*)
+	echo "usage: build.sh [whole]" >&2
+	exit 2
+	;;
+esac
 rm -rf "$out"
 mkdir -p "$out"
 files=""
+add() { # add ROLE FILE
+	[ -n "$files" ] && files="$files,"
+	files="$files
+    \"$1\": { \"name\": \"$2\", \"sha256\": \"$(sha256sum "$out/$2" | cut -d' ' -f1)\" }"
+}
 for target in linux/amd64 linux/arm64; do
 	os=${target%/*}
 	arch=${target#*/}
 	name="susynth-sonicpi-fx-$os-$arch"
 	GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -buildid=' -o "$out/$name" ./cmd/susynth-sonicpi-fx
-	sum=$(sha256sum "$out/$name" | cut -d' ' -f1)
-	[ -n "$files" ] && files="$files,"
-	files="$files
-    \"helper-$os-$arch\": { \"name\": \"$name\", \"sha256\": \"$sum\" }"
+	add "helper-$os-$arch" "$name"
 done
+if [ -n "$whole" ]; then
+	go run ./language/build -o "$out/reader.wasm"
+	# the helper runs no other file than the one it was built for
+	[ "$(sha256sum "$out/reader.wasm" | cut -d' ' -f1)" = "$(cat language/shut/reader.sha256)" ] || {
+		echo "build.sh: what was built is not what language/shut/reader.sha256 says: write its new sum there, and build again" >&2
+		exit 1
+	}
+	add ruby reader.wasm
+fi
 cat > "$out/module.json" <<JSON
 {
-  "susynth": 1,
-  "name": "sonicpi",
-  "kind": "effects",
+  $head
   "version": "$version",
-  "about": "The effects ported from Sonic Pi's: reverb, echo, distortion, the filters and the rest.",
+  "about": "$about",
   "license": "GPL-3.0",
   "source": "https://github.com/CurtisD4q/susynth-sonicpi-module",
   "files": {$files
@@ -34,5 +76,16 @@ cat > "$out/module.json" <<JSON
 }
 JSON
 cp LICENSE THIRD-PARTY.md LICENSE-TEXTS.txt "$out/"
+if [ -n "$whole" ]; then
+	{ echo; cat language/THIRD-PARTY.md; } >> "$out/THIRD-PARTY.md"
+	line="=============================================================================="
+	{
+		printf '\n%s\nIn reader.wasm, Sonic Pi the language. THIRD-PARTY.md says what each part below is.\n' "$line"
+		for f in ruby-BSDL ruby.wasm-LICENSE ruby.wasm-NOTICE sonic-pi.txt; do
+			printf '\n%s\n%s\n%s\n\n' "$line" "$f" "$line"
+			cat "language/licenses/$f"
+		done
+	} >> "$out/LICENSE-TEXTS.txt"
+fi
 echo "built $out:"
 ls -l "$out"

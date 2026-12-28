@@ -7,8 +7,8 @@ asks any language. It reads a set (`.rb`), says what is wrong in it, and gives i
 **It is not given out yet.** susynth 2.0.3 reads a language's sets and does not play its notes. To try it:
 
 ```sh
-./build-language.sh
-susynth modules add dist/language/sonicpi      # -replace where the effects are added: they have one name
+./build.sh whole
+susynth modules add dist/whole/sonicpi         # -replace where the effects are added: they are in it too
 susynth modules check sonicpi song.rb
 ```
 
@@ -35,18 +35,20 @@ a clock that stands still, with no chances of its own, no files, no arguments an
 
 ## What it costs
 
-On two cores of a 2.3 GHz Xeon, in susynth's own sandbox:
+On two cores of a 2.3 GHz Xeon, in the module's helper, asked by susynth:
 
 | | |
 | --- | --- |
 | the file | 40 MB; 23 MB zipped |
-| the first start, once for each version | 13 s, which susynth keeps (76 MB) |
-| each start after | 0.4 s |
-| memory | about 205 MB for each time it is open. susynth opens it once to read and once to play |
-| reading a set of 55 lines | 12 to 15 ms |
+| compiling it, once for each version, as the module is added | 11 s, which susynth keeps (76 MB) |
+| each start after | 0.4 s, and 20 ms for each copy more |
+| memory | about 200 MB, with a copy that reads and a copy that plays, after a minute of `acid` |
+| reading a set of 55 lines | 13 to 15 ms |
+| what comes of a set in the next 10 ms, asked every 10 ms (`acid`) | 0.6 ms in the middle, 3 ms for one in a hundred, the longest of 2,000 10 ms |
 | an hour of `acid`, asked for a tenth of a second at a time | 41 s to work out; the longest answer 10 ms |
 | an hour of `blockgame`, the busiest example | 83 s; the longest answer 14 ms |
 
+The two hours were asked in a sandbox and not through the helper, which adds about a quarter of a millisecond to a question.
 Memory did not grow in those hours.
 
 ## In the helper, shut in

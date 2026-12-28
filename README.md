@@ -55,7 +55,7 @@ susynth modules add dist/sonicpi
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
-| `language/`, `build-language.sh` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md) |
+| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
 | `older/` | checksums of what the older program plays for Sonic Pi's 34 examples, to compare the language with. Not in the module |
