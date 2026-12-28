@@ -58,6 +58,7 @@ susynth modules add dist/sonicpi
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
 | `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it |
 | `voices/` | the sound of 39 of Sonic Pi's synths, which is not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
+| `addons/` | what others have made, which is not in the module or its download: [addons/README.md](addons/README.md). Empty for now |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
 | `older/` | checksums of what the older program plays for Sonic Pi's 34 examples, and how the language here compares with it. Not in the module |
