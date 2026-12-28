@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/CurtisD4q/susynth/kit/fx"
+	"github.com/CurtisD4q/susynth/kit/lang"
 )
 
 // The built-in effects: what a chain or a bus goes through by a comment
@@ -62,6 +63,7 @@ func NewFX(name string, sr float64, o map[string]float64) FX {
 	if s, ok := f.(*simpleFX); ok {
 		s.mem = mem
 	}
+	f.(interface{ first(map[string]float64) }).first(o)
 	// whoever asked for an effect lets it go by forgetting it
 	runtime.SetFinalizer(f, func(FX) { mem.giveBack() })
 	return f
@@ -261,11 +263,15 @@ type fvStereo struct {
 	d    float64
 }
 
-type reverbFX struct{ z fvStereo }
+type reverbFX struct {
+	z fvStereo
+	slider
+	sr float64
+}
 
 func init() {
 	fxMakers["reverb"] = func(sr float64) FX {
-		r := &reverbFX{}
+		r := &reverbFX{sr: sr}
 		r.z.mix, r.z.room, r.z.damp = 0.4, 0.6, 0.5
 		k := 1.0 // SuperCollider's FreeVerb2 does not scale its delay lengths with the sample rate
 		for ch := 0; ch < 2; ch++ {
@@ -288,9 +294,25 @@ func (r *reverbFX) Set(o map[string]float64) {
 	r.z.d = clamp(r.z.damp, 0, 1) * 0.4
 }
 
+func (r *reverbFX) Change(options []lang.Option) {
+	r.change("reverb", r.sr, options, optionsAre(map[string]*float64{"mix": &r.z.mix, "room": &r.z.room, "damp": &r.z.damp}), r.Set)
+}
+
+// optionsAre is what options are, by where they are kept.
+func optionsAre(at map[string]*float64) func(string) (float64, bool) {
+	return func(k string) (float64, bool) {
+		if p := at[k]; p != nil {
+			return *p, true
+		}
+		return 0, false
+	}
+}
+
 func (r *reverbFX) KillDelay() float64 { return math.Min(r.z.room*10+1, 11) }
 
-func (r *reverbFX) Process(out, in []float32) {
+func (r *reverbFX) Process(out, in []float32) { r.process("reverb", out, in, r.Set, r.play) }
+
+func (r *reverbFX) play(out, in []float32) {
 	z := &r.z
 	mix := clamp(z.mix, 0, 1)
 	for i := 0; i+1 < len(in); i += 2 {
@@ -343,6 +365,7 @@ type echoFX struct {
 	sr                float64
 	phase, decay, max float64
 	comb              [2]*combN
+	slider
 }
 
 func init() {
@@ -358,8 +381,12 @@ func (e *echoFX) Set(o map[string]float64) {
 		e.comb = [2]*combN{newCombN(e.max, e.sr), newCombN(e.max, e.sr)}
 	}
 }
-func (e *echoFX) KillDelay() float64 { return e.decay }
-func (e *echoFX) Process(out, in []float32) {
+func (e *echoFX) Change(options []lang.Option) {
+	e.change("echo", e.sr, options, optionsAre(map[string]*float64{"phase": &e.phase, "decay": &e.decay}), e.Set)
+}
+func (e *echoFX) KillDelay() float64        { return e.decay }
+func (e *echoFX) Process(out, in []float32) { e.process("echo", out, in, e.Set, e.play) }
+func (e *echoFX) play(out, in []float32) {
 	stereo(out, in, func(ch int, x float64) float64 {
 		return x + e.comb[ch].run(x, e.phase, e.decay, e.sr)
 	})
@@ -371,6 +398,7 @@ type pingPongFX struct {
 	max              float64
 	bufL, bufR       []float32
 	w                int
+	slider
 }
 
 func init() {
@@ -391,12 +419,18 @@ func (p *pingPongFX) Set(o map[string]float64) {
 	}
 }
 
+func (p *pingPongFX) Change(options []lang.Option) {
+	p.change("ping_pong", p.sr, options, optionsAre(map[string]*float64{"phase": &p.phase, "feedback": &p.fb, "pan_start": &p.start}), p.Set)
+}
+
 func (p *pingPongFX) KillDelay() float64 {
 	fb := clamp(p.fb, 0.01, 0.99)
 	return math.Log(0.01) / math.Log(fb) * p.phase
 }
 
-func (p *pingPongFX) Process(out, in []float32) {
+func (p *pingPongFX) Process(out, in []float32) { p.process("ping_pong", out, in, p.Set, p.play) }
+
+func (p *pingPongFX) play(out, in []float32) {
 	n := len(p.bufL)
 	d := int(clamp(p.phase*p.sr, 1, float64(n-1)))
 	fb := float32(clamp(p.fb, -1, 1))

@@ -17,8 +17,6 @@ import (
 type native struct {
 	next func() float64        // the next sample, before the amplitude envelope
 	lr   func() (l, r float64) // for a stereo synth, in place of next
-	cut  func(midi float64)    // control cutoff: (a MIDI note); nil if the synth has none
-	cur  func() float64        // the cutoff now, as a MIDI note
 	own  bool                  // the synth applies its amplitude envelope itself
 	pans bool                  // and its pan (v.panNow), at Pan2's gains
 }
@@ -26,22 +24,6 @@ type native struct {
 // nativeMaker builds a native voice. o reads an option by Sonic Pi's name,
 // giving d when the note did not set it.
 type nativeMaker func(v *Voice, o func(string, float64) float64) *native
-
-// cutoffHolder keeps a native voice's cutoff (a MIDI note) so control can
-// move it.
-type cutoffHolder struct {
-	midi     float64
-	was, cps float64 // the last note worked out, and its frequency
-}
-
-// hz is asked every sample, and the cutoff seldom moves: the frequency is
-// worked out again only when it has.
-func (c *cutoffHolder) hz() float64 {
-	if c.midi != c.was || c.cps == 0 {
-		c.was, c.cps = c.midi, midicps(c.midi)
-	}
-	return c.cps
-}
 
 // bassFilterEnv is the filter envelope bass_foundation and bass_highend
 // share: Env.adsr(0, 0.5, 0.2, 0.2) held at its sustain.
@@ -56,8 +38,8 @@ func bassFilterEnv(t float64) float64 {
 }
 
 func newBassFoundation(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 83)}
-	rq := rqOf(o("res", 0.5))
+	cut := v.cutoff(83)
+	res := v.live("res", 0.5)
 	var f scRLPF
 	wave := newSaw(v.sr)
 	n := 0
@@ -65,17 +47,15 @@ func newBassFoundation(v *Voice, o func(string, float64) float64) *native {
 		next: func() float64 {
 			t := float64(n) / v.sr
 			n++
-			return f.run(wave.next(v.freq), cut.hz()*bassFilterEnv(t)+100, rq, v.sr)
+			return f.run(wave.next(v.freq), cut.hz()*bassFilterEnv(t)+100, res.now, v.sr)
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newBassHighend(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 102)}
-	rq := rqOf(o("res", 0.9))
-	drive := o("drive", 2)
+	cut := v.cutoff(102)
+	res := v.live("res", 0.9)
+	push := v.live("drive", 2)
 	var f scRLPF
 	s := [3]saw{newSaw(v.sr), newSaw(v.sr), newSaw(v.sr)}
 	shelf := lowShelf(300, 1, -12, v.sr)
@@ -85,7 +65,7 @@ func newBassHighend(v *Voice, o func(string, float64) float64) *native {
 	// bent another way, and grows without end as it nears -1.32 (with drive: 2), where what it is divided by is 0. Sonic Pi
 	// lets that out as a burst, thousands of times as loud as full. Here no more than 4 comes out, which a plain note does not reach.
 	shape := func(y float64) float64 {
-		ab := math.Abs(y)
+		ab, drive := math.Abs(y), push.now
 		by := (y*ab+drive-1)*ab + 1
 		if x := y * (ab + drive) / by; by > 0 && x > -4 {
 			return min(x, 4)
@@ -100,19 +80,17 @@ func newBassHighend(v *Voice, o func(string, float64) float64) *native {
 			for i, m := range [3]float64{0.25, 1, 1.5} {
 				x += s[i].next(v.freq*m) * [3]float64{0.5, 0.4, 0.1}[i]
 			}
-			y := shape(f.run(x, cut.hz()*bassFilterEnv(t)+100, rq, v.sr))
+			y := shape(f.run(x, cut.hz()*bassFilterEnv(t)+100, res.now, v.sr))
 			y = peak.run(shelf.run(y))
 			return y * 2
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newWinwoodLead(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 119)}
-	rq := rqOf(o("res", 0.2))
-	width, rate := o("lfo_width", 0.01), o("lfo_rate", 8)
+	cut := v.cutoff(119)
+	res := v.live("res", 0.2)
+	width, rate := v.live("lfo_width", 0.01), v.live("lfo_rate", 8)
 	ratio, length := o("ramp_ratio", 0.5), math.Max(o("ramp_length", 0.2), 1e-4)
 	var f scRLPF
 	p1, p2 := newPulse(v.sr), newPulse(v.sr)
@@ -128,14 +106,12 @@ func newWinwoodLead(v *Voice, o func(string, float64) float64) *native {
 				ramp = shapeAt(5, -4, 0, 1, t/length)
 			}
 			ramp = ratio*ramp + (1 - ratio)
-			l := lfTriAt(lfo.step(rate / v.sr))
-			f1 := v.freq * ramp * (1 + width*l)
+			l := lfTriAt(lfo.step(rate.now / v.sr))
+			f1 := v.freq * ramp * (1 + width.now*l)
 			f2 := f1 * 1.001
 			x := (p1.next(f1, 0.2) + p2.next(f2, 0.19)) * 0.5
-			return shelf.run(f.run(x, cut.hz(), rq, v.sr))
+			return shelf.run(f.run(x, cut.hz(), res.now, v.sr))
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
@@ -155,12 +131,12 @@ func (s *syncSaw) next() float64 {
 }
 
 func newZawa(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 100)}
-	rq := rqOf(o("res", 0.9))
-	phase := math.Max(o("phase", 1), 1e-3) // seconds
+	cut := v.cutoff(100)
+	res := v.live("res", 0.9)
+	phase := v.live("phase", 1) // seconds
 	po := o("phase_offset", 0)
-	wave, rng := int(o("wave", 3)), o("range", 24)
-	disable, invert, pw := o("disable_wave", 0) > 0, o("invert_wave", 0) > 0, o("pulse_width", 0.5)
+	wave, rng := v.jump("wave", 3), v.live("range", 24)
+	disable, invert, pw := v.jump("disable_wave", 0), v.jump("invert_wave", 0), v.live("pulse_width", 0.5)
 	var f scRLPF
 	var lf osc
 	var sync syncSaw
@@ -168,15 +144,15 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 	return &native{
 		next: func() float64 {
 			if n++; n%blockLen != 1 {
-				return f.run(sync.next(), cut.hz(), rq, v.sr) * 0.5
+				return f.run(sync.next(), cut.hz(), res.now, v.sr) * 0.5
 			}
-			p := lf.step(blockLen / phase / v.sr)
+			p := lf.step(blockLen / math.Max(phase.now, 1e-3) / v.sr)
 			var c float64
-			switch wave {
+			switch int(wave.now) {
 			case 0: // -LFSaw, starting at phase 2*offset+1
 				c = -(math.Mod(2*po+1+2*p+1, 2) - 1)
 			case 1: // LFPulse
-				if math.Mod(po+p, 1) < pw {
+				if math.Mod(po+p, 1) < pw.now {
 					c = 1
 				} else {
 					c = -1
@@ -191,28 +167,26 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 			default:
 				c = math.Sin(2*math.Pi*p + (po+0.25)*2*math.Pi)
 			}
-			if invert {
+			if invert.now > 0 {
 				c = -c
 			}
 			note := 69 + 12*math.Log2(v.freq/440)
-			sf := midicps(note + rng)
-			if !disable {
-				sf = midicps(linlin(c, -1, 1, note, note+rng))
+			sf := midicps(note + rng.now)
+			if disable.now <= 0 {
+				sf = midicps(linlin(c, -1, 1, note, note+rng.now))
 			}
 			sync.f1, sync.f2 = min(2*v.freq/v.sr, 2), min(2*sf/v.sr, 2)
 			if n == 1 {
 				sync.next() // SyncSaw is a sample on as it starts
 			}
-			return f.run(sync.next(), cut.hz(), rq, v.sr) * 0.5
+			return f.run(sync.next(), cut.hz(), res.now, v.sr) * 0.5
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newSupersaw(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 130)}
-	rq := rqOf(o("res", 0.7))
+	cut := v.cutoff(130)
+	res := v.live("res", 0.7)
 	var f scRLPF
 	var main osc
 	var sh [4]osc
@@ -231,40 +205,29 @@ func newSupersaw(v *Voice, o func(string, float64) float64) *native {
 				sum += in - c
 			}
 			x := dc.run((sum - in) * 0.25)
-			return nz.run(f.run(x, cut.hz(), rq, v.sr)) * 0.9
+			return nz.run(f.run(x, cut.hz(), res.now, v.sr)) * 0.9
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newSubpulse(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 100)}
-	pw, sub, det := o("pulse_width", 0.5), o("sub_amp", 1), o("sub_detune", -12)
+	cut := v.cutoff(100)
+	pw, sub, det := v.live("pulse_width", 0.5), v.jump("sub_amp", 1), v.live("sub_detune", -12)
 	p := newPulse(v.sr)
 	var s osc
-	var lpq biq
-	last := -1.0
+	var lp butter
 	nz := newNormalizer(1, 0.01, v.sr)
 	return &native{
 		next: func() float64 {
-			x := p.next(v.freq, pw)
-			x += sub * math.Sin(2*math.Pi*s.step(v.freq*math.Pow(2, det/12)/v.sr))
-			if hz := cut.hz(); hz != last {
-				keep := lpq
-				lpq = lowpass2(hz, v.sr)
-				lpq.z1, lpq.z2 = keep.z1, keep.z2
-				last = hz
-			}
-			return nz.run(lpq.run(x)) * 0.8
+			x := p.next(v.freq, pw.now)
+			x += sub.at() * math.Sin(2*math.Pi*s.step(v.freq*math.Pow(2, det.now/12)/v.sr))
+			return nz.run(lp.low(x, cut.hz(), v.sr)) * 0.8
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newChiplead(v *Voice, o func(string, float64) float64) *native {
-	w := [3]float64{0.125, 0.25, 0.5}[int(clamp(o("width", 0), 0, 2))]
+	width, hz := v.jump("width", 0), v.chipHz(0.1)
 	p := newPulse(v.sr)
 	softclip := func(x float64) float64 {
 		if a := math.Abs(x); a > 0.5 {
@@ -274,7 +237,7 @@ func newChiplead(v *Voice, o func(string, float64) float64) *native {
 	}
 	return &native{
 		next: func() float64 {
-			return softclip(p.next(v.freq, w)) * 0.8 // what goes above half the sample rate folds back, as in Sonic Pi
+			return softclip(p.next(hz(), [3]float64{0.125, 0.25, 0.5}[int(clamp(width.now, 0, 2))])) * 0.8 // what goes above half the sample rate folds back, as in Sonic Pi
 		},
 	}
 }
@@ -285,19 +248,31 @@ func newChipbass(v *Voice, o func(string, float64) float64) *native {
 	// most, it could not go above 1500 Hz (48000/32) and played high notes
 	// at the wrong pitch; stepped as it was, each step aliased.
 	tabs := chipTables()
-	dt := v.freq / v.sr
-	tab := tabs.forStep(dt)
+	hz, n := v.chipHz(0), 0
+	var to moving // Impulse goes to another frequency over a control block
 	var p osc
+	var tab waveTable
+	was := 0.0
 	return &native{
-		next: func() float64 { return tab.at(p.step(dt)) },
+		next: func() float64 {
+			if n%blockLen == 0 {
+				to.set(hz())
+			}
+			n++
+			dt := to.next() / v.sr
+			if dt != was {
+				was, tab = dt, tabs.forStep(dt)
+			}
+			return tab.at(p.step(dt))
+		},
 	}
 }
 
 func newTB303(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 120)}
-	cmin := o("cutoff_min", 30)
-	rq := rqOf(o("res", 0.9))
-	wave, pw := int(o("wave", 0)), o("pulse_width", 0.5)
+	cut := v.cutoff(120)
+	cmin := v.live("cutoff_min", 30)
+	res := v.live("res", 0.9)
+	wave, pw := v.jump("wave", 0), v.live("pulse_width", 0.5)
 	// the level envelope is the voice's own; these time the filter's
 	att, dec, sus, rel := o("attack", 0.01), o("decay", 0), o("sustain", 0), o("release", 1)
 	pick := func(k string, d float64) float64 {
@@ -327,24 +302,22 @@ func newTB303(v *Voice, o func(string, float64) float64) *native {
 			}
 			n++
 			var x float64
-			switch wave {
+			switch int(wave.now) {
 			case 1:
-				x = b.next(v.freq, pw)
+				x = b.next(v.freq, pw.now)
 			case 2:
 				x = 2 * lfTriAt(p.step(v.freq/v.sr))
 			default:
 				x = a.next(v.freq)
 			}
-			return f.run(x, midicps(cmin)+level*cut.hz(), rq, v.sr)
+			return f.run(x, midicps(cmin.now)+level*cut.hz(), res.now, v.sr)
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newGrowl(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 130)}
-	rq := rqOf(o("res", 0.7))
+	cut := v.cutoff(130)
+	res := v.live("res", 0.7)
 	sw := newSaw(v.sr)
 	var sn osc
 	lp := lowpass2(440, v.sr)
@@ -358,35 +331,32 @@ func newGrowl(v *Voice, o func(string, float64) float64) *native {
 			x := lp.run((a + b) * 0.5)
 			// the pitch stays as it is, and the grains are up to 1 ms apart. They
 			// begin with silence, so the sound swells in over half a second
-			return f.run(ps.Run(x), cut.hz(), rq, v.sr) * 3
+			return f.run(ps.Run(x), cut.hz(), res.now, v.sr) * 3
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 // The noise synths filter one kind of noise with an RLPF and a fixed gain.
 func noiseSynth(src func(v *Voice) func() float64, gain float64) nativeMaker {
 	return func(v *Voice, o func(string, float64) float64) *native {
-		cut := &cutoffHolder{midi: o("cutoff", 110)}
-		rq := rqOf(o("res", 0))
+		cut := v.cutoff(110)
+		res := v.live("res", 0)
 		gen := src(v)
 		var f scRLPF
 		return &native{
-			next: func() float64 { return gain * f.run(gen(), cut.hz(), rq, v.sr) },
-			cut:  func(m float64) { cut.midi = m },
-			cur:  func() float64 { return cut.midi },
+			next: func() float64 { return gain * f.run(gen(), cut.hz(), res.now, v.sr) },
 		}
 	}
 }
 
 func newChipnoise(v *Voice, o func(string, float64) float64) *native {
 	bands := [16]float64{1, 2, 4, 5.34, 8, 10.68, 16, 19.03, 25.4, 32, 42.71, 64, 128, 256, 512, 1024}
+	band := v.live("freq_band", 0)
 	var ph float64
 	val := 1.0
 	return &native{
 		next: func() float64 {
-			f := 220 * bands[int(clamp(math.Floor(o("freq_band", 0)), 0, 15))]
+			f := 220 * bands[int(clamp(math.Floor(band.now), 0, 15))]
 			ph += f / v.sr
 			if ph >= 1 {
 				ph -= math.Floor(ph)
@@ -405,8 +375,8 @@ func newChipnoise(v *Voice, o func(string, float64) float64) *native {
 }
 
 func newRodeo(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 95)}
-	rq := o("rq", 0.5)
+	cut := v.cutoff(95)
+	rq := v.jump("rq", 0.5)
 	p1, p2 := newPulse(v.sr), newPulse(v.sr)
 	var x1, x2, y1, y2 [4]float64
 	n := 0
@@ -450,7 +420,7 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 			fc := fe*fe*cut.hz() + 200 + v.freq
 			w := 2 * math.Pi * math.Min(fc, v.sr*0.45) / v.sr
 			cs, sn := math.Cos(w), math.Sin(w)
-			al := sn * 0.5 * math.Sqrt(rq)
+			al := sn * 0.5 * math.Sqrt(math.Max(rq.now, 0))
 			r := 1 / (1 + al)
 			a0, a1, b1, b2 := (1-cs)*0.5*r, (1-cs)*r, 2*cs*r, -(1-al)*r
 			hi := 0.3 * p2.next(6.92429*v.freq, 0.1)
@@ -458,7 +428,7 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 			a := run(1, run(0, lo, a0, a1, b1, b2), a0, a1, b1, b2)
 			b := run(3, run(2, hi, a0, a1, b1, b2), a0, a1, b1, b2)
 			if !useComp {
-				return a + b
+				return clamp(a+b, -4, 4) // as fm's: what a cutoff that jumps up lets out
 			}
 			// chorus: four delays of the low pulse, spread over the stereo
 			// field (or the dry pair when the chorus is off); then
@@ -475,22 +445,19 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 					cr += y * gr[i]
 				}
 			}
-			return 2 * (a + b + cl + cr)
+			return clamp(2*(a+b+cl+cr), -4, 4)
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newOrgan(v *Voice, o func(string, float64) float64) *native {
-	bars := [9]float64{o("bass", 8), o("quint", 8), o("fundamental", 8), o("oct", 8), o("nazard", 0),
-		o("blockflute", 0), o("tierce", 0), o("larigot", 0), o("sifflute", 0)}
 	discs := [9]float64{0.5, 1.5, 1, 2, 3, 4, 5, 6, 8}
-	rf := o("rs_freq", 6.7)
-	lf := math.Max(linlin(rf, 0, 6.666667, -0.047619, 5.666667), 0)
+	turn := v.live("rs_freq", 6.7)
+	rf := func() float64 { return turn.now }
+	lf := func() float64 { return math.Max(linlin(turn.now, 0, 6.666667, -0.047619, 5.666667), 0) }
 	delay, onset, fv := o("rs_delay", 0), o("rs_onset", 0), o("rs_freq_var", 0.1)
 	var htPh, hpPh float64 // in periods, though the design's numbers look like radians
-	if rf >= 1 {           // Select.kr(rs_freq, [0, -pi]): index 0 for rs_freq < 1
+	if turn.now >= 1 {     // Select.kr(rs_freq, [0, -pi]): index 0 for rs_freq < 1
 		htPh, hpPh = -math.Pi, -math.Pi/2
 	}
 	lt := newVibrato(v, lf, o("rs_amplitude_depth", 0.2), delay, onset, fv, fv, 0)
@@ -500,14 +467,17 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 	pv := newVibrato(v, rf, o("rs_pitch_depth", 0.008), delay, onset, fv, fv, 0)
 	lo, hi := lowpass2(800, v.sr), highpass2(800, v.sr)
 	type bar struct {
-		disc, level float64
+		level       *live
+		disc        float64
 		phase, step int32
 	}
-	var on []bar
-	for i, level := range bars {
-		if level != 0 {
-			on = append(on, bar{disc: discs[i], level: level / 144})
+	var bars [9]bar
+	for i, name := range [9]string{"bass", "quint", "fundamental", "oct", "nazard", "blockflute", "tierce", "larigot", "sifflute"} {
+		d := 0.0
+		if i < 4 {
+			d = 8
 		}
+		bars[i] = bar{level: v.live(name, d), disc: discs[i]}
 	}
 	sine, _ := blitTables()
 	n := 0
@@ -519,8 +489,8 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 		lr: func() (float64, float64) {
 			if n%blockLen == 0 {
 				pitch := v.freq * (1 + pv.next()) * blitSize * 65536 / v.sr
-				for i := range on {
-					on[i].step = int32(int64(pitch * on[i].disc))
+				for i := range bars {
+					bars[i].step = int32(int64(pitch * bars[i].disc))
 				}
 				for i, m := range [2][2]*vibrato{{lt, lp}, {ht, hp}} {
 					part[i].level.set(1 + m[0].next())
@@ -531,12 +501,14 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 			}
 			n++
 			var x float64
-			for i := range on {
-				b := &on[i]
-				x += float64(sine.at(b.phase)) * b.level
+			for i := range bars {
+				b := &bars[i]
+				if b.level.now != 0 || b.level.was != 0 {
+					x += float64(sine.at(b.phase)) * b.level.at()
+				}
 				b.phase += b.step
 			}
-			x *= v.envNow
+			x *= v.envNow / 144
 			x = x / (1 + math.Abs(x))
 			l, h := lo.run(x)*part[0].level.next(), hi.run(x)*part[1].level.next()
 			L := l*part[0].left.next() + h*part[1].left.next()
@@ -548,8 +520,8 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 }
 
 func newProphet(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 110)}
-	rq := 1 - o("res", 0.7)
+	cut := v.cutoff(110)
+	res := v.live("res", 0.7)
 	p := [5]pulse{newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr)}
 	nz := newNormalizer(1, 0.01, v.sr)
 	wander := newLFNoise2(0.2, v)
@@ -576,11 +548,9 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 			w5 := 0.8 * (1.2 + lfTriAt(ph5)) / 2
 			s := p[0].next(v.freq, w1) + p[1].next(v.freq, w2) + p[2].next(v.freq, w3) + p[3].next(v.freq, w4) + 0.5*p[4].next(v.freq/2, w5)
 			s = nz.run(s * 0.2)
-			y := rl.run(env*s*s, cut.hz(), rq, v.sr)
+			y := rl.run(env*s*s, cut.hz(), res.now, v.sr)
 			return dc.run(1.5 * env * y)
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
@@ -600,14 +570,12 @@ func newBeep(v *Voice, o func(string, float64) float64) *native {
 // level. gain is the design's amp-fudge.
 func filtered(gain float64, wave func(v *Voice, o func(string, float64) float64) func() float64) nativeMaker {
 	return func(v *Voice, o func(string, float64) float64) *native {
-		cut := &cutoffHolder{midi: o("cutoff", 100)}
+		cut := v.cutoff(100)
 		x := wave(v, o)
 		var lp butter
 		nz := newNormalizer(1, 0.01, v.sr)
 		return &native{
 			next: func() float64 { return gain * nz.run(lp.low(x(), cut.hz(), v.sr)) },
-			cut:  func(m float64) { cut.midi = m },
-			cur:  func() float64 { return cut.midi },
 		}
 	}
 }
@@ -628,9 +596,9 @@ func squareWave(v *Voice, _ func(string, float64) float64) func() float64 {
 }
 
 func pulseWave(v *Voice, o func(string, float64) float64) func() float64 {
-	w := o("pulse_width", 0.5)
+	w := v.live("pulse_width", 0.5)
 	p := newPulse(v.sr)
-	return func() float64 { return p.next(v.freq, w) }
+	return func() float64 { return p.next(v.freq, w.now) }
 }
 
 func triWave(v *Voice, _ func(string, float64) float64) func() float64 {
@@ -643,28 +611,27 @@ func triWave(v *Voice, _ func(string, float64) float64) func() float64 {
 
 // twoTris, twoSaws and twoPulses are a wave twice, the second detune: semitones over the first.
 func twoTris(v *Voice, o func(string, float64) float64) func() float64 {
-	up := math.Pow(2, o("detune", 0.1)/12)
+	up := v.interval("detune", 0.1)
 	var a, b osc
 	return func() float64 {
-		d1, d2 := v.freq/v.sr, v.freq*up/v.sr
+		d1, d2 := v.freq/v.sr, v.freq*up()/v.sr
 		return 0.5 * (lfTriBL(a.step(d1), d1) + lfTriBL(b.step(d2), d2))
 	}
 }
 
 func twoSaws(v *Voice, o func(string, float64) float64) func() float64 {
-	up := math.Pow(2, o("detune", 0.1)/12)
+	up := v.interval("detune", 0.1)
 	a, b := newSaw(v.sr), newSaw(v.sr)
-	return func() float64 { return 0.5 * (a.next(v.freq) + b.next(v.freq*up)) }
+	return func() float64 { return 0.5 * (a.next(v.freq) + b.next(v.freq*up())) }
 }
 
 func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
-	w1, w2 := o("pulse_width", 0.5), o("dpulse_width", -1)
-	if w2 < 0 {
-		w2 = w1
-	}
-	up := math.Pow(2, o("detune", 0.1)/12)
+	w1, w2 := v.live("pulse_width", 0.5), v.live(secondWidth, 0.5)
+	up := v.interval("detune", 0.1)
 	a, b := newPulse(v.sr), newPulse(v.sr)
-	return func() float64 { return 0.5 * (a.next(v.freq, w1) + b.next(v.freq*up, w2)) }
+	return func() float64 {
+		return 0.5 * (a.next(v.freq, w1.now) + b.next(v.freq*up(), w2.now))
+	}
 }
 
 // fmSynth is a sine whose frequency another sine moves: divisor: times slower, by
@@ -674,8 +641,8 @@ func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
 // What its sidebands have above half the sample rate folds back, as in Sonic Pi.
 func fmSynth(gain float64) nativeMaker {
 	return func(v *Voice, o func(string, float64) float64) *native {
-		cut := &cutoffHolder{midi: o("cutoff", 100)}
-		div, depth := math.Max(o("divisor", 2), 1e-3), o("depth", 1)
+		cut := v.cutoff(100)
+		divisor, depth := v.live("divisor", 2), v.live("depth", 1)
 		var carrier, modulator osc
 		var lp butter
 		sine := func(p float64) float64 { return math.Sin(2 * math.Pi * p) }
@@ -687,11 +654,12 @@ func fmSynth(gain float64) nativeMaker {
 					hz.set(v.freq)
 				}
 				n++
-				m := sine(modulator.step(v.freq / div / v.sr))
-				return gain * lp.low(sine(carrier.step(hz.next()*(1+v.envNow*depth*m)/v.sr)), cut.hz(), v.sr)
+				m := sine(modulator.step(v.freq / math.Max(divisor.now, 1e-3) / v.sr))
+				y := gain * lp.low(sine(carrier.step(hz.next()*(1+v.envNow*depth.at()*m)/v.sr)), cut.hz(), v.sr)
+				// A cutoff that goes up at once, from far down, has SuperCollider's filter let out a burst: from 30 to 100 forty
+				// times as loud as full. Sonic Pi lets that through. Here no more than 4 comes out, which no note reaches.
+				return clamp(y, -4, 4)
 			},
-			cut: func(m float64) { cut.midi = m },
-			cur: func() float64 { return cut.midi },
 		}
 	}
 }
@@ -722,28 +690,31 @@ func newBellSynth(parts []bellPart) nativeMaker {
 }
 
 // ringz is SuperCollider's Ringz: a resonator that rings for ring seconds.
-type ringz struct{ y1, y2, hz, b1, b2 float64 }
+type ringz struct {
+	steps
+	y1, y2 float64
+}
 
 func (r *ringz) run(x, hz, ring, sr float64) float64 {
-	if hz != r.hz {
-		r.hz = hz
+	if r.due(hz, ring) {
 		q := 0.0
 		if ring != 0 {
 			q = math.Exp(math.Log(0.001) / (ring * sr))
 		}
-		r.b1, r.b2 = 4*q*q*math.Cos(2*math.Pi*math.Min(hz, sr*0.49)/sr)/(1+q*q), -q*q
+		r.set([3]float64{0.5, 4 * q * q * math.Cos(2*math.Pi*math.Min(hz, sr*0.49)/sr) / (1 + q*q), -q * q})
 	}
-	y := x + r.b1*r.y1 + r.b2*r.y2
+	y := x + r.now[1]*r.y1 + r.now[2]*r.y2
 	out := 0.5 * (y - r.y2)
 	r.y2, r.y1 = r.y1, y
+	r.done()
 	return out
 }
 
 func newDarkAmbience(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 110)}
-	rq := rqOf(o("res", 0.7))
-	up := [2]float64{math.Pow(2, o("detune1", 12)/12), math.Pow(2, o("detune2", 24)/12)}
-	ring := math.Max(o("ring", 0.2), 0)
+	cut := v.cutoff(110)
+	res := v.live("res", 0.7)
+	up1, up2 := v.interval("detune1", 12), v.interval("detune2", 24)
+	ring := v.jump("ring", 0.2)
 	var src func() float64
 	gain := 0.002
 	switch int(clamp(o("noise", 0), 0, 4)) {
@@ -765,20 +736,18 @@ func newDarkAmbience(v *Voice, o func(string, float64) float64) *native {
 		own: true, // its envelope is on what goes into the reverb, and on what comes out
 		lr: func() (float64, float64) {
 			x := gain * src()
-			x = 2*rings[0].run(x, v.freq, ring, v.sr) + rings[1].run(x, v.freq*up[0], ring, v.sr) + rings[2].run(x, v.freq*up[1], ring, v.sr)
+			x = 2*rings[0].run(x, v.freq, math.Max(ring.now, 0), v.sr) + rings[1].run(x, v.freq*up1(), math.Max(ring.now, 0), v.sr) + rings[2].run(x, v.freq*up2(), math.Max(ring.now, 0), v.sr)
 			l, r := room.Run(v.envNow * x / 4)
 			hz := cut.hz()
-			return f[0].run(v.envNow*math.Tanh(l), hz, rq, v.sr), f[1].run(v.envNow*math.Tanh(r), hz, rq, v.sr)
+			return f[0].run(v.envNow*math.Tanh(l), hz, res.now, v.sr), f[1].run(v.envNow*math.Tanh(r), hz, res.now, v.sr)
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }
 
 func newHollow(v *Voice, o func(string, float64) float64) *native {
-	cut := &cutoffHolder{midi: o("cutoff", 90)}
-	rq := 1 - o("res", 0.99)
-	norm := o("norm", 0) != 0
+	cut := v.cutoff(90)
+	res := v.live("res", 0.99)
+	norm := v.jump("norm", 0)
 	var src func() float64
 	switch int(o("noise", 1)) {
 	case 0:
@@ -808,15 +777,13 @@ func newHollow(v *Voice, o func(string, float64) float64) *native {
 			x := src() * env
 			var s float64
 			for k := range bp {
-				s += gain[k] * bp[k].run(x, math.Min(v.freq*mul[k], v.sr*0.49), rq, v.sr)
+				s += gain[k] * bp[k].run(x, math.Min(v.freq*mul[k], v.sr*0.49), res.now, v.sr)
 			}
 			y := lp.low(s, cut.hz(), v.sr)
-			if norm {
+			if norm.now != 0 {
 				y = nz.run(y)
 			}
 			return 15 * env * y
 		},
-		cut: func(m float64) { cut.midi = m },
-		cur: func() float64 { return cut.midi },
 	}
 }

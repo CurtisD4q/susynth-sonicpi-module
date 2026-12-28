@@ -3,6 +3,8 @@ package effects
 import (
 	"math"
 	"sync"
+
+	"github.com/CurtisD4q/susynth/kit/lang"
 )
 
 // The high-quality pitch shifter: pitch_shift with quality: 1. Sonic Pi has no such option:
@@ -54,6 +56,7 @@ type pvChannel struct {
 }
 
 type pvShift struct {
+	slider
 	sr   float64
 	o    map[string]float64
 	ch   [2]*pvChannel
@@ -93,12 +96,18 @@ func (s *pvShift) Set(o map[string]float64) {
 	}
 }
 
+func (s *pvShift) Change(options []lang.Option) {
+	s.change("pitch_shift", s.sr, options, func(k string) (float64, bool) { x, ok := s.o[k]; return x, ok }, s.Set)
+}
+
 func (s *pvShift) KillDelay() float64 { return s.kill }
 
 // Latency is the delay: the engine holds back what plays beside it to match.
 func (s *pvShift) Latency() int { return pvLatency }
 
-func (s *pvShift) Process(out, in []float32) {
+func (s *pvShift) Process(out, in []float32) { s.process("pitch_shift", out, in, s.Set, s.play) }
+
+func (s *pvShift) play(out, in []float32) {
 	ratio := math.Pow(2, s.o["pitch"]/12)
 	for i := 0; i+1 < len(in); i += 2 {
 		for c := 0; c < 2; c++ {
