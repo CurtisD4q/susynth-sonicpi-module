@@ -315,19 +315,55 @@ def __event(kind, name, o, th, line, delay = 0.0)
       return __wrong(line, th, "a note with no pitch")
     end
     e[:options] = __options(o, th.ctx[:bpm])
+    e[:id] = o[:id] if o[:id]
+    if (fx = o[:bus])
+      __fx_give(fx, th)
+      e[:into] = fx.id
+    end
     if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
       $__back = BACK # the set goes back, though it does not say so in its text: from here on there is room
     end
     __push(th.time + delay, e)
-  when "f" then __undone("fx#{name}", "with_fx :#{name} is not heard yet: its block plays without it")
-  when "c" then __undone("control", "control is not heard yet: the sound plays on as it began")
+  when "c"
+    # susynth's own voices take no change of a note
+    __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
+    opts = __options(o, th.ctx[:bpm])
+    opts["note"] = o[:n] if o[:n]
+    __push(th.time, { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
   when "osc" then __undone("osc", "osc is not sent yet")
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
   nil
+end
+
+# __fx_give tells susynth of an effect that something is to play into, and of those
+# round it first, where it has not been told.
+def __fx_give(fx, th)
+  return if fx.nil? || fx.given
+  __fx_give(fx.into, th)
+  $__work += NOTE_WORK
+  __undone("fx#{fx.name}", "with_fx :#{fx.name} is not heard with susynth's own voice: its block plays without it") if $__voices.empty?
+  fx.given = true
+  e = { kind: "effect", part: fx.part, line: fx.line, voice: fx.name, id: fx.id, options: fx.opts.dup, fx: fx }
+  e[:into] = fx.into.id if fx.into
+  __push(th.time, e)
+end
+
+# __fx_ended is of an effect that nothing plays into any more: at the time of the
+# thread that runs, or the scheduler's where a thread is ended from outside.
+def __fx_ended(fx)
+  __push($__cur ? $__cur.time : $__now, { kind: "effect-end", part: fx.part, id: fx.id, fx: fx })
+end
+
+def __fx_change(fx, num, bpm)
+  fx = fx.again while fx.ended && fx.again
+  opts = __fx_opts(fx.name, num, bpm)
+  fx.opts.merge!(opts.except("kill"))
+  return if opts.empty? || !fx.given
+  __push($__cur.time, { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
 end
 
 # ---- run, until, came, stop --------------------------------------------------------
@@ -593,6 +629,7 @@ def __written(at, e)
     when :options
       next if v.empty?
       s << ",\"options\":[" << v.map { |n, x| "{\"name\":#{SusynthJSON.text(n)},\"value\":#{x.finite? ? x : 0}}" }.join(",") << "]"
+    when :fx then next
     when :line then s << ",\"line\":#{v}" unless v.zero?
     else s << ",\"#{k}\":#{SusynthJSON.write(v)}" unless v == ""
     end
@@ -670,7 +707,12 @@ end
 def __stop_part(at, part)
   __tell(at) do
     $__stopped[part] = true
-    $__queue.reject! { |at, _, e| at >= $__settled && (part.empty? || e[:part] == part) }
+    $__queue.reject! do |at, _, e|
+      next false unless at >= $__settled && (part.empty? || e[:part] == part)
+      next !e[:fx].given if e[:kind] == "effect-end" # one that was told of is to end
+      e[:fx].given = false if e[:kind] == "effect"
+      true
+    end
     list = part.empty? ? __threads : __threads.select { |th| th.part == part }
     list.each { |th| __finish(th) }
   end
@@ -844,8 +886,6 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  with_fx: "with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one",
-  control: "control is not heard yet: the sound plays on as it began",
   live_audio: "live_audio is not played yet",
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
   midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
@@ -915,8 +955,7 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect round a block (with_fx) or change a sound as it plays (control) yet: a comment puts a loop through an effect",
-                 "send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
 end
 
 # The effects of this module, by which a set's comments can put a part, or a bus,

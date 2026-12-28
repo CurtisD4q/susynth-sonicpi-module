@@ -166,7 +166,7 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one\n7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "7 true midi is not sent yet" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {
@@ -556,6 +556,122 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, "a stop", plays(t, r, 3), []string{"0 tempo 60", "0 a beep 60", "0.2 a beep 60", "0.4 a beep 60", "0.6 a beep 60", "0.8 a beep 60"})
+}
+
+// told is what a set opens, ends and changes before a time, and the notes with the
+// effect that each plays into, as one line for each.
+func told(t *testing.T, r reader, to float64) (out []string) {
+	t.Helper()
+	for upTo := 0.0; upTo < to; {
+		g, err := r.Until(to, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			options := ""
+			if e.Kind == lang.EventEffect || e.Kind == lang.EventChange {
+				for _, o := range e.Options {
+					options += fmt.Sprintf(" %s=%v", o.Name, math.Round(o.Value*1000)/1000)
+				}
+			}
+			at := math.Round(e.At*1000) / 1000
+			switch e.Kind {
+			case lang.EventNote:
+				out = append(out, fmt.Sprintf("%v %s %v into %d", at, e.Part, e.Pitch, e.Into))
+			case lang.EventEffect:
+				out = append(out, fmt.Sprintf("%v %s %d into %d%s", at, e.Voice, e.ID, e.Into, options))
+			case lang.EventEffectEnd, lang.EventChange:
+				out = append(out, fmt.Sprintf("%v %s %d%s", at, e.Kind, e.ID, options))
+			case lang.EventMistake, lang.EventSaid:
+				out = append(out, fmt.Sprintf("%v %s", at, e.Text))
+			}
+		}
+	}
+	return out
+}
+
+// An effect is told of as it opens, with its times in seconds, what plays into it,
+// and when it ends: after the last loop that began in it, as in Sonic Pi, whoever
+// ended that. A change is of the note or the effect that the code keeps.
+func TestTheEffectsOfASet(t *testing.T) {
+	voices := []string{"beep"}
+	for _, c := range []struct {
+		what, code string
+		to         float64
+		want       []string
+	}{
+		{"one in another, round notes", "use_bpm 120\nwith_fx :echo, phase: 0.5, decay: 4, mix: 0.3 do\n  play 60\n  with_fx :lpf, cutoff: 80 do\n    play 61\n    sleep 1\n  end\n  play 62\nend\nplay 63", 2, []string{
+			"0 echo 1 into 0 phase=0.25 decay=2 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
+			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
+		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
+			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},
+		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  sleep 0.5\n  kill s\nend", 4, []string{
+			"0 reverb 1 into 0", "0 main 60 into 1", "1 change 2 cutoff=90 note_slide=2 note=65", "1 change 1 mix=0.2 mix_slide=1", "2 change 2 kill=1", "2 effect-end 1"}},
+		{"one that is none, and one that needs more", "with_fx :nosuch do\n  play 60\nend\nwith_fx :record do\n  play 61\nend", 1, []string{
+			"0 with_fx :nosuch isn't available in susynth; the block plays without it", "0 main 60 into 0",
+			"0 with_fx :record isn't available in susynth; the block plays without it", "0 main 61 into 0"}},
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: c.code, Voices: voices})
+		same(t, c.what, told(t, r, c.to), c.want)
+	}
+
+	// changed as it plays: the new version's effect is told of once its notes are
+	// heard, and the old one's ends as the old version does. A version that fails goes
+	// back to the one before, in an effect of the same kind.
+	r := open(t)
+	const set = "with_fx :echo, mix: %s do\n  live_loop :a do\n    with_fx :hpf do\n      play 60\n      sleep 0.5\n      play 61\n      sleep 0.5%s\n    end\n  end\nend"
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.1", ""), Voices: voices})
+	told(t, r, 1.25)
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.2", ""), Voices: voices, At: 1.25})
+	open := map[string]bool{}
+	for _, l := range told(t, r, 2) {
+		if f := strings.Fields(l); f[1] == "echo" || f[1] == "hpf" {
+			open[f[2]] = true
+		} else if f[1] == "a" && (l != "1.5 a 61 into "+f[4] || !open[f[4]]) {
+			t.Errorf("after a change: %s, and open are %v", l, open)
+		}
+	}
+	if len(open) != 2 {
+		t.Errorf("after a change %d effects open", len(open))
+	}
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.3", "\n nil.sing"), Voices: voices, At: 2})
+	ends, notes := 0, 0
+	after := told(t, r, 6)
+	for _, l := range after {
+		f := strings.Fields(l)
+		switch f[1] {
+		case "echo", "hpf":
+			open[f[2]] = true
+		case "effect-end":
+			ends++
+			if !open[f[2]] && f[2] == "" {
+				t.Error(l)
+			}
+			delete(open, f[2])
+		case "a":
+			if notes++; !open[f[4]] {
+				t.Errorf("a version that failed: %s, into what is not open", l)
+			}
+		}
+	}
+	if notes < 7 || len(open) > 3 {
+		t.Errorf("a version that failed: %d notes, and %d effects are open: %q", notes, len(open), after)
+	}
+	if err := r.Stop(6, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range told(t, r, 7) {
+		if f := strings.Fields(l); f[1] != "effect-end" {
+			t.Errorf("stopped: %s", l)
+		} else {
+			delete(open, f[2])
+		}
+	}
+	if len(open) != 0 {
+		t.Errorf("stopped, %v are open", open)
+	}
 }
 
 // A name that is nobody's is said at its line, and is silent: nothing else plays in
