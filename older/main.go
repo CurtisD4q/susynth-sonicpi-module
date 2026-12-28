@@ -5,6 +5,7 @@
 //	go run ./older check              # makes it all again and compares the checksums
 //	go run ./older notes -work DIR    # writes the lists of notes to DIR, to read
 //	go run ./older make               # writes the checksums anew
+//	go run ./older voices             # holds this module's synths against it (voices.go)
 //
 // README.md says what is in the files. The lists of notes and the sound are
 // made and not kept, and nothing of this folder is in the module.
@@ -42,6 +43,7 @@ const (
 const usage = `go run ./older check [-work DIR]    make it all again, and compare the checksums
 go run ./older notes -work DIR      write the lists of notes to DIR/notes
 go run ./older make [-work DIR]     write the checksums anew, into older/
+go run ./older voices [-work DIR]   hold this module's synths against the older program's
 `
 
 func main() {
@@ -55,6 +57,7 @@ func main() {
 		flags.PrintDefaults()
 	}
 	work := flags.String("work", "", "a new or empty folder outside the repository to work in; it is kept, with the notes and the sound in it (default: one that is taken away after)")
+	record := flags.Bool("record", false, "with voices: write voices/testdata/sound.txt, from the older program: only with the owner's word")
 	flags.Parse(os.Args[2:])
 	var err error
 	switch cmd := os.Args[1]; {
@@ -71,6 +74,8 @@ func main() {
 			}
 			return report(compare(kept, again))
 		})
+	case cmd == "voices":
+		err = in(*work, func(work string) error { return voicesCheck(work, *record) })
 	case cmd == "notes" && *work != "":
 		err = in(*work, notesOnly)
 	default:
@@ -296,14 +301,14 @@ func clone(url, commit, dir, part string) error {
 
 // A player is the older program, built, with a home folder of its own: no
 // settings, no samples and no compiled Ruby but what it makes there.
-type player struct{ bin, home string }
+type player struct{ bin, home, tags string }
 
 func (p player) build(src string) error {
 	if err := os.MkdirAll(p.home, 0o755); err != nil {
 		return err
 	}
 	if err := run(append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-mod=vendor", "GOWORK=off"),
-		"go", "build", "-C", src, "-trimpath", "-o", p.bin, "./cmd/susynth-sonicpi"); err != nil {
+		"go", "build", "-C", src, "-trimpath", "-tags", p.tags, "-o", p.bin, "./cmd/susynth-sonicpi"); err != nil {
 		return err
 	}
 	return p.run("warm") // Ruby compiled once, before several want it
