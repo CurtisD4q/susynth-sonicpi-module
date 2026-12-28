@@ -46,15 +46,21 @@ const File = "reader.wasm"
 var readerSum string
 
 // Beside opens copies of the reader that lies beside the program that runs,
-// which has to be the very file that this program was built for.
+// which has to be the very file that this program was built for. Once it has read
+// it, and before it opens a copy, the program gives up its right to everything it
+// has no more use for (wall_linux.go): it is for a program that does nothing else.
 func Beside() langhelp.Open {
-	return Open(func() (string, error) {
+	l := &loading{sum: strings.TrimSpace(readerSum), where: func() (string, error) {
 		self, err := os.Executable()
 		if err != nil {
 			return "", err
 		}
 		return filepath.Join(filepath.Dir(self), File), nil
-	}, strings.TrimSpace(readerSum))
+	}, then: func() {
+		// where it cannot be, the sandbox is what it is everywhere
+		_ = giveUp()
+	}}
+	return l.open
 }
 
 // Open opens copies of the reader in the file that where gives, whose SHA-256 is
@@ -68,6 +74,7 @@ func Open(where func() (string, error), sum string) langhelp.Open {
 type loading struct {
 	where func() (string, error)
 	sum   string
+	then  func() // done once the file is read and compiled, before a copy is opened; nil: nothing
 
 	mu   sync.Mutex
 	last *loaded // the last try; nil: none, or it failed
@@ -92,7 +99,9 @@ func (l *loading) open(ctx context.Context, cache string) (langhelp.Language, er
 		go func() {
 			defer close(f.done)
 			defer debug.FreeOSMemory() // the file, and what compiling took
-			f.rt, f.mod, f.err = l.load(cache)
+			if f.rt, f.mod, f.err = l.load(cache); f.err == nil && l.then != nil {
+				l.then()
+			}
 		}()
 	}
 	l.mu.Unlock()

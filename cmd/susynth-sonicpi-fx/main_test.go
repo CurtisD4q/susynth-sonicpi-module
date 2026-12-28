@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -273,4 +274,31 @@ func TestTheHelperEnds(t *testing.T) {
 	if _, err := h.Open("", time.Minute); err == nil || !strings.Contains(err.Error(), "not the file this program was built for") {
 		t.Errorf("another reader: %v", err)
 	}
+}
+
+// Before it opens its first copy, the helper gives up its own rights to files and
+// programs (language/shut, wall_linux.go): Linux says so of every thread it has.
+// Before that it has them, or it could not have read its file.
+func TestTheHelperGivesUpItsRights(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("for Linux")
+	}
+	h := start(t)
+	threads := func(want string) {
+		t.Helper()
+		files, _ := filepath.Glob(fmt.Sprintf("/proc/%d/task/*/status", h.cmd.Process.Pid))
+		if len(files) < 2 {
+			t.Fatalf("it has %d threads", len(files))
+		}
+		for _, f := range files {
+			if b, err := os.ReadFile(f); err == nil && !strings.Contains(string(b), "\nSeccomp:\t"+want+"\n") {
+				t.Errorf("%s has no Seccomp %s", f, want)
+			}
+		}
+	}
+	threads("0")
+	c := h.open(t, 10*time.Second)
+	threads("2")
+	playing(t, c, 0)
+	threads("2")
 }

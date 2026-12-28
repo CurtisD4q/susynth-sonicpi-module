@@ -61,6 +61,12 @@ in two ways: from Ruby, through the helper as it is given out, and from a guest 
 between it and the sandbox. The second is needed, for Ruby carries a file system of its own and says "no such file"
 whatever the sandbox would give.
 
+**On Linux there is a second wall, round the first.** Once the helper has read its file, and before it opens a copy, it gives
+up its own rights: Linux then refuses it every call but the few that Go needs to run (`shut/wall_linux.go`). It can
+open no file, start no program and call nowhere, whatever became of the sandbox, and it cannot take that back. Where a
+system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
+another, and has no such wall: it opens memory to share with susynth as it goes.
+
 susynth plays no set through it yet.
 
 ## What a set may do
