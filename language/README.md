@@ -78,6 +78,10 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
   and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
   computer plays the same notes.
+- **More than 1000 notes and sleeps in one second,** of all its loops together, is more than can be worked out in
+  time: a loop with a very short sleep would have the whole set late, and so silent. What does the most of it is stopped, and
+  said with its line, and the rest plays on. It goes by the set's own time and by a count. The busiest of Sonic Pi's examples
+  plays 26 notes in a second.
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.

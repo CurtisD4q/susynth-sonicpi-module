@@ -147,6 +147,19 @@ MOST_STEPS = 500
 # How often a thread may go on with its time standing still (sleep 0, or two
 # loops that wake each other).
 MOST_STILL = 48
+# How much a set may do in one second of its time: the notes it plays and the times
+# it sleeps or waits, of all its loops together. Past that what does the most is
+# stopped, and said, and the rest plays on (__count). It is far more than music asks
+# for (the busiest of Sonic Pi's examples does under 100) and less than this can work
+# out in a second, some 1,500: with no bound one loop with a very short sleep takes
+# all the time there is, and the whole set is late, and so silent. It goes by the
+# set's own time and by a count, so that a set plays the same on every computer.
+MOST_IN_A_SECOND = 1000
+$__second = 0          # the second that is counted
+$__did = Hash.new(0)   # what each part has done in it,
+$__did_all = 0         # and all of them
+$__notes = 0           # the notes played, ever
+
 # How many threads may play at once. Each holds a stack, and Ruby has a fixed
 # amount of memory: with no bound a set that starts one a millisecond and ends
 # none takes all of it, and the language with it.
@@ -279,6 +292,7 @@ SOFTEST = 0.001
 def __event(kind, name, o, th, line, delay = 0.0)
   case kind
   when "p", "s"
+    $__notes += 1
     e = { kind: "note", part: th.part, line: line, voice: name.to_s }
     held = (o[:a] || 0) + (o[:d] || 0) + (o[:s] || 0) + (o[:r] || 0)
     if kind == "p"
@@ -327,6 +341,7 @@ def __forget
   [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
+  $__second = -1
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
@@ -373,9 +388,64 @@ end
 
 def __next_thread = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
 
+# __count counts a step of a thread, that began at a time and played so many notes.
+# Past the bound, one is stopped of the part that has done the most: the thread that
+# did most of it, or, where that is many short ones, the one that started them.
+def __count(th, began, notes)
+  if !th.mute_until.nil? && began < th.mute_until - 1e-9
+    # a new version that catches up with the old one: the seconds are its own
+    th.did, th.did_in = 0, began.floor if th.did_in != began.floor
+    __too_much(th) if (th.did += 1) > MOST_IN_A_SECOND
+    return
+  end
+  if $__second != $__now.floor
+    $__second = $__now.floor
+    $__did.clear
+    $__did_all = 0
+  end
+  __counted(th)
+  th.did += (n = 1 + notes)
+  $__did[th.part] += n
+  $__did_all += n
+  t = th
+  while t.by
+    t.by = t.by.by while t.by && !t.by.alive # what has ended is let go
+    break unless (t = t.by)
+    __counted(t)
+    t.had += n
+  end
+  while $__did_all > MOST_IN_A_SECOND
+    part, all = $__did.max_by { |_, k| k }
+    of = __threads.select { |x| x.part == part && x.did_in == $__second && x.did + x.had > 0 }
+    most = of.max_by(&:did)
+    most = of.max_by { |x| x.did + x.had } if most && most.did * 2 < all
+    k = most ? [most.did + most.had, all].min : all # none: what did it has ended of itself
+    $__did_all -= k
+    $__did[part] -= k
+    $__did.delete(part) unless $__did[part].positive?
+    __too_much(most) if most
+  end
+end
+
+# __counted has what a thread did begin at 0 in a new second.
+def __counted(th)
+  th.did, th.had, th.did_in = 0, 0, $__second if th.did_in != $__second
+end
+
+def __too_much(th)
+  loc = th.block&.source_location
+  line = loc && loc[0] == "buffer" ? loc[1] : __buffer_line(th.fiber.backtrace_locations) # else where it sleeps
+  what = th.kind == :loop ? "live_loop :#{th.name}: " : ""
+  __push($__now, { kind: "mistake", part: th.part, line: line,
+                   text: "#{what}more than #{MOST_IN_A_SECOND} notes and sleeps in one second, so it is stopped: make its sleeps longer" })
+  __loop_fallback(th) if th.kind == :loop
+  __finish(th)
+end
+
 def __go_on(th)
-  before = th.time
+  before, notes = th.time, $__notes
   __step(th)
+  __count(th, before, $__notes - notes)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
     __cull(th)

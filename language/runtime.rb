@@ -56,8 +56,9 @@ $__nosleep_exc = SusynthNoSleep.new
 class SusynthThread
   # part is the part of the set it plays as; old, whether it is of a run before
   # the last; still and still_at, how often it has gone on with its time not
-  # moving (answer.rb)
-  attr_accessor :part, :old, :still, :still_at
+  # moving; did, how much it has done in the second did_in, and had, how much those
+  # did that it started; by, the thread of its part that started it (answer.rb)
+  attr_accessor :part, :old, :still, :still_at, :did, :did_in, :had, :by
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -388,8 +389,9 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
-  th.still, th.still_at = 0, at
+  th.still, th.still_at, th.did, th.had = 0, at, 0, 0
   th.part = __part_of(name, kind, parent)
+  th.by = parent if parent && parent.part == th.part
   # a run starts at seed 0, as each run does in Sonic Pi; threads seed theirs
   # from their parent's stream
   pc = parent ? parent.ctx : $__main_ctx

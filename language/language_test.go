@@ -219,19 +219,86 @@ func TestWhatRunsOnIsStopped(t *testing.T) {
 	}
 }
 
+// A loop that does more in a second than there is time to work out is stopped,
+// and said, with its line; the rest plays on in its time, and what is run after it
+// plays from its moment. It goes by what the set does: the same however it is asked.
+func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
+	const beside = "live_loop :beside do\n  play 9\n  sleep 0.25\nend\n"
+	const says = "more than 1000 notes and sleeps in one second, so it is stopped: make its sleeps longer"
+	for what, c := range map[string]struct {
+		code, name string
+		line       int
+	}{
+		"a very short sleep":     {"live_loop :a do\n  play 60, release: 0.1\n  sleep 0.0001\nend", "live_loop :a: ", 5},
+		"many notes, no pause":   {"live_loop :a do\n  300.times { play 60 }\n  sleep 0.1\nend", "live_loop :a: ", 5},
+		"a thread each time":     {"live_loop :a do\n  in_thread { 60.times { play 60; sleep 0.0001 } }\n  sleep 0.01\nend", "live_loop :a: ", 5},
+		"not in a loop of its":   {"sleep 0.5\nloop do\n  play 60\n  sleep 0.0001\nend", "", 8},
+		"beside its own threads": {"in_thread do\n  loop do\n    play 60\n    sleep 0.0001\n  end\nend\n8.times { play 50; sleep 0.5 }", "", 8},
+		"threads that go on":     {"define :again do\n  play 60\n  in_thread { sleep 0.0005; again }\nend\nagain", "", 7},
+		"a version that does so": {"live_loop :a do\n  2000.times { play 60; sleep 0.0001 }\nend", "live_loop :a: ", 5},
+	} {
+		r := open(t)
+		if strings.Contains(what, "version") { // the one that worked comes back
+			run(t, r, lang.Run{Code: beside + "live_loop :a do\n  play 50\n  sleep 0.5\nend"})
+		}
+		run(t, r, lang.Run{Code: beside + c.code, At: 0.1})
+		wrong, on, back, most := 0, 0, 0, 0
+		for at := 0.0; at < 4; {
+			g, err := r.Until(4, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range g.Events {
+				switch {
+				case e.Kind == lang.EventMistake && e.Text == c.name+says && e.Line == c.line:
+					wrong++
+				case e.Kind == lang.EventMistake:
+					t.Errorf("%s: line %d: %s", what, e.Line, e.Text)
+				case e.Kind == lang.EventNote && e.Part == "beside":
+					on++
+				case e.Kind == lang.EventNote && e.Pitch == 50 && e.At > 3:
+					back++
+				case e.Kind == lang.EventNote:
+					most++
+				}
+			}
+			at = g.UpTo
+		}
+		if wrong != 1 || on < 15 || most > 1500 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
+			t.Errorf("%s: %d times said, %d notes beside it, %d of its own, %d of the version before", what, wrong, on, most, back)
+		}
+		run(t, r, lang.Run{Code: beside, At: 4})
+		if got := plays(t, r, 5); len(got) != 5 {
+			t.Errorf("%s: and a good set plays %q", what, got)
+		}
+	}
+	// just under it, nothing is stopped: two loops, a version of one that catches up with
+	// 20 seconds of its past, and a second that begins with many threads
+	r := open(t)
+	const busy = "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend\nlive_loop :b do\n  play 1\n  sleep 0.002 * 1.5\nend\n"
+	run(t, r, lang.Run{Code: busy})
+	plays(t, r, 20)
+	run(t, r, lang.Run{Code: busy + "# again\n", At: 20})
+	for _, l := range plays(t, r, 24) {
+		if strings.Contains(l, "stopped") || strings.Contains(l, "version") {
+			t.Error(l)
+		}
+	}
+}
+
 // Many notes come a part at a time, and each answer is quick to give.
 func TestTooManyNotesStopShort(t *testing.T) {
 	r := open(t)
-	run(t, r, lang.Run{Code: "live_loop :a do\n  play 60\n  sleep 0.0001\nend"})
+	run(t, r, lang.Run{Code: "live_loop :a do\n  play 60\n  sleep 0.004\nend"})
 	n, last := 0, 0.0
 	for range 10 {
-		g, err := r.Until(3, 0)
-		if err != nil || len(g.Events) == 0 || len(g.Events) > 1000 || !(g.UpTo > last && g.UpTo < 3) {
+		g, err := r.Until(30, 0)
+		if err != nil || len(g.Events) == 0 || len(g.Events) > 1000 || !(g.UpTo > last && g.UpTo < 30) {
 			t.Fatalf("%d events, up to %v after %v (%v)", len(g.Events), g.UpTo, last, err)
 		}
 		n, last = n+len(g.Events), g.UpTo
 	}
-	if want := last / 0.0001; math.Abs(float64(n)-want) > 3 {
+	if want := last / 0.004; math.Abs(float64(n)-want) > 3 {
 		t.Errorf("%d events in %v s, and there are %v", n, last, want)
 	}
 }
