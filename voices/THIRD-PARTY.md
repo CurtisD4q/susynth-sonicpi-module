@@ -110,8 +110,8 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence.
 straight, 2 by equal parts, 3 a sine, 4 welch, 5 by `_slide_curve`, 6 squared, 7 cubed, 8 held until the end), and at once where it has none. `noise:` of `hollow` and
 `dark_ambience`, and what an envelope is made of, stay as the note began.
 
-**Measured:** 171 changes, each option of each synth among them, by `go run ./against slides`. From the change on ours is 27 dB or more under Sonic Pi's, most 60 or more, and in no tenth of
-a second more than 0.2 dB louder or softer; `testdata/sonicpi-slides.tsv` holds the tests to it. Synths with chance in them are compared by the mean of 30 notes, and are within 3 dB.
+**Measured:** 171 changes, each option of each synth among them, by `go run ./against slides`. From the change on what differs is 26 dB or more under the sound, for most 60 or more, and no tenth of
+a second is more than 0.2 dB louder or softer (1.5 for `wave:` of `tb303`); `testdata/sonicpi-slides.tsv` holds the tests to it. Synths with chance in them are compared by the mean of 30 notes, and are within 3 dB.
 
 Some designs do it their own way, and ours follow them:
 

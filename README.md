@@ -98,7 +98,7 @@ the next part names.
 **An option that is changed as the effect sounds** (`Change`, for `control` in a `with_fx`) goes there as in Sonic Pi: over its `_slide`,
 by its `_slide_shape` and `_slide_curve`, a value for each control block of 64 frames. Which options slide is in `effects/slide.go`, and
 others are at once what they are changed to. `effects/testdata/sonicpi-slides.tsv` has how loud Sonic Pi's are on the way, 104 changes in
-33 of the effects, and `go run ./against slides` measures it again: what differs is 28 dB or more under the sound, and in a
+34 of the effects, and `go run ./against slides` measures it again: what differs is 28 dB or more under the sound, and in a
 tenth of a second at most 0.8 dB. `bitcrusher`, `octaver` and `reverb` are not in it, as they are not Sonic Pi's to the sample when they stand still. A filter whose
 cutoff jumps lets out less than SuperCollider's.
 
