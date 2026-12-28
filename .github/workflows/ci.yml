@@ -28,6 +28,8 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test -count=1 $(go list ./... | grep -v /language$)
+      - name: Sonic Pi's samples are those in the table
+        run: go run ./samples
       - name: LICENSE-TEXTS.txt is what license-texts.sh writes
         run: ./license-texts.sh && git diff --exit-code -- LICENSE-TEXTS.txt
       - name: RELEASE-NOTES.md can be a release's text

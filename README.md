@@ -54,6 +54,7 @@ susynth modules add dist/sonicpi
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language, `kit/langhelp` |
+| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are not in the module yet: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
 | `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
