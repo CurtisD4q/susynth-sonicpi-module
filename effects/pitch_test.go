@@ -48,5 +48,3 @@ func pitchNear(x []float64, want float64) float64 {
 }
 
 func cents(got, want float64) float64 { return 1200 * math.Log2(got/want) }
-
-func midiHz(n float64) float64 { return 440 * math.Pow(2, (n-69)/12) }

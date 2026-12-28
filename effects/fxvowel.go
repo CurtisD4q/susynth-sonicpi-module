@@ -16,15 +16,21 @@ func init() {
 		func(float64) any { return &vowel{} },
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*vowel)
-			// 25 numbers to a voice, 5 to a vowel (vowel_sound counts from 1)
-			base := 25*int(f.g("voice")) + 5*(int(f.g("vowel_sound"))-1)
-			if base < 0 || base+5 > len(vowelFreqs) {
-				base = 0
+			// 5 numbers to a vowel (vowel_sound counts from 1). A voice has 25 of them in the
+			// table, but Sonic Pi's design goes 5 on for each: voice: 1 is not the next
+			// voice, but the next vowel
+			base := 5*f.g("voice") + 5*f.g("vowel_sound") - 5
+			at := func(k int) int {
+				i := base + float64(k)
+				if math.IsNaN(i) {
+					i = 0
+				}
+				return int(clamp(i, 0, float64(len(vowelFreqs)-1)))
 			}
 			for ch := range s.b {
 				for k := range s.b[ch] {
 					z1, z2 := s.b[ch][k].z1, s.b[ch][k].z2
-					s.b[ch][k] = bBandPass(vowelFreqs[base+k], vowelBWs[base+k]*vowelAmps[base+k], f.sr)
+					s.b[ch][k] = bBandPass(vowelFreqs[at(k)], vowelBWs[at(k)]*vowelAmps[at(k)], f.sr)
 					s.b[ch][k].z1, s.b[ch][k].z2 = z1, z2
 				}
 			}

@@ -20,7 +20,7 @@ type Params struct {
 	Pan  float64 // -1..1
 
 	Attack, Decay float64 // seconds: the gate holds attack, decay and sustain
-	Release       float64 // seconds; 0 is 80 ms
+	Release       float64 // seconds
 	// AttackLevel, DecayLevel and SustainLevel are the envelope's levels;
 	// 0 means the default (see EnvTimes).
 	AttackLevel, DecayLevel, SustainLevel float64
@@ -46,12 +46,6 @@ type Voice struct {
 	killed    bool
 	killStart int
 	done      bool
-	// dc takes a steady offset out of the synth's own sound, before its
-	// envelope: some synths lean to one side (pulses not half and half, a
-	// noise burst that does not average to nothing), which takes headroom
-	// and pushes the limiter. Taken out before the envelope, nothing trails
-	// after the note ends.
-	dc [2]dcBlock
 
 	stereo bool
 	right  float32 // the right channel of the current stereo frame
@@ -63,27 +57,26 @@ type Voice struct {
 
 	nat    *native // designs.go: one of Sonic Pi's designs, ported as it is
 	sweep  *sweep  // sweep.go: what moves the note of a mod_ synth (nil: nothing)
+	note   float64 // as it was asked for
 	envNow float64 // the amplitude envelope now, for a design that uses it inside
-	lvl    float32 // this synth's level
 }
 
 // New starts a note on the Sonic Pi synth called name. delay is the number of
 // frames before it sounds; gate is how long it is held, in frames. seed is what
 // its noise is made from: the same seed gives the same sound.
 func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error) {
-	d, ok := synths[name]
+	design, ok := synths[name]
 	if !ok {
 		return nil, fmt.Errorf("the synth :%s does not exist", name)
 	}
 	v := &Voice{sr: float64(sr), delay: delay, rng: seed*2654435761 + 12345}
-	v.lvl = d.level * float32(math.Pow(10, d.even/20))
 	g := ampOf(p.Amp)
 	pan := math.Max(-1, math.Min(1, p.Pan))
 	ang := (pan + 1) * math.Pi / 4
 	v.gl = float32(g * math.Cos(ang))
 	v.gr = float32(g * math.Sin(ang))
 	v.amp0, v.pan0 = g, pan
-	v.freq = 440 * math.Pow(2, (p.Note-69)/12)
+	v.note, v.freq = p.Note, 440*math.Pow(2, (p.Note-69)/12)
 	o := func(k string, d float64) float64 {
 		if x, ok := p.Opt[k]; ok {
 			return x
@@ -93,15 +86,11 @@ func New(name string, sr, delay, gate int, p Params, seed uint32) (*Voice, error
 	if strings.HasPrefix(name, "mod_") {
 		v.sweep = newSweep(o)
 	}
-	v.nat = d.design(v, o)
+	v.nat = design(v, o)
 	v.stereo = v.nat.lr != nil
-	rel := 0.08
-	if p.Release > 0 {
-		rel = p.Release
-	}
 	// the gate holds attack + decay + sustain; sustain is what is left
-	sus := math.Max(0, float64(gate)/v.sr-math.Max(p.Attack, minAttack)-p.Decay)
-	v.env = NewEnvelope(v.sr, EnvTimes{Attack: p.Attack, Decay: p.Decay, Sustain: sus, Release: rel,
+	sus := math.Max(0, float64(gate)/v.sr-p.Attack-p.Decay)
+	v.env = NewEnvelope(v.sr, EnvTimes{Attack: p.Attack, Decay: p.Decay, Sustain: sus, Release: p.Release,
 		AttackLevel: p.AttackLevel, DecayLevel: p.DecayLevel, SustainLevel: p.SustainLevel,
 		Shape: p.EnvShape, Curve: p.EnvCurve})
 	return v, nil
@@ -156,16 +145,12 @@ func (v *Voice) Next() (float32, float32) {
 	return s * v.gl, r * v.gr
 }
 
-// ToneGain is the level every voice is played at, which leaves 4 dB of
-// headroom below Sonic Pi's level.
-const ToneGain = 0.9
-
 func (v *Voice) tone() float32 {
 	if v.sweep == nil {
 		return v.toneBody()
 	}
 	base := v.freq
-	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t)/v.sr)/12)
+	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t/blockLen*blockLen)/v.sr)/12) // by control blocks
 	s := v.toneBody()
 	v.freq = base
 	return s
@@ -183,10 +168,10 @@ func (v *Voice) toneBody() float32 {
 	}
 	if v.nat.lr != nil {
 		l, r := v.nat.lr()
-		v.right = float32(v.dc[1].run(r)) * env * ToneGain * v.lvl
-		return float32(v.dc[0].run(l)) * env * ToneGain * v.lvl
+		v.right = float32(r) * env
+		return float32(l) * env
 	}
-	return float32(v.dc[0].run(v.nat.next())) * env * ToneGain * v.lvl
+	return float32(v.nat.next()) * env
 }
 
 // maxAmp is the most amp a sound is given. amp is not capped at a level a

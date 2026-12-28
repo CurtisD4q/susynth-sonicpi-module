@@ -9,6 +9,7 @@ import "math"
 type delayC struct {
 	buf []float64
 	w   int
+	n   int // how many have gone in (through)
 }
 
 func newDelayC(maxSec, sr float64) *delayC {
@@ -44,6 +45,38 @@ func (d *delayC) write(x float64) {
 	d.w = (d.w + 1) & (len(d.buf) - 1)
 }
 
+// through writes a sample and gives the sound dsamp samples back, as DelayC does: no less than 2, and no more than the
+// line is long. At its longest the line has come round, and the sound is not late at all.
+func (d *delayC) through(x, dsamp float64) (y float64) {
+	n := len(d.buf)
+	d.buf[d.w] = x
+	d.n++
+	if dsamp = clamp(dsamp, 2, float64(n)); float64(d.n) > dsamp { // else nothing had gone in yet
+		p := float64(d.w) - dsamp
+		i := int(math.Floor(p))
+		f := p - float64(i)
+		x0, x1, x2, x3 := d.at(i-1), d.at(i), d.at(i+1), d.at(i+2)
+		c1 := 0.5 * (x2 - x0)
+		c2 := x0 - 2.5*x1 + 2*x2 - 0.5*x3
+		c3 := 0.5*(x3-x0) + 1.5*(x1-x2)
+		y = ((c3*f+c2)*f+c1)*f + x1
+	}
+	d.w = (d.w + 1) & (n - 1)
+	return y
+}
+
+// whammyLen is how many samples a whammy's line has: a power of two, with room for a control block more, and 20 seconds
+// at the most.
+func whammyLen(sr, most float64) int {
+	n := 1
+	for float64(n) < math.Ceil(min(delaySeconds(most, 0), 20)*sr+1)+krBlock {
+		n <<= 1
+	}
+	return n
+}
+
+func whammyHolds(sr, most float64) int64 { return eachHolds + 2*8*int64(whammyLen(sr, most)) }
+
 func init() {
 	type octaver struct {
 		lp          [2]butter
@@ -75,7 +108,7 @@ func init() {
 	type ixi struct {
 		phase, hz float64
 		n         int
-		rl        [2]scRLPF
+		f         [2]movingFilter
 	}
 	defFX("ixi_techno", 1, map[string]float64{"phase": 4, "phase_offset": 0, "cutoff_min": 60, "cutoff_max": 120, "res": 0.8},
 		func(float64) any { return &ixi{} },
@@ -91,10 +124,13 @@ func init() {
 					lo, hi := midicps(f.g("cutoff_min")), midicps(f.g("cutoff_max"))
 					s.hz = lo * math.Pow(hi/lo, (w+1)/2)
 					s.phase += 2 * math.Pi * krBlock / f.sr / math.Max(f.g("phase"), 1e-4)
+					for ch := range s.f {
+						s.f[ch].move(s.hz, rq, f.sr, false)
+					}
 				}
 				s.n++
 				for ch := 0; ch < 2; ch++ {
-					out[i+ch] = float32(s.rl[ch].run(float64(in[i+ch]), s.hz, rq, f.sr))
+					out[i+ch] = float32(s.f[ch].run(float64(in[i+ch])))
 				}
 			}
 		})
@@ -173,28 +209,33 @@ func init() {
 		})
 
 	type whammy struct {
+		most   float64 // the max_delay_time it was made for
 		d      [2]*delayC
 		dc     [2]leakDC
 		p1, p2 float64
 	}
 	defFX("whammy", 1, map[string]float64{"transpose": 12, "deltime": 0.05, "max_delay_time": 1, "grainsize": 0.075, "pre_amp": 1},
 		func(sr float64) any {
-			s := &whammy{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
-			for i := range s.d {
-				s.d[i] = newDelayC(1.5, sr)
-			}
-			return s
+			return &whammy{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
 		},
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*whammy)
+			// the delay is as long as max_delay_time asks for as Sonic Pi's starts; a set here can change it, and it begins anew
+			if m := f.g("max_delay_time"); s.d[0] == nil || m != s.most && f.mem.resize("whammy", whammyHolds(f.sr, m)) {
+				s.most = m
+				for i := range s.d {
+					s.d[i] = &delayC{buf: make([]float64, whammyLen(f.sr, m))}
+				}
+			}
 			gs := math.Max(f.g("grainsize"), 0.001)
-			// A delay that shortens by grainsize every 1/gf seconds raises
-			// the pitch by 1 + grainsize*gf: so the grains run at
-			// (ratio - 1) / grainsize for the interval asked for. Sonic
-			// Pi's ratio / grainsize gave 1 + ratio: transpose: 12 three
-			// times the pitch, an octave and a fifth.
+			// The grains run at the interval's ratio / grainsize, by Sonic Pi's design. A delay
+			// that shortens by grainsize that often raises the pitch to 1 + ratio times
+			// what it was: transpose: 12 is not an octave, but three times the pitch, and
+			// there is no transpose: that leaves it alone
 			ratio := math.Pow(2, clamp(f.g("transpose"), -120, 120)/12) // ten octaves are more than are heard
-			gf := (ratio - 1) / gs
+			gf := ratio / gs
+			pre := f.g("pre_amp")
+			pre *= pre // Sonic Pi's design has it twice
 			for i := 0; i+1 < len(in); i += 2 {
 				// LFSaw(gf, 1.0) for the left, LFSaw(gf, 0.0) for the right; SinOsc windows at -pi/2 and +pi/2
 				for ch := 0; ch < 2; ch++ {
@@ -210,13 +251,8 @@ func init() {
 						win = math.Sin(s.p2 + math.Pi/2)
 					}
 					dt := saw*(-gs/2) + f.g("deltime")
-					v := s.d[ch].read(dt * f.sr)
-					s.d[ch].write(float64(in[i+ch]) * f.g("pre_amp"))
-					w := (win + 1) / 2
-					if math.Abs(ratio-1) < 1e-6 {
-						w = 0.5 // unshifted, the grains stand still: an even level
-					}
-					out[i+ch] = float32(s.dc[ch].run(v * w))
+					v := s.d[ch].through(float64(in[i+ch])*pre, dt*f.sr)
+					out[i+ch] = float32(s.dc[ch].run(v * (win + 1) / 2))
 				}
 				s.p1 += 2 * gf / f.sr
 				for s.p1 >= 1 {

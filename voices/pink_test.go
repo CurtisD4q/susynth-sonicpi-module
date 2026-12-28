@@ -6,7 +6,7 @@ import (
 )
 
 // PinkNoise has the same energy in each octave. It is a sum of 17 numbers in the
-// room of 16, so it leans 1/16 up, as SuperCollider's does; a voice takes that out.
+// room of 16, so it leans 1/16 up, as SuperCollider's does; Mixer takes that out.
 func TestPinkNoise(t *testing.T) {
 	const n = 1 << 21
 	next := pinkSrc(&Voice{sr: 48000, rng: 12345})

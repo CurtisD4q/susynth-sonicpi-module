@@ -2,6 +2,7 @@ package effects
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -43,28 +44,15 @@ func TestTheFilter(t *testing.T) {
 	}
 }
 
-// The vowel effect's voice picks the voice's own formants: the bass's ah
-// (first formant 600 Hz) and not, as it did, the soprano's oo (325 Hz).
+// The vowel effect moves on a vowel for each voice, as Sonic Pi's design does: voice: 1 with
+// the first vowel is voice: 0 with the second.
 func TestVowelEffectVoice(t *testing.T) {
-	level := func(o map[string]float64, hz float64) float64 {
-		f := NewFX("vowel", 48000, o)
-		in := make([]float32, 2*48000)
-		for i := 0; i < len(in); i += 2 { // a 100 Hz saw, both sides
-			x := float32(2*math.Mod(float64(i/2)*100/48000, 1) - 1)
-			in[i], in[i+1] = x, x
+	in := noiseOf(48000, 0.1)
+	for voice := range 5 {
+		a := throughFX("vowel", map[string]float64{"voice": float64(voice), "vowel_sound": 1}, in, 0)
+		b := throughFX("vowel", map[string]float64{"voice": 0, "vowel_sound": float64(1 + voice)}, in, 0)
+		if !slices.Equal(a, b) {
+			t.Errorf("voice: %d is not the first voice's vowel %d", voice, voice+1)
 		}
-		out := make([]float32, len(in))
-		f.Process(out, in)
-		var re, im float64
-		for i := 24000; i < 48000; i++ {
-			w := 2 * math.Pi * hz * float64(i) / 48000
-			re += float64(out[2*i]) * math.Cos(w)
-			im += float64(out[2*i]) * math.Sin(w)
-		}
-		return math.Hypot(re, im)
-	}
-	bass := map[string]float64{"voice": 4, "vowel_sound": 1}
-	if a, b := level(bass, 600), level(bass, 300); a < b {
-		t.Errorf("bass ah: 600 Hz %g should be over 300 Hz %g", a, b)
 	}
 }

@@ -1,19 +1,36 @@
-# Sonic Pi module 0.1.1
+# Sonic Pi module 0.1.2
 
 > **You need this module if your sets use effects in comment lines**, such as
 > `// keys through reverb`. It is not a language: to play anything at all, add the
 > [Glicol module](https://github.com/CurtisD4q/susynth-glicol-module) first. Songs made from a plan
 > (`susynth compose` and `part`), by you or by an AI agent, need this one as well.
 
-## What is new since 0.1.0
+## What is new since 0.1.1
 
-**Limits for effects.** All effects that play in one susynth hold 1 GB of memory together at most.
-The songs tried hold 20 MB or less, so a set of yours should never meet it, and it sounds the
-same to the last bit. A set that asks for more goes past the effects there is no room for
-unchanged, and is told so: with a susynth newer than 2.0.0, also why and what makes room.
-Shorter echoes do (`max_phase`), and so does a smaller `room` of `gverb`.
+**Seventeen of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
+laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is new as well. A set of yours that uses one of these
+can sound different:
 
-Everything else is as in 0.1.0. If you have 0.1.0, add this one in its place:
+| Effect | What you hear |
+| --- | --- |
+| `ring_mod` | the sound itself is in it too, beside the modulated one |
+| `whammy` | another interval: `transpose 12` gives an octave and a fifth, and `0` an octave, as in Sonic Pi |
+| `vowel` | `voice` 1 to 4 are other vowels than they were; 0 is the same |
+| `eq` | the slopes of the two shelves go the other way round; at 1, as they are unless a set says, nothing changes |
+| `compressor` | slower for the same `clamp_time` and `relax_time`, and it is in time for a loud beginning |
+| `distortion`, `krush`, `tanh` | a rougher top, where the sound has much of it |
+| `pitch_shift` | Sonic Pi's own sum. The cleaner one is still here, for a set that says `quality 1` |
+| `gverb` | another reverb: SuperCollider's own |
+| `autotuner` | Sonic Pi's own sum; it takes a quarter of the time |
+| `slicer`, `panslicer`, `tremolo`, `wobble`, `flanger`, `ixi_techno` | they open, close and turn at the moments Sonic Pi's do |
+| `bitcrusher` | written again, from the maths of the effect. It is not Sonic Pi's |
+
+**Better than Sonic Pi's, on purpose:** `compressor` and `wobble` have settings that let through a burst
+of noise in Sonic Pi. Here they do not. `gverb` and `autotuner` leave out a slip each. The
+[README](https://github.com/CurtisD4q/susynth-sonicpi-module#where-an-effect-is-not-as-in-sonic-pi) says which,
+and what else is not as in Sonic Pi.
+
+To have the sound of before, keep 0.1.1. To change to this one, if you have an older one:
 
 ```
 susynth modules add -replace sonicpi
@@ -21,10 +38,10 @@ susynth modules add -replace sonicpi
 
 ## Add it
 
-Download `sonicpi-0.1.1.tar.gz` from this release, then:
+Download `sonicpi-0.1.2.tar.gz` from this release, then:
 
 ```
-tar xzf sonicpi-0.1.1.tar.gz
+tar xzf sonicpi-0.1.2.tar.gz
 susynth modules add sonicpi
 ```
 
@@ -42,7 +59,7 @@ as words and numbers, or makes a bus that chains share:
 ```
 
 `susynth modules check sonicpi` lists all 40, and susynth's Sounds page has an example of each.
-They were inside susynth up to 1.5.2, and sound the same.
+They were inside susynth up to 1.5.2. Eighteen of them sounded otherwise there: see above.
 
 Sonic Pi the language is not in it.
 
@@ -72,4 +89,4 @@ sound with SuperCollider, which is GPL-3.0, and the filters here follow SuperCol
   susynth took it.
 - On arm64 the effects are not the same to the last bit as on amd64, measured under emulation. By
   how much was not measured, and it has not been run on an arm64 machine.
-- The effects have not been listened to since they left susynth.
+- The effects have been measured, and not listened to, since they left susynth.

@@ -81,7 +81,7 @@ if [ -n "$whole" ]; then
 	line="=============================================================================="
 	{
 		printf '\n%s\nIn reader.wasm, Sonic Pi the language. THIRD-PARTY.md says what each part below is.\n' "$line"
-		for f in ruby-BSDL ruby.wasm-LICENSE ruby.wasm-NOTICE sonic-pi.txt; do
+		for f in ruby-BSDL ruby.wasm-LICENSE ruby.wasm-NOTICE prism.txt rust.txt sonic-pi.txt; do
 			printf '\n%s\n%s\n%s\n\n' "$line" "$f" "$line"
 			cat "language/licenses/$f"
 		done
