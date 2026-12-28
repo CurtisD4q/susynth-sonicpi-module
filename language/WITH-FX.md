@@ -75,8 +75,11 @@ its own**, made when its first sound plays into it, with the same options from t
   `normaliser`, `octaver`, `tanh`) it is not: two loops in one distortion do not grate against each other. That is said once, with
   the line. No example does it.
 
-The other way, one effect with a track of its own, keeps the sound of the eight, but the loops' faders would then do
-nothing. It would also need a new track to look at. I would not.
+**Decided so, and it departs from Sonic Pi on purpose.** The other way, one effect with a track of its own, keeps the sound
+of the eight, but the loops' faders and stems would then do nothing: in susynth a loop is what a person mixes, mutes and writes to a file. It would
+also need a new track to look at.
+
+**A loop that begins inside a `with_fx` plays through it**, as above and as in Sonic Pi. The older program left the effect out there.
 
 ## In the helper, block by block
 
@@ -93,7 +96,10 @@ For each block of a part:
    - times `amp`, and added to the input of the effect round it, or to the part.
 4. **Let go.** One that has ended, that no voice and no effect plays into, and whose `KillDelay` is over, is let go.
 
-The block has one length (128 frames is my proposal, to be measured), counted from the set's start, and not what susynth asks for.
+5. **Sonic Pi's mixers come last** (`voicehelp.Part`): the level of a run and the main mixer's filters, for the part's whole sound after
+   its effects.
+
+The block has one length (128 frames, unless what is measured says otherwise: 64 is measured beside it), counted from the set's start, and not what susynth asks for.
 So the sound does not depend on how it is asked for, nor on where a file's blocks fall.
 
 A part taken out of the set is given until its effects have rung out: `Rings` is true while one is there.
@@ -103,6 +109,8 @@ count of its own. An effect there is no room for is left out, its sound goes by 
 is 32.
 
 ## Slides
+
+A `control` of `amp:` or `pan:` with no slide does not jump in Sonic Pi: the two gains get there over one block of 64 frames. So here.
 
 **Notes.** `voices.Voice` has it: `Control` takes note, amp, pan and cutoff with a time for each, sample by sample. To add: `rate` for
 samples, `divisor`, `res` and the other options a synth reads at each block, by name.
@@ -153,7 +161,3 @@ the older one began with a block. And the owner's ear, on five: `acid`, `lorezze
 - What 22 effects cost beside the voices. A reverb alone was not measured in this process.
 - Whether 128 frames is the right block. Smaller is nearer to Sonic Pi, whose blocks are 64, and dearer.
 - Whether an effect that opens each time round needs its memory kept for the next (`cloud_beat` opens up to 17 in a second).
-
-## For the owner
-
-Nothing to decide before it is built, if each loop may have an effect of its own as above.
