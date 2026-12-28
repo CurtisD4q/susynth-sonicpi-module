@@ -75,7 +75,7 @@ func init() {
 	type ixi struct {
 		phase, hz float64
 		n         int
-		rl        [2]scRLPF
+		f         [2]movingFilter
 	}
 	defFX("ixi_techno", 1, map[string]float64{"phase": 4, "phase_offset": 0, "cutoff_min": 60, "cutoff_max": 120, "res": 0.8},
 		func(float64) any { return &ixi{} },
@@ -91,10 +91,13 @@ func init() {
 					lo, hi := midicps(f.g("cutoff_min")), midicps(f.g("cutoff_max"))
 					s.hz = lo * math.Pow(hi/lo, (w+1)/2)
 					s.phase += 2 * math.Pi * krBlock / f.sr / math.Max(f.g("phase"), 1e-4)
+					for ch := range s.f {
+						s.f[ch].move(s.hz, rq, f.sr, false)
+					}
 				}
 				s.n++
 				for ch := 0; ch < 2; ch++ {
-					out[i+ch] = float32(s.rl[ch].run(float64(in[i+ch]), s.hz, rq, f.sr))
+					out[i+ch] = float32(s.f[ch].run(float64(in[i+ch])))
 				}
 			}
 		})

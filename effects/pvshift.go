@@ -5,8 +5,8 @@ import (
 	"sync"
 )
 
-// The high-quality pitch shifter: pitch_shift with quality: 1, and what
-// an offline render uses unless the code says quality: 0.
+// The high-quality pitch shifter: pitch_shift with quality: 1. Sonic Pi has no such option:
+// it is ours, and without it pitch_shift is SuperCollider's (fxdsp6.go).
 //
 // A phase vocoder: the sound is taken apart into 2049 frequencies 85 ms at
 // a time, eight times over each stretch (every 10.7 ms). Each frequency's

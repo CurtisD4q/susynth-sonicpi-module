@@ -1,11 +1,11 @@
-package voices
+package ugens
 
 import "math"
 
-// pitchShift is SuperCollider's PitchShift: four grains of the sound, each a quarter of a window
+// PitchShift is SuperCollider's PitchShift: four grains of the sound, each a quarter of a window
 // after the one before, read back faster or slower than they came and faded in and out over a
 // window. Its sums are in 32-bit floats, as there: they add up, and in others the grains would drift.
-type pitchShift struct {
+type PitchShift struct {
 	buf            []float32
 	w, mask        int
 	frame          int
@@ -20,38 +20,52 @@ type pitchShift struct {
 	ratio          float32
 }
 
-// newPitchShift makes one for a window in seconds, which stays as long as it is then.
-func newPitchShift(window, sr float64, seed uint32) *pitchShift {
-	window = clamp(window, 3/sr, 10)
-	n := 1
-	for n < int(math.Ceil(window*sr*3+3))+blockLen {
-		n *= 2
-	}
+// NewPitchShift makes one for a window in seconds, which stays as long as it is then.
+func NewPitchShift(window, sr float64, seed uint32) *PitchShift {
+	window, n := shiftLen(window, sr)
 	frame := (int(float32(window)*float32(sr)) + 2) &^ 3
-	p := &pitchShift{buf: make([]float32, n), mask: n - 1, frame: max(4, frame), stage: 3, window: window, rate: sr, rnd: seed*2654435761 + 12345}
+	p := &PitchShift{buf: make([]float32, n), mask: n - 1, frame: max(4, frame), stage: 3, window: window, rate: sr, rnd: seed*2654435761 + 12345}
 	p.slope = 2 / float32(p.frame)
 	p.count = p.frame >> 2
 	p.ramp = [4]float32{0.5, 1, 0.5, 0}
 	p.rampBy = [4]float32{-p.slope, -p.slope, p.slope, p.slope}
 	p.at, p.by = [4]float32{2, 2, 2, 2}, [4]float32{1, 1, 1, 1}
-	p.set(1, 0, 0)
+	p.Set(1, 0, 0)
 	return p
 }
 
-// set gives it the ratio of the pitch, how far that is thrown about, and how many seconds the grains are.
-func (p *pitchShift) set(ratio, pitchDis, timeDis float64) {
-	p.ratio, p.pitchDis = float32(ratio), float32(pitchDis)
-	p.time = float32(clamp(timeDis, 0, p.window) * p.rate)
+// shiftLen is the window that is used for one asked for, and how many frames are kept for it.
+func shiftLen(window, sr float64) (float64, int) {
+	if window = min(max(window, 3/sr), 10); math.IsNaN(window) {
+		window = 0.2
+	}
+	n := 1
+	for n < int(math.Ceil(window*sr*3+3))+block {
+		n *= 2
+	}
+	return window, n
 }
 
-func (p *pitchShift) rand() float32 {
+// PitchShiftHolds is how many bytes one with that window holds.
+func PitchShiftHolds(sr, window float64) int64 {
+	_, n := shiftLen(window, sr)
+	return int64(4 * n)
+}
+
+// Set gives it the ratio of the pitch, how far that is thrown about, and how many seconds the grains are.
+func (p *PitchShift) Set(ratio, pitchDis, timeDis float64) {
+	p.ratio, p.pitchDis = float32(ratio), float32(pitchDis)
+	p.time = float32(min(max(timeDis, 0), p.window) * p.rate)
+}
+
+func (p *PitchShift) rand() float32 {
 	p.rnd ^= p.rnd << 13
 	p.rnd ^= p.rnd >> 17
 	p.rnd ^= p.rnd << 5
 	return float32(float64(p.rnd) / (1 << 32))
 }
 
-func (p *pitchShift) run(x float64) float64 {
+func (p *PitchShift) Run(x float64) float64 {
 	if p.count <= 0 { // the next grain begins again
 		p.count = p.frame >> 2
 		p.stage = (p.stage + 1) & 3

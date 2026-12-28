@@ -1,6 +1,10 @@
 package voices
 
-import "math"
+import (
+	"math"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
+)
 
 // The synths that follow Sonic Pi's own designs, unit generator by unit
 // generator, down to the filter formulas SuperCollider uses, so that a note is
@@ -334,8 +338,8 @@ func newGrowl(v *Voice, o func(string, float64) float64) *native {
 	var leak leaky
 	lp := lowpass2(440, v.sr)
 	var f scRLPF
-	ps := newPitchShift(0.5, v.sr, v.rng)
-	ps.set(1, 0, 0.001)
+	ps := ugens.NewPitchShift(0.5, v.sr, v.rng)
+	ps.Set(1, 0, 0.001)
 	return &native{
 		next: func() float64 {
 			a := leak.run(sawBL(sw.step(0.25*v.freq/v.sr), 0.25*v.freq/v.sr))
@@ -343,7 +347,7 @@ func newGrowl(v *Voice, o func(string, float64) float64) *native {
 			x := lp.run((a + b) * 0.5)
 			// the pitch stays as it is, and the grains are up to 1 ms apart. They
 			// begin with silence, so the sound swells in over half a second
-			return f.run(ps.run(x), cut.hz(), rq, v.sr) * 3
+			return f.run(ps.Run(x), cut.hz(), rq, v.sr) * 3
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -792,14 +796,14 @@ func newDarkAmbience(v *Voice, o func(string, float64) float64) *native {
 		src, gain = graySrc(v), 0.001
 	}
 	var rings [3]ringz
-	room := newGVerb(v.sr, clamp(math.Abs(o("room", 70)), 0.1, 299), o("reverb_time", 100), 0.5, 0.5, 15, 1, 0.7, 0.5)
+	room := ugens.NewGVerb(v.sr, clamp(math.Abs(o("room", 70)), 0.1, 299), o("reverb_time", 100), 0.5, 0.5, 15, 1, 0.7, 0.5)
 	var f [2]scRLPF
 	return &native{
 		own: true, // its envelope is on what goes into the reverb, and on what comes out
 		lr: func() (float64, float64) {
 			x := gain * src()
 			x = 2*rings[0].run(x, v.freq, ring, v.sr) + rings[1].run(x, v.freq*up[0], ring, v.sr) + rings[2].run(x, v.freq*up[1], ring, v.sr)
-			l, r := room.run(v.envNow * x / 4)
+			l, r := room.Run(v.envNow * x / 4)
 			hz := cut.hz()
 			return f[0].run(v.envNow*math.Tanh(l), hz, rq, v.sr), f[1].run(v.envNow*math.Tanh(r), hz, rq, v.sr)
 		},

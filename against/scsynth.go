@@ -54,8 +54,8 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 	for i, p := range plays {
 		if !seen[p.design] {
 			seen[p.design] = true
-			path := filepath.Join(s.compiled, p.design+".scsyndef")
-			if _, err := os.Stat(path); err != nil {
+			path, err := s.design(p.design)
+			if err != nil {
 				return nil, err
 			}
 			score = append(score, packet{0, message("/d_load", path)})
@@ -109,6 +109,19 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 		return nil, fmt.Errorf("%s: %w\n%s", s.scsynth, errors.Join(err, errors.New("it could not play")), b)
 	}
 	return readWAV(to)
+}
+
+// design is the file of a compiled design. Those that Sonic Pi compiled last are of version 3, which
+// SuperCollider 3.13 does not read: it says before each design how long that is, and is version 2 without.
+func (s server) design(name string) (string, error) {
+	path := filepath.Join(s.compiled, name+".scsyndef")
+	b, err := os.ReadFile(path)
+	if err != nil || len(b) < 14 || string(b[:4]) != "SCgf" || binary.BigEndian.Uint32(b[4:]) != 3 {
+		return path, err
+	}
+	path = filepath.Join(s.work, name+".scsyndef")
+	two := append([]byte("SCgf\x00\x00\x00\x02"), b[8:10]...)
+	return path, os.WriteFile(path, append(two, b[14:]...), 0o644)
 }
 
 func options(opt map[string]float64) (out []any) {

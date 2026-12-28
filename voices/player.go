@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // Player is one sounding sample: Sonic Pi's sample players (samplers.clj), of which it has
@@ -43,7 +45,7 @@ type Player struct {
 	lpfMin, hpfMax     lagged
 	preAmp             lagged
 	pitch              [3]lagged // pitch, pitch_dis, time_dis
-	shift              [2]*pitchShift
+	shift              [2]*ugens.PitchShift
 	comp               [5]lagged // threshold, slope_below, slope_above, clamp_time, relax_time
 	lowEnv, highEnv    stages
 	useLow, useHigh    bool // filters
@@ -162,7 +164,7 @@ func NewPlayer(s *Sample, sr, delay int, p Params, seed uint32) (*Player, error)
 	v.pitch = [3]lagged{v.lag("pitch", 0), v.lag("pitch_dis", 0), v.lag("time_dis", 0)}
 	// it hears the sound from the start, as pitch: can come later
 	for c := range v.shift {
-		v.shift[c] = newPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
+		v.shift[c] = ugens.NewPitchShift(o("window_size", 0.2), v.sr, seed+uint32(c))
 	}
 	v.doNorm, v.doCompress = o("norm", 0) != 0, o("compress", 0) != 0
 	if v.doNorm {
@@ -499,9 +501,9 @@ func (v *Player) readAlong() {
 func (v *Player) shiftPitch(sides int) {
 	pitch, dis, time := v.pitch[0].next(), v.pitch[1].next(), v.pitch[2].next()
 	for c := range sides {
-		v.shift[c].set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
+		v.shift[c].Set(math.Pow(2, clamp(pitch, -120, 120)/12), dis, time)
 		for i, x := range v.block[c] {
-			if y := v.shift[c].run(x); pitch != 0 {
+			if y := v.shift[c].Run(x); pitch != 0 {
 				v.block[c][i] = y
 			}
 		}

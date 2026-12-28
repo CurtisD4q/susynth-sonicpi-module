@@ -34,6 +34,7 @@ const (
 	here  = "github.com/CurtisD4q/susynth-sonicpi-module/voices"
 	there = "github.com/susynth/susynth-sonicpi/internal/voices"
 	flac  = "github.com/CurtisD4q/susynth-sonicpi-module/samples/flac"
+	ugens = "github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 	sums  = "voices/testdata/sound.txt"
 )
 
@@ -70,8 +71,8 @@ func voicesCheck(work string, record bool) error {
 	if err != nil {
 		return err
 	}
-	if err := errors.Join(bring("voices", filepath.Join(s.src, "internal", "voices")),
-		bring("samples/flac", filepath.Join(s.src, "internal", "voices", "flac"))); err != nil {
+	at := filepath.Join(s.src, "internal", "voices")
+	if err := errors.Join(bring("voices", at), bring("samples/flac", filepath.Join(at, "flac")), bring("ugens", filepath.Join(at, "ugens"))); err != nil {
 		return err
 	}
 	synth := filepath.Join(s.src, "internal", "synth")
@@ -206,7 +207,7 @@ func bring(from, to string) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
-		if strings.HasPrefix(path, "voices") && strings.HasSuffix(path, "_test.go") {
+		if !strings.HasPrefix(path, "older") && strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 		b, err := os.ReadFile(path)
@@ -217,7 +218,10 @@ func bring(from, to string) error {
 		if err != nil {
 			return err
 		}
-		return write(filepath.Join(to, rel), bytes.ReplaceAll(bytes.ReplaceAll(b, []byte(here), []byte(there)), []byte(flac), []byte(there+"/flac")))
+		for was, now := range map[string]string{here: there, flac: there + "/flac", ugens: there + "/ugens"} {
+			b = bytes.ReplaceAll(b, []byte(was), []byte(now))
+		}
+		return write(filepath.Join(to, rel), b)
 	})
 }
 

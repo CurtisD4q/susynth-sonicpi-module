@@ -12,7 +12,7 @@ import (
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects/effectstest"
 )
 
-// Nine of the effects, with their settings, are as loud as Sonic Pi's own in every tenth of a
+// These effects, with their settings, are as loud as Sonic Pi's own in every tenth of a
 // second and on both sides. testdata/sonicpi.tsv has how loud its compiled designs are when
 // SuperCollider plays them (go run ./against effects, which compares the sounds themselves).
 func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
@@ -44,10 +44,7 @@ func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
 			t.Errorf("%s: %d levels, and not %d", s, len(is), len(want[s.String()]))
 			continue
 		}
-		most := 0.2
-		if s.Effect == "wobble" && s.Options["wave"] == 1 { // its pulse opens a control block earlier here
-			most = 1.5
-		}
+		const most = 0.2
 		for i, w := range want[s.String()] {
 			if d := is[i] - w; math.Abs(d) > most && max(is[i], w) > sound.Quiet+10 {
 				t.Errorf("%s: %+.1f dB from Sonic Pi's at %.1f s, side %d", s, d, float64(i/2)/10, i%2)
@@ -129,5 +126,44 @@ func TestTheShapersAreTheirSums(t *testing.T) {
 		if l := effects.NewFX(name, 48000, nil).(interface{ Latency() int }).Latency(); l != 0 {
 			t.Errorf("%s says it is %d frames late", name, l)
 		}
+	}
+}
+
+// The slicers open and close in the very control block that Sonic Pi's do, and go to each new level
+// over that block: of a steady sound, slicer at a phase of 0.2 s lets through 75 blocks and holds back 75.
+func TestTheSlicerOpensWhenSonicPisDoes(t *testing.T) {
+	in := make([][2]float32, 48000)
+	for i := range in {
+		in[i] = [2]float32{1, 1}
+	}
+	out := effectstest.Setting{Effect: "slicer", Options: map[string]float64{"phase": 0.2}}.Through(in)
+	for i := range 4 * 9600 {
+		block := i / 64 % 150
+		want := 0.0
+		switch step := float64(i%64) / 64; {
+		case block == 75: // closing
+			want = 1 - step
+		case block < 75:
+			want = 1
+			if block == 0 && i > 64 { // opening
+				want = step
+			}
+		}
+		if math.Abs(float64(out[i][0])-want) > 1e-5 {
+			t.Fatalf("frame %d of block %d is at %g, and not at %g", i%64, i/64, out[i][0], want)
+		}
+	}
+}
+
+// pitch_shift is Sonic Pi's unless a set asks for our own by name.
+func TestOurPitchShiftHasToBeAskedFor(t *testing.T) {
+	late := func(o map[string]float64) int {
+		return effects.NewFX("pitch_shift", 48000, o).(interface{ Latency() int }).Latency()
+	}
+	if l := late(map[string]float64{"pitch": 5}); l != 0 {
+		t.Errorf("pitch_shift is %d frames late", l)
+	}
+	if l := late(map[string]float64{"pitch": 5, "quality": 1}); l == 0 {
+		t.Error("with quality: 1 it is the same sum")
 	}
 }

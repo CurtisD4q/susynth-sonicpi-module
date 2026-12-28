@@ -77,7 +77,7 @@ version". Its `README.md` says that the whole is under version 3. This module is
 | `eq` | `fxdsp5.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's BLowShelf, BPeakEQ and BHiShelf** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `filter` | `fxfilter.go` | none: Sonic Pi has no effect of this name | ours: this module's, GPL 3.0. A second-order filter by the usual formula; no source is named for it |
 | `flanger` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj`, as it was until 3 December 2026 (see below) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's AllpassC** (`DelayUGens.cpp`); **Limiter** (`FilterUGens.cpp`); **LFSaw, LFPulse, LFTri and LFCub** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
-| `gverb` | `fxgverb.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". SuperCollider's **GVerb** (`ReverbUGens.cpp`), which the design calls, was measured and not followed: see below |
+| `gverb` | `fxgverb.go`, `../ugens/gverb.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's GVerb** (`ReverbUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version": see below |
 | `hpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's HPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `ixi_techno` | `fxdsp4.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RLPF** (`FilterUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `krush` | `fxdsp2.go` | `supercollider/krush.scd`, which Sonic Pi wrote again from `overtone/sonic-pi/src/sonic_pi/fx.clj` (see below) | **Design:** "The bundled synth designs (synthdefs) are under the MIT License"; the one it was written from, "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RLPF and LeakDC** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
@@ -95,7 +95,7 @@ version". Its `README.md` says that the whole is under version 3. This module is
 | `pan` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Balance2** (`PanUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `panslicer` | `fxdsp3.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Balance2** (`PanUGens.cpp`); **LagUD and Lag** (`FilterUGens.cpp`); **LFSaw, LFPulse, LFTri and Impulse** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `ping_pong` | `fxdsp.go` | `supercollider/ping_pong.scd` | **Design:** "The bundled synth designs (synthdefs) are under the MIT License". **SuperCollider's PingPong** (`SCClassLibrary/Common/Audio/DelayWr.sc`) and **Balance2** (`PanUGens.cpp`): "free software available under Version 3 the GNU General Public License" for the first, whose file has no notice, by SuperCollider's `README.md`; "either version 2 of the License, or (at your option) any later version" for the second |
-| `pitch_shift` | `fxdsp6.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's PitchShift** (`DelayUGens.cpp`), whose idea of overlapped grains ours changes: GPL, "either version 2 of the License, or (at your option) any later version". With `quality: 1` it is a sum of our own: see below |
+| `pitch_shift` | `fxdsp6.go`, `../ugens/pitchshift.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's PitchShift** (`DelayUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version". With `quality: 1` it is a sum of our own: see below |
 | `rbpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's Resonz** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `reverb` | `fxdsp.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's FreeVerb2** (`ReverbUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `rhpf` | `fxdsp2.go` | `overtone/sonic-pi/src/sonic_pi/fx.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's RHPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
@@ -123,10 +123,13 @@ Public License 2.0; it did not name a Secondary License yet.
   came in. `krush.scd` does that; the Overtone design does not. So ours follows `krush.scd`, and a
   Sonic Pi later than 4.6.0, which did not have that file (5.0.0 has it). The first line of
   `krush.scd` says it is the Overtone design written again.
-- **`gverb`** is a reverb of our own, by its file: it "is not GVerb's own algorithm". Its decay, damping and early
-  echoes were set by measuring the sound that SuperCollider's `GVerb` makes. Read beside `GVerb` for this: the one has 8 delay
-  lines and the other 4, of other lengths, and ours has none of its tables.
-- **`pitch_shift`** plays two grains where SuperCollider's plays four, and evens their level, which SuperCollider's does not. With
+- **`gverb`** is SuperCollider's `GVerb`, as its version 3.13 has it, on each side of the sound. It was a reverb of our own until 28 December 2026.
+  **Whose it is:** SuperCollider's `ReverbUGens.cpp` says at its head "Copyright (c) 2005 blackrain", under GPL, version 2 or any later one, and names no one else. The
+  same sums, with the same names and the same numbers (0.125541, 0.816490, 210, 159, 562 and the rest), are in `github.com/swh/ladspa` at `0f54d24`,
+  in the folder `gverb/`: there `gverb.c` and `gverbdsp.c` say "Copyright (C) 1999 Juhana Sadeharju" and "either version 2 of the License, or (at your option) any later version",
+  and `gverb_1216.xml` says "GVerb algorithm designed and implemented by Juhana Sadeharju. LADSPA implementation and GVerb speeds ups by Steve Harris."
+  So it is under the same licence whichever way it came. Both were read on 28 December 2026.
+- **`pitch_shift`** is SuperCollider's `PitchShift`, on each side. Until 28 December 2026 it was a sum of our own of two grains. With
   `quality: 1` it is another sum, `pvshift.go`: a phase vocoder, by the method of Laroche and Dolson as the
   commit it came in with says (`3d9e3af` of the older repository). That names a method, and no code.
 - **What no source is named for** is this module's own, GPL 3.0: `limits.go`. The commit it came in with names no code of anyone's.
@@ -134,6 +137,9 @@ Public License 2.0; it did not name a Secondary License yet.
   files that the table names, read at `68a38d0`, and the units they call, read at `0f84e2c`: `ring1` (`BinaryOpUGens.cpp`), `Compander`, `RLPF` and
   `RHPF` with a cutoff that moves, and `BLowShelf` and `BHiShelf` (`FilterUGens.cpp`). In two places ours differs on purpose:
   see [README.md](README.md#where-an-effect-is-not-as-in-sonic-pi).
+- **`slicer`, `panslicer`, `tremolo`, `flanger` and `ixi_techno`** were near their designs, and were brought to them on 28 December 2026: the slow waves are worked out in
+  32-bit floats as `LFUGens.cpp` does, a level or a cutoff goes to its new value over a control block (`BinaryOpUGens.cpp`, `PanUGens.cpp`,
+  `FilterUGens.cpp`), all read at `0f84e2c`.
 - **`reverb`** follows SuperCollider's `FreeVerb2`, which its design calls: its comment names it, and its 24
   delay lengths and the way `room` and `damp` are used are the same. (What goes round a delay line comes back one sample
   sooner in ours.) `FreeVerb2` is in
