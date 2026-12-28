@@ -9,6 +9,7 @@ import "math"
 type delayC struct {
 	buf []float64
 	w   int
+	n   int // how many have gone in (through)
 }
 
 func newDelayC(maxSec, sr float64) *delayC {
@@ -43,6 +44,38 @@ func (d *delayC) write(x float64) {
 	d.buf[d.w&(len(d.buf)-1)] = x
 	d.w = (d.w + 1) & (len(d.buf) - 1)
 }
+
+// through writes a sample and gives the sound dsamp samples back, as DelayC does: no less than 2, and no more than the
+// line is long. At its longest the line has come round, and the sound is not late at all.
+func (d *delayC) through(x, dsamp float64) (y float64) {
+	n := len(d.buf)
+	d.buf[d.w] = x
+	d.n++
+	if dsamp = clamp(dsamp, 2, float64(n)); float64(d.n) > dsamp { // else nothing had gone in yet
+		p := float64(d.w) - dsamp
+		i := int(math.Floor(p))
+		f := p - float64(i)
+		x0, x1, x2, x3 := d.at(i-1), d.at(i), d.at(i+1), d.at(i+2)
+		c1 := 0.5 * (x2 - x0)
+		c2 := x0 - 2.5*x1 + 2*x2 - 0.5*x3
+		c3 := 0.5*(x3-x0) + 1.5*(x1-x2)
+		y = ((c3*f+c2)*f+c1)*f + x1
+	}
+	d.w = (d.w + 1) & (n - 1)
+	return y
+}
+
+// whammyLen is how many samples a whammy's line has: a power of two, with room for a control block more, and 20 seconds
+// at the most.
+func whammyLen(sr, most float64) int {
+	n := 1
+	for float64(n) < math.Ceil(min(delaySeconds(most, 0), 20)*sr+1)+krBlock {
+		n <<= 1
+	}
+	return n
+}
+
+func whammyHolds(sr, most float64) int64 { return eachHolds + 2*8*int64(whammyLen(sr, most)) }
 
 func init() {
 	type octaver struct {
@@ -176,20 +209,24 @@ func init() {
 		})
 
 	type whammy struct {
+		most   float64 // the max_delay_time it was made for
 		d      [2]*delayC
 		dc     [2]leakDC
 		p1, p2 float64
 	}
 	defFX("whammy", 1, map[string]float64{"transpose": 12, "deltime": 0.05, "max_delay_time": 1, "grainsize": 0.075, "pre_amp": 1},
 		func(sr float64) any {
-			s := &whammy{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
-			for i := range s.d {
-				s.d[i] = newDelayC(1.5, sr)
-			}
-			return s
+			return &whammy{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
 		},
 		func(f *simpleFX, out, in []float32) {
 			s := f.st.(*whammy)
+			// the delay is as long as max_delay_time asks for as Sonic Pi's starts; a set here can change it, and it begins anew
+			if m := f.g("max_delay_time"); s.d[0] == nil || m != s.most && f.mem.resize("whammy", whammyHolds(f.sr, m)) {
+				s.most = m
+				for i := range s.d {
+					s.d[i] = &delayC{buf: make([]float64, whammyLen(f.sr, m))}
+				}
+			}
 			gs := math.Max(f.g("grainsize"), 0.001)
 			// The grains run at the interval's ratio / grainsize, by Sonic Pi's design. A delay
 			// that shortens by grainsize that often raises the pitch to 1 + ratio times
@@ -214,8 +251,7 @@ func init() {
 						win = math.Sin(s.p2 + math.Pi/2)
 					}
 					dt := saw*(-gs/2) + f.g("deltime")
-					v := s.d[ch].read(dt * f.sr)
-					s.d[ch].write(float64(in[i+ch]) * pre)
+					v := s.d[ch].through(float64(in[i+ch])*pre, dt*f.sr)
 					out[i+ch] = float32(s.dc[ch].run(v * (win + 1) / 2))
 				}
 				s.p1 += 2 * gf / f.sr

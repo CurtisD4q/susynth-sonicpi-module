@@ -49,7 +49,7 @@ var Settings = func() (out []Setting) {
 		}
 	}
 	add("ring_mod", o{}, o{"freq": 60}, o{"freq": 45, "mod_amp": 0.4})
-	add("whammy", o{}, o{"transpose": 7}, o{"transpose": -12}, o{"transpose": 0}, o{"transpose": 1, "grainsize": 0.2, "deltime": 0.15}, o{"pre_amp": 0.5})
+	add("whammy", o{}, o{"transpose": 7}, o{"transpose": -12}, o{"transpose": 0}, o{"transpose": 1, "grainsize": 0.2, "deltime": 0.15}, o{"pre_amp": 0.5}, o{"deltime": 0.3, "max_delay_time": 0.1}, o{"deltime": 1.2, "max_delay_time": 0.5})
 	add("compressor", o{}, o{"threshold": 0.05, "slope_above": 0.1}, o{"slope_below": 0.5}, o{"slope_below": 2, "slope_above": 1},
 		o{"slope_below": 0.5, "clamp_time": 0.05, "relax_time": 0.2}, o{"slope_below": 0, "slope_above": 0})
 	add("wobble", o{}, o{"wave": 1}, o{"filter": 1}, o{"filter": 1, "wave": 1, "phase": 0.2}, o{"wave": 3, "res": 0.95}, o{"wave": 1, "smooth": 0.05, "res": 0.5})
@@ -70,7 +70,7 @@ var Settings = func() (out []Setting) {
 	add("autotuner", o{}, o{"note": 57}, o{"formant_ratio": 1.5, "transpose": 7}, o{"formant_ratio": 0.6, "grains_period": 3}, o{"strength": 0.5, "retune": 0.2},
 		o{"transpose": -12, "min_freq": 80, "max_formant_ratio": 2})
 	add("distortion", o{}, o{"distort": 0.1}, o{"distort": 0.95})
-	add("krush", o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
+	add("krush", o{"cutoff": 40, "res": 0.9}, o{}, o{"gain": 20, "cutoff": 120}, o{"gain": 1.5, "res": 0.7})
 	add("tanh", o{}, o{"krunch": 0.5}, o{"krunch": 20})
 	return out
 }()

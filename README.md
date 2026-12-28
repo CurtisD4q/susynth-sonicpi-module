@@ -115,13 +115,14 @@ SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the s
 
 | Effect | What is better here |
 | --- | --- |
-| `compressor` | no burst. With `slope_below` under 1, Sonic Pi's design turns what is all but silent up by a million times and more, and is still at that as the next sound begins. Here a gain that is to fall is at once no more than the new one, or 1. With `slope_below` at 1, which it is unless a set says, and above, it is the same as Sonic Pi's |
-| `wobble` | no burst. With `filter: 1` and a cutoff that jumps (`wave` 0 and 1), Sonic Pi's design lets one through at each jump, 38 to 54 times as loud as full in what was measured. Here the filter is worked out in another order |
+| `compressor` | no burst. With `slope_below` under 1, Sonic Pi's design turns what is all but silent up by a million times and more, and is still at that as the next sound begins, the longer the slower `clamp_time` is. Here nothing comes out at more than twice the threshold, or twice what it was, and no gain is over 100. With `slope_below` at 1, which it is unless a set says, and above, it is the same as Sonic Pi's |
+| `wobble` | no burst. With `filter: 1` and a cutoff that jumps (`wave` 0 and 1), Sonic Pi's design lets one through at each jump, 38 to 54 times as loud as full in what was measured. Here the filter is worked out in another order. And a cutoff that goes up and down many times a second does not make the sound grow without end: it is held to what a filter that stands still gives at its loudest. That goes for `ixi_techno` too |
+| all | what comes out is always a number. An effect that runs away all the same (over a thousand million times full) begins anew |
 | `gverb` | it is as in SuperCollider 3.13. In SuperCollider's later source (`0f84e2c`), and in Sonic Pi's own engine at the commit that `68a38d0` names, a slip makes the first of its four delay lines one sample long in most sizes of room. We do not follow that |
 | `autotuner` | it hears the right pitch. `Pitch`, which follows it, reads each block of 64 one sample too early in SuperCollider 3.13 and in Sonic Pi's own engine at that commit: in what was measured it took a note of 110 Hz for one of 107. SuperCollider has mended that in its later source (`0f84e2c`), and here it is as there |
 | `pitch_shift` | `quality: 1` is ours: a cleaner sum, 85 ms late, for a set that asks for it by name. Without it `pitch_shift` is Sonic Pi's |
 
-A set can change `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are
+A set can change `max_delay_time` of `whammy`, `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are
 when the effect starts.
 
 And for all of them: there are no `_slide` options (an option changes at once) and no `pre_mix`, and only `whammy` has

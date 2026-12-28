@@ -35,7 +35,7 @@ func NewEnvelope(sr float64, e EnvTimes) Envelope {
 	if dl == 0 {
 		dl = sl
 	}
-	t := func(s float64) float64 { return float64(float32(clamp(s, 0, 3600))) }
+	t := func(s float64) float64 { return float64(float32(clamp(s, 0, 1e7))) }
 	st := newStages(sr/blockLen, 0, [4]float64{al, dl, sl, 0}, [4]float64{t(e.Attack), t(e.Decay), t(e.Sustain), t(e.Release)}, e.Shape)
 	st.curve = e.Curve
 	return Envelope{st: st}

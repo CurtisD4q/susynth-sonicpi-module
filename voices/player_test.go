@@ -238,3 +238,24 @@ func crc(b []byte, poly, bits uint32) (c uint32) {
 	}
 	return c
 }
+
+// compress: does not let a burst through as a sound begins, however slow its clamp is.
+func TestASamplesCompressorNeverBursts(t *testing.T) {
+	for _, stereo := range []bool{false, true} {
+		for _, clamp := range []float64{0.01, 0.5} {
+			o := map[string]float64{"compress": 1, "slope_below": 0, "clamp_time": clamp}
+			v, err := voices.NewPlayer(voicetest.TestSample(stereo), voicetest.Rate, 0, voices.Params{Amp: 1, Opt: o}, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var most float64
+			for !v.Done() {
+				l, r := v.Next()
+				most = max(most, math.Abs(float64(l)), math.Abs(float64(r)))
+			}
+			if most > 2 {
+				t.Errorf("clamp_time: %g comes to %g", clamp, most)
+			}
+		}
+	}
+}

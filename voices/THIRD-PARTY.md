@@ -11,7 +11,7 @@ Overtone at `eb53178`. The words between quotation marks are the source's own.
 **Where the words on the designs are.** Those of the Eclipse licence are in the `README.md` of the
 Overtone designs' folder, which also offers the GPL, "either version 2 of the License, or (at your option) any
 later version, with the GNU Classpath Exception", as a Secondary License. Each of its files has at its head: "Copyright
-2013, 2014, 2015 by Sam Aaron" (`chiptune.clj`: "2013, 2014, 2015, 2016") and "Permission is granted for use, copying,
+2013, 2014, 2015 by Sam Aaron" (`chiptune.clj`: "2013, 2014, 2015, 2016"; `core.clj`: "2013, 2014, 2015, 2017") and "Permission is granted for use, copying,
 modification, and distribution of modified versions of this work as long as this notice is included." Those of the GPL
 designs are at the head of each file. Those of the MIT licence are in Sonic Pi's `LICENSE.md`. `licenses/sonic-pi.txt`,
 `licenses/epl-2.0.txt` and `licenses/overtone.txt` have them whole.
@@ -90,7 +90,7 @@ it, one side and two, differ by 57 dB or more under the sound; the 195 samples, 
 again, and `testdata/sonicpi-samples.tsv` holds the tests to it.
 
 **Not as in Sonic Pi:** `pitch_dis:` and `time_dis:` have the same odds, but not the same throws. With `compress: 1` and `slope_below:` under 1,
-Sonic Pi's compressor lets a burst through as a sound begins after near silence; ours does not, as with the `compressor` effect
+Sonic Pi's compressor lets a burst through as a sound begins after near silence. Ours never gives more than twice the threshold, or twice what it was, however slow `clamp_time:` is, as with the `compressor` effect
 ([README.md](../README.md#where-an-effect-is-not-as-in-sonic-pi)). A control block is 64 frames, as SuperCollider's is unless it is told otherwise.
 
 ## What more than one of them uses
@@ -100,7 +100,8 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence;
 | `parts.go` | SuperCollider's LPF, HPF, BPF, RLPF, BLowShelf, BPeakEQ, LeakDC and Normalizer (`FilterUGens.cpp`), Saw and Pulse (`OscUGens.cpp`), LFTri, LFSaw and Vibrato (`LFUGens.cpp`), DelayC and PitchShift (`DelayUGens.cpp`; the second in `../ugens/pitchshift.go`), WhiteNoise, ClipNoise, BrownNoise, GrayNoise, PinkNoise and LFNoise1 (`NoiseUGens.cpp`) | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `envelope.go` | the shapes of SuperCollider's envelope segments (`EnvGen`, `LFUGens.cpp`) | the same |
 | `mixer.go` | Sonic Pi's mixers: see "How loud they are" | the same, and MIT for the design |
-| `voice.go`, `control.go`, `sweep.go`, `tables.go`, `oversample.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
+| `blit.go` | SuperCollider's **Saw and Pulse** (`OscUGens.cpp`), and the two tables they read (`common/Samp.cpp`), read at `0f84e2c` | GPL, "either version 2 of the License, or (at your option) any later version" |
+| `voice.go`, `control.go`, `sweep.go`, `tables.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 
 ## How loud they are
 
@@ -111,13 +112,25 @@ the loudness of `beep`. Until 28 December 2026 this module did too, and `hollow`
 note, at C3, C4 and C5; the loudest 400 ms by BS.1770. `testdata/sonicpi.tsv` has what came of it, and a test holds every synth
 to it, to a dB. `go run ./against synths` measures it again.
 Four levels were not the design's, and are now: `fm` has its 0.8, `mod_dsaw` its 1.3 (it had 1.1), and
-`rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet`'s trim
-is 0.95, set by this measurement: it had 0.87.
+`rodeo` has its compressor off unless a set turns it on, as the compiled design has it and Sonic Pi sends no other (it was 8 dB too loud). `prophet` had a trim of ours,
+and has none now.
 SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a sample. The normaliser that comes after most of them sees that, so
 it is here now too (`leaky` in `parts.go`).
 
-**How near the sounds themselves are.** Laid over Sonic Pi's, frame for frame, `beep`, the bells, `fm` and `tri` are apart by 60 dB or more under the sound, and `supersaw` by 44. The saws and pulses are
-15 to 32 dB apart, as their waves are read from our own tables; those with noise or chance in them cannot be laid over. An envelope is
+**How near the sounds themselves are.** Each synth is measured plain (a second), with `release:` 0.1 and 0.05, with a filter that is all but shut (`cutoff: 30`) and with a narrow
+pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
+are nearer in level than in shape, as they have chance in them or fall out of step by a control block now and then; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
+wave begins is Sonic Pi's too: that is most of a short note.
+
+**Where ours differs on purpose:**
+
+- `bass_highend` does not burst. Its design squares the sound with a power that keeps the sign, so that the half of a wave below 0 is divided by what can be 0. With
+  `cutoff: 30` Sonic Pi's came to 465 and 2,585 times full level here, and to 40,226 in another measurement. Ours is held to 4 before its two shelves, which a plain note does not reach.
+- `pluck` with `decay:` or `sustain:` is about 3 dB louder than Sonic Pi's. Its design has -1 for `decay_level:` where a set names none, and no word that it stands for
+  `sustain_level:`, as in the others: so its envelope goes through 0 and out on the other side. Ours goes to `sustain_level:`, which is what Sonic Pi's own page says.
+- A wave above half the sample rate is silent. SuperCollider divides by 0 there.
+
+An envelope is
 Sonic Pi's own, a level for each control block of 64 frames: with no `attack:` a note is silent for its first block and rises over the second. There is no
 shortest attack, and no filter that takes out a lean to one side: the second is the mixer's to do.
 
@@ -140,7 +153,7 @@ Nothing is cut or turned down in `voices/`: a sound goes over 1 as it is.
 
 The plain synths (`saw`, `square`, `pulse`, `tri`, `dpulse`, `dtri`, `fm`, and those that begin with `mod_`, but for
 `mod_dsaw`) were of the older program's own making: they had no filter where a set names no `cutoff:`, and a level that was
-measured in place of a normaliser. Here they are made as in Sonic Pi's `basic.clj`. The waves come from the
+measured in place of a normaliser. Here they are made as in Sonic Pi's `basic.clj`. Their saws and pulses are SuperCollider's own (`blit.go`); `dtri` and `tri` come from the
 module's own tables (`tables.go`), which leave out what is too high for the sample rate. `pnoise` has another pink noise.
 `beep`
 has no filter, as in Sonic Pi: there, a `cutoff:` given to it did something. So these do not sound as they did there. And no synth has the older program's level or its shortest attack of 3 ms.

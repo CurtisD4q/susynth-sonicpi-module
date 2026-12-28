@@ -18,15 +18,15 @@ type autotune struct {
 	ring  []float32 // what came in
 	w     int
 
-	saw          float64 // the place in the cycle, -1 to 1
-	mul, off, by ramp    // of what the grains are behind
-	lag          float64 // the correction in semitones, after retune:
-	phase, inc   float64 // of the Impulse
-	noise        float64 // time_dispersion's, and how many blocks it lasts
-	noiseFor     int
-	rng          uint64
-	trig         bool
-	grains       []tuneGrain
+	saw        float64 // the place in the cycle, -1 to 1
+	mul, by    ramp    // of what the grains are behind
+	lag        float64 // the correction in semitones, after retune:
+	phase, inc float64 // of the Impulse
+	noise      float64 // time_dispersion's, and how many blocks it lasts
+	noiseFor   int
+	rng        uint64
+	trig       bool
+	grains     []tuneGrain
 }
 
 // tuneGrain is a grain of GrainBuf's: where it reads, and its window, the square of a sine that is worked out from

@@ -150,7 +150,7 @@ func (v *Voice) tone() float32 {
 		return v.toneBody()
 	}
 	base := v.freq
-	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t)/v.sr)/12)
+	v.freq = base * math.Pow(2, v.sweep.semis(float64(v.t/blockLen*blockLen)/v.sr)/12) // by control blocks
 	s := v.toneBody()
 	v.freq = base
 	return s

@@ -138,7 +138,9 @@ func holds(name string, sr float64, o map[string]float64) int64 {
 		upd(o, "room", &size)
 		n = gverbHolds(sr, size)
 	case "whammy":
-		n += 2 * 8 * int64(delayLen(1.5, sr))
+		most := 1.0
+		upd(o, "max_delay_time", &most)
+		n = whammyHolds(sr, most)
 	case "pitch_shift":
 		window := 0.2
 		upd(o, "window_size", &window)

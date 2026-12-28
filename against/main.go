@@ -2,13 +2,13 @@
 // by SuperCollider's scsynth. What comes of it is kept in the packages' testdata, and their
 // tests hold the module to that without scsynth.
 //
-//	go run ./against synths     # how loud each synth is: voices/testdata/sonicpi.tsv
+//	go run ./against synths     # how loud each synth is, in long and short notes: voices/testdata/sonicpi.tsv
 //	go run ./against effects    # seventeen of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
 //	go run ./against mixer      # what the mixers do to a part, but for the limiter
 //
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
-// since, and is in Sonic Pi's own engine too. For effects, its LFUGens plug-in was built again
+// since, and is in Sonic Pi's own engine too. For effects and samples, its LFUGens plug-in was built again
 // from SuperCollider's source at 0f84e2c: with the older one, wobble is a control block out of place.
 // And in its DelayUGens one line of Pitch_next_a is as it is there: in = IN(kPitchIn), and not ZIN(kPitchIn).
 //

@@ -617,22 +617,7 @@ func (k *compander) run(x *[2][blockLen]float64, sides int, is [5]float64, sr fl
 		return math.Exp(math.Log(0.1) / (t * sr))
 	}
 	up, down := coef(is[3]), coef(is[4])
-	wanted := func() float64 {
-		g := 1.0
-		if k.max >= threshold {
-			g = math.Pow(k.max/threshold, above-1)
-		} else if below != 1 {
-			if g = math.Pow(k.max/threshold, below-1); g < 1e-15 {
-				g = 0
-			} else if g > 1e15 { // as at silence
-				g = 1
-			}
-		}
-		if math.IsNaN(g) || math.IsInf(g, 0) {
-			return 1
-		}
-		return g
-	}
+	wanted := func() float64 { return ugens.CompanderGain(k.max, threshold, below, above) }
 	follow := func(i int) {
 		c := x[0][i]
 		if sides == 2 {
@@ -654,9 +639,15 @@ func (k *compander) run(x *[2][blockLen]float64, sides int, is [5]float64, sr fl
 	}
 	to := wanted()
 	by := (to - k.gain) / blockLen
-	most := math.Inf(1)
-	if to < k.gain { // as in effects/fxdsp3.go: no burst out of near silence
-		most = max(1, to)
+	var peak float64
+	for c := range sides {
+		for _, y := range x[c] {
+			peak = max(peak, math.Abs(y))
+		}
+	}
+	most := ugens.CompanderMost(peak, threshold, below, above) // no burst, as in effects/fxdsp3.go
+	if to < k.gain {
+		most = min(most, max(1, to))
 	}
 	for i := range blockLen {
 		g := min(k.gain+by*float64(i), most)

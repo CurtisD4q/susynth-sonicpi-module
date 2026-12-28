@@ -132,40 +132,48 @@ func TestEverySynthIsAsLoudAsSonicPis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]float64{}
+	type sort struct{ synth, kind string }
+	want := map[sort]float64{}
 	for i, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 		f := strings.Split(line, "\t")
 		if i == 0 {
 			continue
 		}
-		x, err := strconv.ParseFloat(f[2], 64)
+		x, err := strconv.ParseFloat(f[3], 64)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want[f[0]] += x / float64(len(voicetest.LoudNotes))
-	}
-	if len(want) != len(voices.Names()) {
-		t.Errorf("%d synths, and the levels of %d", len(voices.Names()), len(want))
+		want[sort{f[0], f[1]}] += x / float64(len(voicetest.LoudNotes))
 	}
 	for _, name := range voices.Names() {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			var is float64
-			for _, note := range voicetest.LoudNotes {
-				x, err := voicetest.Plain(name, note, voicetest.Times(name), voicetest.Apart)
-				if err != nil {
-					t.Fatal(err)
+		for _, kind := range voicetest.Kinds {
+			if !kind.For(name) {
+				continue
+			}
+			t.Run(name+" "+kind.Name, func(t *testing.T) {
+				if kind.Mended(name) {
+					t.Skip("Sonic Pi's bursts")
 				}
-				l, _ := voicetest.Levels(x, voicetest.Times(name))
-				is += l / float64(len(voicetest.LoudNotes))
-			}
-			const most = 1.0
-			if d := is - want[name]; math.Abs(d) > most {
-				t.Errorf("%.2f dB louder than Sonic Pi's", d)
-			} else {
-				t.Logf("%.2f dB louder than Sonic Pi's", d)
-			}
-		})
+				t.Parallel()
+				if _, ok := want[sort{name, kind.Name}]; !ok {
+					t.Fatal("testdata/sonicpi.tsv has no level of it")
+				}
+				var is float64
+				for _, note := range voicetest.LoudNotes {
+					x, err := kind.Play(name, note)
+					if err != nil {
+						t.Fatal(err)
+					}
+					l, _ := voicetest.Levels(x, kind.Times(name))
+					is += l / float64(len(voicetest.LoudNotes))
+				}
+				if d := is - want[sort{name, kind.Name}]; math.Abs(d) > kind.Most(name) {
+					t.Errorf("%.2f dB louder than Sonic Pi's", d)
+				} else {
+					t.Logf("%.2f dB louder than Sonic Pi's", d)
+				}
+			})
+		}
 	}
 }
 

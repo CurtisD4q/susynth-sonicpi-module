@@ -45,6 +45,9 @@ func (c *cutoffHolder) hz() float64 {
 // bassFilterEnv is the filter envelope bass_foundation and bass_highend
 // share: Env.adsr(0, 0.5, 0.2, 0.2) held at its sustain.
 func bassFilterEnv(t float64) float64 {
+	if t == 0 { // it begins at 0, and is up with the next sample; the filter hears it by control blocks
+		return 0
+	}
 	if t >= 0.5 {
 		return 0.2
 	}
@@ -55,15 +58,13 @@ func newBassFoundation(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 83)}
 	rq := rqOf(o("res", 0.5))
 	var f scRLPF
-	var sx osc
-	var leak leaky
+	wave := newSaw(v.sr)
 	n := 0
 	return &native{
 		next: func() float64 {
 			t := float64(n) / v.sr
 			n++
-			x := sawBL(sx.step(v.freq/v.sr), v.freq/v.sr)
-			return f.run(leak.run(x, 0), cut.hz()*bassFilterEnv(t)+100, rq, v.sr)
+			return f.run(wave.next(v.freq), cut.hz()*bassFilterEnv(t)+100, rq, v.sr)
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -75,15 +76,20 @@ func newBassHighend(v *Voice, o func(string, float64) float64) *native {
 	rq := rqOf(o("res", 0.9))
 	drive := o("drive", 2)
 	var f scRLPF
-	var s [3]osc
-	var leak leaky
+	s := [3]saw{newSaw(v.sr), newSaw(v.sr), newSaw(v.sr)}
 	shelf := lowShelf(300, 1, -12, v.sr)
 	peak := peakEQ(1600, 1, -6, v.sr)
 	n := 0
-	os := newOversamplerN(2) // the drive folds harmonics back otherwise
+	// The design squares the sound with a power, which in SuperCollider keeps the sign: so the half of a wave below 0 is
+	// bent another way, and grows without end as it nears -1.32 (with drive: 2), where what it is divided by is 0. Sonic Pi
+	// lets that out as a burst, thousands of times as loud as full. Here no more than 4 comes out, which a plain note does not reach.
 	shape := func(y float64) float64 {
 		ab := math.Abs(y)
-		return y * (ab + drive) / ((y*y+drive-1)*ab + 1)
+		by := (y*ab+drive-1)*ab + 1
+		if x := y * (ab + drive) / by; by > 0 && x > -4 {
+			return min(x, 4)
+		}
+		return -4
 	}
 	return &native{
 		next: func() float64 {
@@ -91,10 +97,9 @@ func newBassHighend(v *Voice, o func(string, float64) float64) *native {
 			n++
 			var x float64
 			for i, m := range [3]float64{0.25, 1, 1.5} {
-				dt := v.freq * m / v.sr
-				x += sawBL(s[i].step(dt), dt) * [3]float64{0.5, 0.4, 0.1}[i]
+				x += s[i].next(v.freq*m) * [3]float64{0.5, 0.4, 0.1}[i]
 			}
-			y := os.run(f.run(leak.run(x, 0), cut.hz()*bassFilterEnv(t)+100, rq, v.sr), shape)
+			y := shape(f.run(x, cut.hz()*bassFilterEnv(t)+100, rq, v.sr))
 			y = peak.run(shelf.run(y))
 			return y * 2
 		},
@@ -109,8 +114,8 @@ func newWinwoodLead(v *Voice, o func(string, float64) float64) *native {
 	width, rate := o("lfo_width", 0.01), o("lfo_rate", 8)
 	ratio, length := o("ramp_ratio", 0.5), math.Max(o("ramp_length", 0.2), 1e-4)
 	var f scRLPF
-	var p1, p2, lfo osc
-	var leak leaky
+	p1, p2 := newPulse(v.sr), newPulse(v.sr)
+	var lfo osc
 	shelf := lowShelf(351, 1, -9, v.sr)
 	n := 0
 	return &native{
@@ -125,12 +130,27 @@ func newWinwoodLead(v *Voice, o func(string, float64) float64) *native {
 			l := lfTriAt(lfo.step(rate / v.sr))
 			f1 := v.freq * ramp * (1 + width*l)
 			f2 := f1 * 1.001
-			x := (pulseBL(p1.step(f1/v.sr), f1/v.sr, 0.2) + pulseBL(p2.step(f2/v.sr), f2/v.sr, 0.19)) * 0.5
-			return shelf.run(f.run(leak.run(x, 0.195), cut.hz(), rq, v.sr))
+			x := (p1.next(f1, 0.2) + p2.next(f2, 0.19)) * 0.5
+			return shelf.run(f.run(x, cut.hz(), rq, v.sr))
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
 	}
+}
+
+// syncSaw is SuperCollider's SyncSaw: a saw that begins again with every period of another.
+type syncSaw struct{ p1, p2, f1, f2 float64 } // -1 to 1, and how far with each sample
+
+func (s *syncSaw) next() float64 {
+	z := s.p2
+	if s.p2 += s.f2; s.p2 >= 1 {
+		s.p2 -= 2
+	}
+	if s.p1 += s.f1; s.p1 >= 1 {
+		s.p1 -= 2
+		s.p2 = (s.p1+1)*s.f2/s.f1 - 1
+	}
+	return z
 }
 
 func newZawa(v *Voice, o func(string, float64) float64) *native {
@@ -142,12 +162,14 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 	disable, invert, pw := o("disable_wave", 0) > 0, o("invert_wave", 0) > 0, o("pulse_width", 0.5)
 	var f scRLPF
 	var lf osc
-	var sync, saw float64 // SyncSaw phases in -1..1
+	var sync syncSaw
 	n := 0
 	return &native{
 		next: func() float64 {
-			n++
-			p := lf.step(1 / phase / v.sr)
+			if n++; n%blockLen != 1 {
+				return f.run(sync.next(), cut.hz(), rq, v.sr) * 0.5
+			}
+			p := lf.step(blockLen / phase / v.sr)
 			var c float64
 			switch wave {
 			case 0: // -LFSaw, starting at phase 2*offset+1
@@ -176,19 +198,11 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 			if !disable {
 				sf = midicps(linlin(c, -1, 1, note, note+rng))
 			}
-			// SyncSaw: a saw at sf whose phase restarts every period of the note
-			f1, f2 := 2*v.freq/v.sr, 2*sf/v.sr
-			z := saw
-			saw += f2
-			if saw >= 1 {
-				saw -= 2
+			sync.f1, sync.f2 = min(2*v.freq/v.sr, 2), min(2*sf/v.sr, 2)
+			if n == 1 {
+				sync.next() // SyncSaw is a sample on as it starts
 			}
-			sync += f1
-			if sync >= 1 {
-				sync -= 2
-				saw = (sync+1)*f2/f1 - 1
-			}
-			return f.run(z, cut.hz(), rq, v.sr) * 0.5
+			return f.run(sync.next(), cut.hz(), rq, v.sr) * 0.5
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -226,15 +240,14 @@ func newSupersaw(v *Voice, o func(string, float64) float64) *native {
 func newSubpulse(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 100)}
 	pw, sub, det := o("pulse_width", 0.5), o("sub_amp", 1), o("sub_detune", -12)
-	var p, s osc
-	var leak leaky
+	p := newPulse(v.sr)
+	var s osc
 	var lpq biq
 	last := -1.0
 	nz := newNormalizer(1, 0.01, v.sr)
 	return &native{
 		next: func() float64 {
-			dt := v.freq / v.sr
-			x := leak.run(pulseBL(p.step(dt), dt, pw), pw)
+			x := p.next(v.freq, pw)
 			x += sub * math.Sin(2*math.Pi*s.step(v.freq*math.Pow(2, det/12)/v.sr))
 			if hz := cut.hz(); hz != last {
 				keep := lpq
@@ -251,9 +264,7 @@ func newSubpulse(v *Voice, o func(string, float64) float64) *native {
 
 func newChiplead(v *Voice, o func(string, float64) float64) *native {
 	w := [3]float64{0.125, 0.25, 0.5}[int(clamp(o("width", 0), 0, 2))]
-	var p osc
-	var leak leaky
-	os := newOversamplerN(2)
+	p := newPulse(v.sr)
 	softclip := func(x float64) float64 {
 		if a := math.Abs(x); a > 0.5 {
 			return (a - 0.25) / x
@@ -262,11 +273,7 @@ func newChiplead(v *Voice, o func(string, float64) float64) *native {
 	}
 	return &native{
 		next: func() float64 {
-			dt := v.freq / v.sr
-			// its harmonics kept under 0.4 of the sample rate: the
-			// oversampler's filters let through what is above, and the
-			// clip would fold it back
-			return os.run(leak.run(pulseBL(p.step(dt), dt/0.8, w), w), softclip) * 0.8
+			return softclip(p.next(v.freq, w)) * 0.8 // what goes above half the sample rate folds back, as in Sonic Pi
 		},
 	}
 }
@@ -305,26 +312,29 @@ func newTB303(v *Voice, o func(string, float64) float64) *native {
 		cdl = csl
 	}
 	cc := o("cutoff_env_curve", 2)
-	fe := &curveEnv{lv: []float64{0, cal, cdl, csl, 0}, tm: []float64{cat, cdc, csu, cre}, shape: 5, curve: cc}
+	fe := newStages(v.sr/blockLen, 0, [4]float64{cal, cdl, csl, 0}, [4]float64{cat, cdc, csu, cre}, 5)
+	fe.curve = cc
+	level := 0.0
 	var f scRLPF
 	var p osc
-	var leak leaky
+	a, b := newSaw(v.sr), newPulse(v.sr)
 	n := 0
 	return &native{
 		next: func() float64 {
-			t := float64(n) / v.sr
+			if n%blockLen == 0 {
+				level = fe.next()
+			}
 			n++
-			dt := v.freq / v.sr
 			var x float64
 			switch wave {
 			case 1:
-				x = leak.run(pulseBL(p.step(dt), dt, pw), pw)
+				x = b.next(v.freq, pw)
 			case 2:
-				x = 2 * lfTriAt(p.step(dt))
+				x = 2 * lfTriAt(p.step(v.freq/v.sr))
 			default:
-				x = leak.run(sawBL(p.step(dt), dt), 0)
+				x = a.next(v.freq)
 			}
-			return f.run(x, midicps(cmin)+fe.at(t)*cut.hz(), rq, v.sr)
+			return f.run(x, midicps(cmin)+level*cut.hz(), rq, v.sr)
 		},
 		cut: func(m float64) { cut.midi = m },
 		cur: func() float64 { return cut.midi },
@@ -334,15 +344,15 @@ func newTB303(v *Voice, o func(string, float64) float64) *native {
 func newGrowl(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 130)}
 	rq := rqOf(o("res", 0.7))
-	var sw, sn osc
-	var leak leaky
+	sw := newSaw(v.sr)
+	var sn osc
 	lp := lowpass2(440, v.sr)
 	var f scRLPF
 	ps := ugens.NewPitchShift(0.5, v.sr, v.rng)
 	ps.Set(1, 0, 0.001)
 	return &native{
 		next: func() float64 {
-			a := leak.run(sawBL(sw.step(0.25*v.freq/v.sr), 0.25*v.freq/v.sr), 0)
+			a := sw.next(0.25 * v.freq)
 			b := math.Sin(2 * math.Pi * sn.step(1.01*v.freq/v.sr))
 			x := lp.run((a + b) * 0.5)
 			// the pitch stays as it is, and the grains are up to 1 ms apart. They
@@ -396,8 +406,7 @@ func newChipnoise(v *Voice, o func(string, float64) float64) *native {
 func newRodeo(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 95)}
 	rq := o("rq", 0.5)
-	var p1, p2 osc
-	var leak1, leak2 leaky
+	p1, p2 := newPulse(v.sr), newPulse(v.sr)
 	var x1, x2, y1, y2 [4]float64
 	n := 0
 	// Sonic Pi sends a synth only the options that a set names, so what is not named is as
@@ -443,8 +452,8 @@ func newRodeo(v *Voice, o func(string, float64) float64) *native {
 			al := sn * 0.5 * math.Sqrt(rq)
 			r := 1 / (1 + al)
 			a0, a1, b1, b2 := (1-cs)*0.5*r, (1-cs)*r, 2*cs*r, -(1-al)*r
-			hi := 0.3 * leak2.run(pulseBL(p2.step(6.92429*v.freq/v.sr), 6.92429*v.freq/v.sr, 0.1), 0.1)
-			lo := 0.7 * leak1.run(pulseBL(p1.step(v.freq/v.sr), v.freq/v.sr, 0.2), 0.2)
+			hi := 0.3 * p2.next(6.92429*v.freq, 0.1)
+			lo := 0.7 * p1.next(v.freq, 0.2)
 			a := run(1, run(0, lo, a0, a1, b1, b2), a0, a1, b1, b2)
 			b := run(3, run(2, hi, a0, a1, b1, b2), a0, a1, b1, b2)
 			if !useComp {
@@ -479,8 +488,8 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 	rf := o("rs_freq", 6.7)
 	lf := math.Max(linlin(rf, 0, 6.666667, -0.047619, 5.666667), 0)
 	delay, onset, fv := o("rs_delay", 0), o("rs_onset", 0), o("rs_freq_var", 0.1)
-	var htPh, hpPh float64
-	if rf >= 1 { // Select.kr(rs_freq, [0, -pi]): index 0 for rs_freq < 1
+	var htPh, hpPh float64 // in periods, though the design's numbers look like radians
+	if rf >= 1 {           // Select.kr(rs_freq, [0, -pi]): index 0 for rs_freq < 1
 		htPh, hpPh = -math.Pi, -math.Pi/2
 	}
 	lt := newVibrato(v, lf, o("rs_amplitude_depth", 0.2), delay, onset, fv, fv, 0)
@@ -488,35 +497,49 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 	lp := newVibrato(v, lf, o("rs_pan_depth", 0.05), delay, onset, fv, fv, 0)
 	hp := newVibrato(v, rf, o("rs_pan_depth", 0.05), delay, onset, fv, fv, hpPh)
 	pv := newVibrato(v, rf, o("rs_pitch_depth", 0.008), delay, onset, fv, fv, 0)
-	var ph [9]float64
 	lo, hi := lowpass2(800, v.sr), highpass2(800, v.sr)
-	n := 0
-	panGain := func(pos float64) (float64, float64) { // Pan2's gains with the centre at 1
-		pos = clamp(pos, -1, 1)
-		a := (pos + 1) * math.Pi / 4
-		return math.Cos(a) / math.Sqrt2 * 2, math.Sin(a) / math.Sqrt2 * 2
+	type bar struct {
+		disc, level float64
+		phase, step int32
 	}
+	var on []bar
+	for i, level := range bars {
+		if level != 0 {
+			on = append(on, bar{disc: discs[i], level: level / 144})
+		}
+	}
+	sine, _ := blitTables()
+	n := 0
+	// of the low and the high part: its level, and Pan2's gains with the centre at 1
+	var part [2]struct{ level, left, right moving }
 	return &native{
 		own: true,
 		lr: func() (float64, float64) {
-			t := float64(n) / v.sr
-			n++
-			eg := v.envNow
-			pitch := v.freq * (1 + pv.next(t))
-			var x float64
-			for i := range ph {
-				ph[i] += pitch * discs[i] / v.sr
-				ph[i] -= math.Floor(ph[i])
-				x += math.Sin(2*math.Pi*ph[i]) * eg * bars[i] / 144
+			if n%blockLen == 0 {
+				pitch := v.freq * (1 + pv.next()) * blitSize * 65536 / v.sr
+				for i := range on {
+					on[i].step = int32(int64(pitch * on[i].disc))
+				}
+				for i, m := range [2][2]*vibrato{{lt, lp}, {ht, hp}} {
+					part[i].level.set(1 + m[0].next())
+					a := (clamp(m[1].next(), -1, 1) + 1) * math.Pi / 4
+					part[i].left.set(math.Cos(a) * math.Sqrt2)
+					part[i].right.set(math.Sin(a) * math.Sqrt2)
+				}
 			}
+			n++
+			var x float64
+			for i := range on {
+				b := &on[i]
+				x += float64(sine.at(b.phase)) * b.level
+				b.phase += b.step
+			}
+			x *= v.envNow
 			x = x / (1 + math.Abs(x))
-			l := lo.run(x) * (1 + lt.next(t))
-			h := hi.run(x) * (1 + ht.next(t))
-			ll, lr := panGain(lp.next(t))
-			hl, hr := panGain(hp.next(t))
-			L, R := l*ll+h*hl, l*lr+h*hr
-			L, R = L/(1+math.Abs(L))*4, R/(1+math.Abs(R))*4
-			return L, R
+			l, h := lo.run(x)*part[0].level.next(), hi.run(x)*part[1].level.next()
+			L := l*part[0].left.next() + h*part[1].left.next()
+			R := l*part[0].right.next() + h*part[1].right.next()
+			return L / (1 + math.Abs(L)) * 4, R / (1 + math.Abs(R)) * 4
 		},
 	}
 }
@@ -524,8 +547,7 @@ func newOrgan(v *Voice, o func(string, float64) float64) *native {
 func newProphet(v *Voice, o func(string, float64) float64) *native {
 	cut := &cutoffHolder{midi: o("cutoff", 110)}
 	rq := 1 - o("res", 0.7)
-	var p1, p5 osc
-	var leak leaky
+	p := [5]pulse{newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr), newPulse(v.sr)}
 	nz := newNormalizer(1, 0.01, v.sr)
 	lfn := newLFNoise1(0.2, v)
 	var rl scRLPF
@@ -539,22 +561,14 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 			t := float64(n) / v.sr
 			n++
 			env := v.envNow
-			dt := v.freq / v.sr
-			c := p1.step(dt)
 			w1 := 0.1 / (1.2 + math.Sin(2*math.Pi*t))
 			w2 := 0.8 * (1.2 + math.Sin(2*math.Pi*0.3*t) + 0.7) / 2
 			w3 := 0.8 * (1.2 + lfTriAt(0.4*t)) / 2
 			w4 := 0.8 * (1.2 + lfTriAt(0.4*t+0.19/4)) / 2
 			ph5 += (2 + lfn.next()) / v.sr
 			w5 := 0.8 * (1.2 + lfTriAt(ph5)) / 2
-			cl := func(w float64) float64 { return w }
-			s := pulseBL(c, dt, cl(w1)) + pulseBL(c, dt, cl(w2)) + pulseBL(c, dt, cl(w3)) + pulseBL(c, dt, cl(w4))
-			s += 0.5 * pulseBL(p5.step(dt/2), dt/2, cl(w5))
-			up := w1 + w2 + w3 + w4 + 0.5*w5
-			// scsynth's Pulse drifts in phase as its width moves, which lowers the
-			// summed peaks the Normalizer sees; this trim matches the level measured
-			// from the compiled synthdef (./against).
-			s = nz.run(leak.run(s, up)*0.2) * 0.95
+			s := p[0].next(v.freq, w1) + p[1].next(v.freq, w2) + p[2].next(v.freq, w3) + p[3].next(v.freq, w4) + 0.5*p[4].next(v.freq/2, w5)
+			s = nz.run(s * 0.2)
 			y := rl.run(env*s*s, cut.hz(), rq, v.sr)
 			return dc.run(1.5 * env * y)
 		},
@@ -597,31 +611,19 @@ func sineWave(v *Voice, _ func(string, float64) float64) func() float64 {
 }
 
 func sawWave(v *Voice, _ func(string, float64) float64) func() float64 {
-	var p osc
-	var leak leaky
-	return func() float64 {
-		dt := v.freq / v.sr
-		return leak.run(sawBL(p.step(dt), dt), 0)
-	}
+	s := newSaw(v.sr)
+	return func() float64 { return s.next(v.freq) }
 }
 
 func squareWave(v *Voice, _ func(string, float64) float64) func() float64 {
-	var p osc
-	var leak leaky
-	return func() float64 {
-		dt := v.freq / v.sr
-		return leak.run(pulseBL(p.step(dt), dt, 0.5), 0.5)
-	}
+	p := newPulse(v.sr)
+	return func() float64 { return p.next(v.freq, 0.5) }
 }
 
 func pulseWave(v *Voice, o func(string, float64) float64) func() float64 {
 	w := o("pulse_width", 0.5)
-	var p osc
-	var leak leaky
-	return func() float64 {
-		dt := v.freq / v.sr
-		return leak.run(pulseBL(p.step(dt), dt, w), w)
-	}
+	p := newPulse(v.sr)
+	return func() float64 { return p.next(v.freq, w) }
 }
 
 func triWave(v *Voice, _ func(string, float64) float64) func() float64 {
@@ -632,23 +634,20 @@ func triWave(v *Voice, _ func(string, float64) float64) func() float64 {
 	}
 }
 
-// two is a wave twice, the second detune: semitones over the first.
-// leaks is whether it is one of those that leak.
-func two(wave func(p, dt float64) float64, leaks bool) func(v *Voice, o func(string, float64) float64) func() float64 {
-	return func(v *Voice, o func(string, float64) float64) func() float64 {
-		det := o("detune", 0.1)
-		var a, b osc
-		var leak leaky
-		return func() float64 {
-			d1 := v.freq / v.sr
-			d2 := d1 * math.Pow(2, det/12)
-			s := wave(a.step(d1), d1) + wave(b.step(d2), d2)
-			if leaks {
-				s = leak.run(s, 0)
-			}
-			return 0.5 * s
-		}
+// twoTris, twoSaws and twoPulses are a wave twice, the second detune: semitones over the first.
+func twoTris(v *Voice, o func(string, float64) float64) func() float64 {
+	up := math.Pow(2, o("detune", 0.1)/12)
+	var a, b osc
+	return func() float64 {
+		d1, d2 := v.freq/v.sr, v.freq*up/v.sr
+		return 0.5 * (lfTriBL(a.step(d1), d1) + lfTriBL(b.step(d2), d2))
 	}
+}
+
+func twoSaws(v *Voice, o func(string, float64) float64) func() float64 {
+	up := math.Pow(2, o("detune", 0.1)/12)
+	a, b := newSaw(v.sr), newSaw(v.sr)
+	return func() float64 { return 0.5 * (a.next(v.freq) + b.next(v.freq*up)) }
 }
 
 func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
@@ -656,52 +655,27 @@ func twoPulses(v *Voice, o func(string, float64) float64) func() float64 {
 	if w2 < 0 {
 		w2 = w1
 	}
-	det := o("detune", 0.1)
-	var a, b osc
-	var leak leaky
-	return func() float64 {
-		d1 := v.freq / v.sr
-		d2 := d1 * math.Pow(2, det/12)
-		return leak.run(pulseBL(a.step(d1), d1, w1)+pulseBL(b.step(d2), d2, w2), w1+w2) / 2
-	}
+	up := math.Pow(2, o("detune", 0.1)/12)
+	a, b := newPulse(v.sr), newPulse(v.sr)
+	return func() float64 { return 0.5 * (a.next(v.freq, w1) + b.next(v.freq*up, w2)) }
 }
 
 // fmSynth is a sine whose frequency another sine moves: divisor: times slower, by
 // depth: times the note's own frequency, as far as the envelope is up. It then
 // goes through a low-pass filter at cutoff:, and no normaliser. gain is the design's
 // amp-fudge.
-//
-// Its sidebands spread a modulator's width apart, out to about (index + 1) of
-// them either side (Carson's rule): high notes at a large depth: pass half the
-// sample rate and would fold back as tones that are not in the note. Such a
-// note is made at twice the rate and filtered back down.
+// What its sidebands have above half the sample rate folds back, as in Sonic Pi.
 func fmSynth(gain float64) nativeMaker {
 	return func(v *Voice, o func(string, float64) float64) *native {
 		cut := &cutoffHolder{midi: o("cutoff", 100)}
 		div, depth := math.Max(o("divisor", 2), 1e-3), o("depth", 1)
 		var carrier, modulator osc
 		var lp butter
-		steps := 1.0
-		var down *hbDown
-		if v.freq+(math.Abs(depth)*div+1)*v.freq/div > 0.45*v.sr {
-			steps, down = 2, newHBDown(halfband(stageTaps(0)))
-		}
 		sine := func(p float64) float64 { return math.Sin(2 * math.Pi * p) }
-		at := func() float64 {
-			m := sine(modulator.step(v.freq / div / v.sr / steps))
-			return sine(carrier.step(v.freq * (1 + v.envNow*depth*m) / v.sr / steps))
-		}
 		return &native{
 			next: func() float64 {
-				var x float64
-				if down == nil {
-					x = at()
-				} else {
-					down.push(at())
-					down.push(at())
-					x = down.out()
-				}
-				return gain * lp.low(x, cut.hz(), v.sr)
+				m := sine(modulator.step(v.freq / div / v.sr))
+				return gain * lp.low(sine(carrier.step(v.freq*(1+v.envNow*depth*m)/v.sr)), cut.hz(), v.sr)
 			},
 			cut: func(m float64) { cut.midi = m },
 			cur: func() float64 { return cut.midi },

@@ -1,6 +1,10 @@
 package effects
 
-import "math"
+import (
+	"math"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
+)
 
 // Effects driven by control-rate waves: slicer, wobble, panslicer, tremolo,
 // and the compressor.
@@ -367,10 +371,15 @@ func (s *compander) next(f *simpleFX, control float64, l, r float32) (float32, f
 		s.slope = (w - s.gain) / krBlock
 		// The gain that slope_below under 1 gives to what is all but silent goes to the
 		// millions. In SuperCollider it is still there as the next sound begins, and lets
-		// a burst through. Here a gain that is to fall is at once no more than the new one, or 1.
-		s.most = math.Inf(1)
+		// a burst through. Here it is held to what the block itself asks for, and a gain
+		// that is to fall is at once no more than the new one, or 1.
+		var peak float64
+		for _, x := range s.block {
+			peak = max(peak, math.Abs(float64(x[0])), math.Abs(float64(x[1])))
+		}
+		s.most = ugens.CompanderMost(peak, f.g("threshold"), f.g("slope_below"), f.g("slope_above"))
 		if w < s.gain {
-			s.most = max(1, w)
+			s.most = min(s.most, max(1, w))
 		}
 	}
 	return x, y
@@ -378,21 +387,7 @@ func (s *compander) next(f *simpleFX, control float64, l, r float32) (float32, f
 
 // wanted is the gain for the control's level now.
 func (s *compander) wanted(f *simpleFX) float64 {
-	thr, below, above := f.g("threshold"), f.g("slope_below"), f.g("slope_above")
-	switch {
-	case s.max >= thr && above != 1:
-		return math.Pow(s.max/thr, above-1)
-	case s.max < thr && below != 1:
-		g := math.Pow(s.max/thr, below-1)
-		if g < 1e-15 {
-			return 0
-		}
-		if g > 1e15 || math.IsNaN(g) { // as at silence
-			return 1
-		}
-		return g
-	}
-	return 1
+	return ugens.CompanderGain(s.max, f.g("threshold"), f.g("slope_below"), f.g("slope_above"))
 }
 
 // movingFilter is SuperCollider's RLPF, or its RHPF, whose cutoff is moved at each control
@@ -408,6 +403,7 @@ type movingFilter struct {
 	n          int
 	y1, y2     float64
 	x1, x2     float64
+	loud       float64 // how loud it goes in
 }
 
 // move gives it a new cutoff, in Hz, for the control block that begins.
@@ -452,9 +448,16 @@ func (f *movingFilter) run(x float64) (y float64) {
 		y = y0 + 2*f.y1 + f.y2
 		f.y2, f.y1 = f.y1, y0
 	}
-	if math.IsNaN(y) || math.IsInf(y, 0) {
-		f.x1, f.x2, f.y1, f.y2 = 0, 0, 0, 0
-		return 0
+	// A cutoff that goes up and down many times a second feeds the filter, and with much resonance the sound grows without
+	// end. No sound is let over what the filter makes of one that stands still, at its loudest: twice what went in, over rq.
+	f.loud = max(f.loud*0.9999, math.Abs(x))
+	if most := 2 * f.loud / min(max(f.rq, 0.001), 1); !(math.Abs(y) <= most) {
+		less := most / math.Abs(y)
+		if !(less > 0) { // so far that it is no number
+			f.x1, f.x2, f.y1, f.y2 = 0, 0, 0, 0
+			return 0
+		}
+		f.y1, f.y2, y = f.y1*less, f.y2*less, y*less
 	}
 	if f.n++; f.n%3 == 0 {
 		f.a0, f.b1, f.b2 = f.a0+f.da, f.b1+f.d1, f.b2+f.d2

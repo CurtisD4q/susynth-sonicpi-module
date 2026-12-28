@@ -114,6 +114,9 @@ func newMdaPiano(sr, midi float64, velocity int32, decay, hard, curve, stereo fl
 }
 
 func (p *mdaPiano) next() (l, r float32) {
+	if p.env < 1e-15 { // rung out, and slow to work out as its numbers get too small
+		return 0, 0
+	}
 	p.frac += p.delta
 	p.pos += p.frac >> 16
 	p.frac &= 0xFFFF
