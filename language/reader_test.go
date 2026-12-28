@@ -97,7 +97,7 @@ func (r reader) Close() error { return r.m.Close(context.Background()) }
 
 func opened() (reader, error) {
 	ctx := context.Background()
-	m, err := sandbox.InstantiateModule(ctx, compiled, wazero.NewModuleConfig().WithName("").WithStartFunctions("_initialize").WithSysNanotime().WithSysWalltime().WithStderr(os.Stderr))
+	m, err := sandbox.InstantiateModule(ctx, compiled, wazero.NewModuleConfig().WithName("").WithStartFunctions("_initialize").WithSysNanotime().WithSysWalltime())
 	if err != nil {
 		return reader{}, err
 	}
