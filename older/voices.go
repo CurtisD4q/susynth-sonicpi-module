@@ -27,12 +27,13 @@ import (
 // the level is taken out of the older program's code for the first, and given back
 // to this module's for the second (levelOut and levelIn).
 //
-// What this module does not have (samples, effects and the synths that are left
-// out) is the older program's own in both.
+// What this module does not have (effects and the synths that are left out) is the
+// older program's own in both, and so are the samples: the player here is another.
 
 const (
 	here  = "github.com/CurtisD4q/susynth-sonicpi-module/voices"
 	there = "github.com/susynth/susynth-sonicpi/internal/voices"
+	flac  = "github.com/CurtisD4q/susynth-sonicpi-module/samples/flac"
 	sums  = "voices/testdata/sound.txt"
 )
 
@@ -69,7 +70,8 @@ func voicesCheck(work string, record bool) error {
 	if err != nil {
 		return err
 	}
-	if err := bring("voices", filepath.Join(s.src, "internal", "voices")); err != nil {
+	if err := errors.Join(bring("voices", filepath.Join(s.src, "internal", "voices")),
+		bring("samples/flac", filepath.Join(s.src, "internal", "voices", "flac"))); err != nil {
 		return err
 	}
 	synth := filepath.Join(s.src, "internal", "synth")
@@ -215,7 +217,7 @@ func bring(from, to string) error {
 		if err != nil {
 			return err
 		}
-		return write(filepath.Join(to, rel), bytes.ReplaceAll(b, []byte(here), []byte(there)))
+		return write(filepath.Join(to, rel), bytes.ReplaceAll(bytes.ReplaceAll(b, []byte(here), []byte(there)), []byte(flac), []byte(there+"/flac")))
 	})
 }
 

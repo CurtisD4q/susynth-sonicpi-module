@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/CurtisD4q/susynth-sonicpi-module/against/sound"
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects/effectstest"
 )
 
@@ -36,9 +37,9 @@ func throughEffects(s server, record bool) error {
 		if e.Mended() {
 			note = "  (mended here)"
 		}
-		fmt.Printf("%7.1f dB  %s%s\n", effectstest.Apart(y, x), e, note)
+		fmt.Printf("%7.1f dB  %s%s\n", sound.Apart(y, x), e, note)
 		fmt.Fprint(&out, e)
-		for _, l := range effectstest.Levels(x[:len(in)]) {
+		for _, l := range sound.Levels(x[:len(in)]) {
 			fmt.Fprintf(&out, "\t%.1f", l)
 		}
 		out.WriteByte('\n')

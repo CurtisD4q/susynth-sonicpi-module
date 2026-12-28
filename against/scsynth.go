@@ -19,6 +19,7 @@ type server struct {
 	plugins  string // its folders of plug-ins; "" is where it looks by itself
 	compiled string // Sonic Pi's folder of compiled designs
 	work     string // a folder to write in
+	samples  string // a folder with Sonic Pi's samples; "" is that there is none
 	wav      string // a folder to keep the sounds in, to listen to; "" is not to
 }
 
@@ -155,8 +156,18 @@ func (s server) keep(name string, x [][2]float32) error {
 
 // writeWAV writes stereo sound as 32-bit floats.
 func writeWAV(path string, x [][2]float32) error {
+	sides := [][]float32{make([]float32, len(x)), make([]float32, len(x))}
+	for i, f := range x {
+		sides[0][i], sides[1][i] = f[0], f[1]
+	}
+	return writeWAVOf(path, rate, sides)
+}
+
+// writeWAVOf writes a sound of one side or two.
+func writeWAVOf(path string, rate int, sides [][]float32) error {
 	var b bytes.Buffer
-	n := uint32(len(x) * 8)
+	c := len(sides)
+	n := uint32(len(sides[0]) * c * 4)
 	b.WriteString("RIFF")
 	binary.Write(&b, binary.LittleEndian, 36+n)
 	b.WriteString("WAVEfmt ")
@@ -165,10 +176,16 @@ func writeWAV(path string, x [][2]float32) error {
 		Format, Channels   uint16
 		Rate, Bytes        uint32
 		Block, BitsASample uint16
-	}{16, 3, 2, rate, rate * 8, 8, 32})
+	}{16, 3, uint16(c), uint32(rate), uint32(rate * c * 4), uint16(c * 4), 32})
 	b.WriteString("data")
 	binary.Write(&b, binary.LittleEndian, n)
-	binary.Write(&b, binary.LittleEndian, x)
+	flat := make([]float32, 0, len(sides[0])*c)
+	for i := range sides[0] {
+		for _, s := range sides {
+			flat = append(flat, s[i])
+		}
+	}
+	binary.Write(&b, binary.LittleEndian, flat)
 	return os.WriteFile(path, b.Bytes(), 0o644)
 }
 

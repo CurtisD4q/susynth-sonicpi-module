@@ -6,7 +6,7 @@
 // The sounds are not in this repository. samples.tsv has a row for each that is in
 // the archive: whose it is, its licence in the words of its own page, and its
 // SHA-256. They are fetched from Sonic Pi's own repository, at one commit, and
-// each is held to its row. A sound that has no row is not in the archive, and
+// each is held to its row, and read as the player reads it. A sound that has no row is not in the archive, and
 // out.tsv says why.
 package main
 
@@ -18,11 +18,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/voices"
 )
 
 const (
@@ -89,7 +92,7 @@ func run(out, from string, writePage bool) error {
 		return err
 	}
 	h := sha256.New()
-	err = errors.Join(pack(io.MultiWriter(f, h), from, rows), f.Close())
+	err = errors.Join(pack(io.MultiWriter(f, h), from, rows), f.Close(), readable(from, rows))
 	if err != nil {
 		return errors.Join(err, os.Remove(out))
 	}
@@ -136,6 +139,25 @@ func pack(w io.Writer, dir string, rows []sample) error {
 		}
 	}
 	return z.Close()
+}
+
+// readable has the player's own reader (voices.ReadSample) read each file, and holds its length
+// to the row.
+func readable(dir string, rows []sample) error {
+	for _, s := range rows {
+		b, err := os.ReadFile(filepath.Join(dir, s.name+".flac"))
+		if err != nil {
+			return err
+		}
+		x, err := voices.ReadSample(b)
+		if err != nil {
+			return fmt.Errorf("%s: %w", s.name, err)
+		}
+		if math.Abs(x.Seconds()-s.seconds) > 0.001 {
+			return fmt.Errorf("%s is read as %.3f seconds, and its row has %.3f", s.name, x.Seconds(), s.seconds)
+		}
+	}
+	return nil
 }
 
 // read takes the table, in which every cell but the last two has to be filled.

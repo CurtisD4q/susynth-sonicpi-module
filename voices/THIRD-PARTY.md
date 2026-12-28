@@ -65,6 +65,25 @@ A design's file is under `etc/synthdefs/designs/` in Sonic Pi.
 | `winwood_lead` | `designs.go` | `supercollider/winwood_lead.scd`, adapted from SuperCollider's `examples/demonstrations/stealthissound.scd`, by Nick Collins after the book "Steal this Sound" | **Design:** "Published there under GPL v3, so re-published under the same terms". **stealthissound.scd:** "under GNU GPL 3 as per SuperCollider license". **SuperCollider's** **Pulse** (`OscUGens.cpp`); **LFTri** (`LFUGens.cpp`); **RLPF and BLowShelf** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 | `zawa` | `designs.go` | `overtone/sonic-pi/src/sonic_pi/retro.clj` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's** **SyncSaw, LFSaw, LFPulse and LFTri** (`LFUGens.cpp`); **SinOsc** (`OscUGens.cpp`); **RLPF** (`FilterUGens.cpp`): GPL, "either version 2 of the License, or (at your option) any later version" |
 
+## The sample player
+
+`player.go` plays a sample as Sonic Pi's own two players do: the plain one, for a sample with no more than `amp:`, `pan:`, `lpf:`, `hpf:`,
+`rate:` and the envelope's options, and one with `start:`, `finish:`, filters with envelopes of their own, a normaliser and a
+compressor. `ReadSample` reads the FLAC files that Sonic Pi has them as. [`SAMPLES.md`](../SAMPLES.md) says whose the samples are.
+
+| Here | What it follows | Its licence, in its source's own words |
+| --- | --- | --- |
+| `player.go` | **Design:** `overtone/sonic-pi/src/sonic_pi/samplers.clj` and, for options that slide, `core.clj`, read at `68a38d0`, with the compiled players where they say otherwise. Which of the two is used: `app/server/ruby/lib/sonicpi/lang/sound.rb`. **SuperCollider's** units, read at `0f84e2c`: **PlayBuf and BufRd** (`DelayUGens.cpp`); **EnvGen and Line** (`LFUGens.cpp`); **LPF, HPF, Normalizer and Compander** (`FilterUGens.cpp`); **Pan2 and Balance2** (`PanUGens.cpp`) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
+| `../samples/flac/flac.go` | the FLAC reader of `github.com/CurtisD4q/min-media` at `2be61e5a001d`, copied, with a note at its head and no other change | "Apache License, Version 2.0" (its `LICENSE`, which names no holder; the text is in `LICENSE-TEXTS.txt`) |
+
+**Measured** against Sonic Pi's compiled players (SuperCollider 3.13.0, its `LFUGens` plug-in built from `0f84e2c`): 82 ways to play a sound made for
+it, one side and two, differ by 57 dB or more under the sound; the 195 samples, played plainly, by 146 dB or more. `go run ./against samples` measures it
+again, and `testdata/sonicpi-samples.tsv` holds the tests to it.
+
+**Not as in Sonic Pi:** `pitch:` other than 0 is an error, and no sound, until SuperCollider's PitchShift is here. With `compress: 1` and `slope_below:` under 1,
+Sonic Pi's compressor lets a burst through as a sound begins after near silence; ours does not, as with the `compressor` effect
+([README.md](../README.md#where-an-effect-is-not-as-in-sonic-pi)). A control block is 64 frames, as SuperCollider's is unless it is told otherwise.
+
 ## What more than one of them uses
 
 | Here | What | Licence |

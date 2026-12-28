@@ -4,6 +4,7 @@
 //
 //	go run ./against synths     # how loud each synth is: voices/testdata/sonicpi.tsv
 //	go run ./against effects    # nine of the effects: effects/testdata/sonicpi.tsv
+//	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
 //
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
 // since, and is in Sonic Pi's own engine too. For effects, its LFUGens plug-in was built again
@@ -31,6 +32,7 @@ const (
 var commands = map[string]func(server, bool) error{
 	"synths":  synths,
 	"effects": throughEffects,
+	"samples": samplePlayers,
 }
 
 func main() {
@@ -39,6 +41,7 @@ func main() {
 	flag.StringVar(&s.plugins, "plugins", "", "the `folder` of its plug-ins, where it does not find them itself")
 	flag.StringVar(&s.compiled, "compiled", "", "the `folder` with Sonic Pi's compiled designs, in place of fetching them")
 	flag.StringVar(&s.wav, "wav", "", "a `folder` to keep the sounds in: Sonic Pi's and this module's")
+	flag.StringVar(&s.samples, "samples", "", "with samples: a `folder` with Sonic Pi's samples, to play each of them too")
 	record := flag.Bool("write", false, "write the file in testdata anew")
 	flag.Parse()
 	if err := run(s, flag.Arg(0), *record); err != nil {
@@ -50,7 +53,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths or effects")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, effects or samples")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {

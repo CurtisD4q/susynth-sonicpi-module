@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CurtisD4q/susynth-sonicpi-module/against/sound"
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects"
 	"github.com/CurtisD4q/susynth-sonicpi-module/effects/effectstest"
 )
@@ -38,7 +39,7 @@ func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
 		if s.Mended() {
 			continue
 		}
-		is := effectstest.Levels(s.Through(in))
+		is := sound.Levels(s.Through(in))
 		if len(is) != len(want[s.String()]) {
 			t.Errorf("%s: %d levels, and not %d", s, len(is), len(want[s.String()]))
 			continue
@@ -48,7 +49,7 @@ func TestTheseEffectsAreAsInSonicPi(t *testing.T) {
 			most = 1.5
 		}
 		for i, w := range want[s.String()] {
-			if d := is[i] - w; math.Abs(d) > most && max(is[i], w) > effectstest.Quiet+10 {
+			if d := is[i] - w; math.Abs(d) > most && max(is[i], w) > sound.Quiet+10 {
 				t.Errorf("%s: %+.1f dB from Sonic Pi's at %.1f s, side %d", s, d, float64(i/2)/10, i%2)
 			}
 		}
