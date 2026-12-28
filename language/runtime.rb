@@ -56,9 +56,9 @@ $__nosleep_exc = SusynthNoSleep.new
 class SusynthThread
   # part is the part of the set it plays as; old, whether it is of a run before
   # the last; still and still_at, how often it has gone on with its time not
-  # moving; did, how much it has done in the second did_in, and had, how much those
-  # did that it started; by, the thread of its part that started it (answer.rb)
-  attr_accessor :part, :old, :still, :still_at, :did, :did_in, :had, :by
+  # moving; work, how much it has done of late, and by, the thread of its part that
+  # started it (answer.rb)
+  attr_accessor :part, :old, :still, :still_at, :work, :by
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -389,7 +389,8 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
-  th.still, th.still_at, th.did, th.had = 0, at, 0, 0
+  th.still, th.still_at, th.work = 0, at, SusynthWork.new(0.0, 0.0, at, 0)
+  $__work += NOTE_WORK if parent
   th.part = __part_of(name, kind, parent)
   th.by = parent if parent && parent.part == th.part
   # a run starts at seed 0, as each run does in Sonic Pi; threads seed theirs
@@ -417,6 +418,7 @@ end
 
 def __finish(th)
   return unless th.alive
+  __ended(th)
   th.alive = false
   $__run.delete(th)
   $__waiting.each_value { |list| list.delete(th) }
@@ -867,11 +869,12 @@ def in_thread(name: nil, delay: 0, sync: nil, seed: nil, **_opts, &blk)
     return nil unless cur.old # one of this name is playing
     __finish(cur) # the set before's: the new one takes its place
   end
-  __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
+  th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
     sync(sync) if sync
     sleep(delay) if delay.to_f > 0
     blk.call
   end
+  th.block = blk # where it is in the set, for what is said of it
   nil
 end
 

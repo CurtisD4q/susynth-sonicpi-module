@@ -11,6 +11,9 @@ import (
 	"github.com/CurtisD4q/susynth/kit/lang"
 	"github.com/CurtisD4q/susynth/kit/lang/langtest"
 	"github.com/CurtisD4q/susynth/kit/modwire"
+	"github.com/CurtisD4q/susynth/kit/songmodel"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/effects"
 )
 
 // What every language is held to, as a reader.
@@ -129,11 +132,48 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		got != "2 true there is no sample :bd_house\n1 true there is no synth :saww: :beep plays instead" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect\n7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one\n7 true midi is not sent yet" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {
 		t.Errorf("a question that is none: %v", err)
+	}
+}
+
+// namer is the reader with the names of effects it gives, as susynth has it.
+type namer struct {
+	reader
+	t *testing.T
+}
+
+func (n namer) FXNames() []string {
+	a, err := n.Ask(modwire.Question{Ask: modwire.AskFXNames, Effects: []string{"reverb", "another_modules"}})
+	if err != nil {
+		n.t.Fatal(err)
+	}
+	return a.Names
+}
+
+// A set's comments put a loop or a bus through an effect by its name: the ones
+// this module has, and what susynth says others bring.
+func TestASetNamesTheEffects(t *testing.T) {
+	r := open(t)
+	a, err := r.Ask(modwire.Question{Ask: modwire.AskDescribe})
+	if err != nil || !slices.Contains(a.Can, modwire.CanFXNames) {
+		t.Errorf("it can %q (%v)", a.Can, err)
+	}
+	n := namer{r, t}
+	want := append(effects.Source.Names(), "another_modules")
+	slices.Sort(want)
+	if got := n.FXNames(); !slices.Equal(got, want) {
+		t.Errorf("the effects it names are %q, want %q", got, want)
+	}
+	set := songmodel.For(n, "# drums through echo phase 0.25 mix 0.6\n# bus hall reverb room 0.8\n# drums sends 0.8 to hall\n# drums through Some Plug-in\nlive_loop :drums do\n  sample :bd_tek\n  sleep 1\nend")
+	if len(set.Plugs) != 2 || !set.Plugs[0].Builtin || set.Plugs[0].Name != "echo" || set.Plugs[0].Opts["phase"] != 0.25 || set.Plugs[1].Builtin {
+		t.Errorf("a loop goes through %+v", set.Plugs)
+	}
+	if len(set.Buses) != 1 || set.Buses[0].FX != "reverb" || set.Buses[0].Bad != "" || len(set.Sends) != 1 || set.Sends[0].Bus != "hall" {
+		t.Errorf("its buses are %+v, and what is sent %+v", set.Buses, set.Sends)
 	}
 }
 
@@ -224,20 +264,20 @@ func TestWhatRunsOnIsStopped(t *testing.T) {
 // plays from its moment. It goes by what the set does: the same however it is asked.
 func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
 	const beside = "live_loop :beside do\n  play 9\n  sleep 0.25\nend\n"
-	const says = "more than 1000 notes and sleeps in one second, so it is stopped: make its sleeps longer"
+	const says = "it plays and sleeps more often than there is time to work out, so it is stopped: make its sleeps longer"
 	for what, c := range map[string]struct {
 		code, name string
 		line       int
 	}{
 		"a very short sleep":     {"live_loop :a do\n  play 60, release: 0.1\n  sleep 0.0001\nend", "live_loop :a: ", 5},
-		"many notes, no pause":   {"live_loop :a do\n  300.times { play 60 }\n  sleep 0.1\nend", "live_loop :a: ", 5},
+		"many notes, no pause":   {"live_loop :a do\n  900.times { play 60 }\n  sleep 0.1\nend", "live_loop :a: ", 5},
 		"a thread each time":     {"live_loop :a do\n  in_thread { 60.times { play 60; sleep 0.0001 } }\n  sleep 0.01\nend", "live_loop :a: ", 5},
 		"not in a loop of its":   {"sleep 0.5\nloop do\n  play 60\n  sleep 0.0001\nend", "", 8},
 		"beside its own threads": {"in_thread do\n  loop do\n    play 60\n    sleep 0.0001\n  end\nend\n8.times { play 50; sleep 0.5 }", "", 8},
 		"threads that go on":     {"define :again do\n  play 60\n  in_thread { sleep 0.0005; again }\nend\nagain", "", 7},
-		"a version that does so": {"live_loop :a do\n  2000.times { play 60; sleep 0.0001 }\nend", "live_loop :a: ", 5},
+		"a version that does so": {"live_loop :a do\n  9000.times { play 60; sleep 0.0001 }\nend", "live_loop :a: ", 5},
 	} {
-		r := open(t)
+		r, shut := opens(t)
 		if strings.Contains(what, "version") { // the one that worked comes back
 			run(t, r, lang.Run{Code: beside + "live_loop :a do\n  play 50\n  sleep 0.5\nend"})
 		}
@@ -246,7 +286,7 @@ func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
 		for at := 0.0; at < 4; {
 			g, err := r.Until(4, 0)
 			if err != nil {
-				t.Fatal(err)
+				t.Fatal(what, err)
 			}
 			for _, e := range g.Events {
 				switch {
@@ -264,26 +304,107 @@ func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
 			}
 			at = g.UpTo
 		}
-		if wrong != 1 || on < 15 || most > 1500 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
+		if wrong != 1 || on < 15 || most > 2000 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
 			t.Errorf("%s: %d times said, %d notes beside it, %d of its own, %d of the version before", what, wrong, on, most, back)
 		}
 		run(t, r, lang.Run{Code: beside, At: 4})
 		if got := plays(t, r, 5); len(got) != 5 {
 			t.Errorf("%s: and a good set plays %q", what, got)
 		}
+		shut()
 	}
-	// just under it, nothing is stopped: two loops, a version of one that catches up with
-	// 20 seconds of its past, and a second that begins with many threads
-	r := open(t)
-	const busy = "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend\nlive_loop :b do\n  play 1\n  sleep 0.002 * 1.5\nend\n"
-	run(t, r, lang.Run{Code: busy})
+	// eight at once are stopped together, and so are fifty threads: the drums do not
+	// wait for each in turn
+	for what, code := range map[string]string{
+		"eight loops":   "8.times do |i|\n  live_loop \"a#{i}\" do\n    play 60\n    sleep 0.0001\n  end\nend",
+		"fifty threads": "50.times { in_thread { loop { play 60; sleep 0.0001 } } }",
+	} {
+		r, shut := opens(t)
+		run(t, r, lang.Run{Code: beside + code})
+		wrong, last, most := 0, 0.0, 0
+		for _, l := range plays(t, r, 4) {
+			at, _ := strconv.ParseFloat(strings.Fields(l)[0], 64)
+			if strings.Contains(l, says) {
+				wrong, last = wrong+1, max(last, at)
+			}
+			if strings.Contains(l, " beep 60") {
+				most++
+			}
+		}
+		if wrong != map[string]int{"eight loops": 8, "fifty threads": 1}[what] || last > 0.01 || most > 1000 {
+			t.Errorf("%s: %d are stopped, the last at %v, after %d notes", what, wrong, last, most)
+		}
+		shut()
+	}
+}
+
+// What there is time for is not stopped, though it is much, and it plays the same
+// whenever it is run: many bare sleeps, busy loops beside each other, many notes at
+// one moment, and a new version of a loop that catches up with a long past.
+func TestABusySetIsLeftAlone(t *testing.T) {
+	const ramp = "in_thread do\n  550.times { play 60, amp: 0.1; sleep 0.001 }\nend\n"
+	for what, code := range map[string]string{
+		"bare sleeps":           "use_bpm 120\nlive_loop :a do\n  set :x, tick\n  sleep 0.002\nend\nlive_loop :b do\n  play 60\n  sleep 1\nend",
+		"three loops":           "use_bpm 120\n3.times do |i|\n  live_loop \"a#{i}\" do\n    play 60 + i, release: 0.1\n    sleep 0.01\n  end\nend",
+		"two ramps":             ramp + ramp,
+		"900 notes at once":     "live_loop :a do\n  900.times { play 60 }\n  sleep 1\nend",
+		"short threads":         "live_loop :a do\n  30.times { |i| in_thread { sleep i * 0.01; play 60; sleep 0.0001; play 61 } }\n  sleep 1\nend",
+		"a pass of 2400 sleeps": "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend",
+		"woken by one another":  "live_loop :a do\n  cue :x\n  sleep 0.005\nend\n8.times { |i| live_loop(\"b#{i}\") { sync :x; play 60 } }",
+		"a hundred quiet loops": "100.times { |i| live_loop(\"a#{i}\") { play 60; sleep 0.25 } }",
+	} {
+		var first []string
+		for _, from := range []float64{0, 0.25, 0.5, 0.75} {
+			r, shut := opens(t)
+			run(t, r, lang.Run{Code: "live_loop :beside do\n  play 9\n  sleep 0.25\nend"}) // a set plays already
+			plays(t, r, 1)
+			run(t, r, lang.Run{Code: code, At: 1 + from})
+			notes := 0
+			var got []string
+			for _, l := range plays(t, r, 5+from) {
+				if strings.Contains(l, "stopped") || strings.Contains(l, "mistake") {
+					t.Errorf("%s, run at %v: %s", what, 1+from, l)
+				}
+				if at, rest, _ := strings.Cut(l, " "); strings.Contains(rest, " beep 6") {
+					notes++
+					x, _ := strconv.ParseFloat(at, 64)
+					got = append(got, fmt.Sprintf("%.2f %s", x-from, rest))
+				}
+			}
+			if notes == 0 {
+				t.Errorf("%s: no notes", what)
+			}
+			if first == nil {
+				first = got
+			} else if len(got) != len(first) {
+				t.Errorf("%s: %d notes run at %v, and %d run at 1", what, len(got), 1+from, len(first))
+			}
+			shut()
+		}
+	}
+	// a version that catches up with 20 seconds of its past
+	r, shut := opens(t)
+	defer shut()
+	const long = "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend\n"
+	run(t, r, lang.Run{Code: long})
 	plays(t, r, 20)
-	run(t, r, lang.Run{Code: busy + "# again\n", At: 20})
+	run(t, r, lang.Run{Code: long + "# again\n", At: 20})
 	for _, l := range plays(t, r, 24) {
 		if strings.Contains(l, "stopped") || strings.Contains(l, "version") {
 			t.Error(l)
 		}
 	}
+}
+
+// opens is open for one of many, that is let go as it is done with: each has
+// some 150 MB.
+func opens(t *testing.T) (reader, func()) {
+	t.Helper()
+	r, err := opened()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r, func() { r.Close() }
 }
 
 // Many notes come a part at a time, and each answer is quick to give.

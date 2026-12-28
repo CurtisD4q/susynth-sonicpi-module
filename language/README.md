@@ -78,10 +78,11 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
   and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
   computer plays the same notes.
-- **More than 1000 notes and sleeps in one second,** of all its loops together, is more than can be worked out in
-  time: a loop with a very short sleep would have the whole set late, and so silent. What does the most of it is stopped, and
-  said with its line, and the rest plays on. It goes by the set's own time and by a count. The busiest of Sonic Pi's examples
-  plays 26 notes in a second.
+- **More than there is time to work out:** a loop with a very short sleep would have the whole set late, and so silent.
+  Where a set asks for more than 8000 sleeps' work in a second, a note being the work of four, the loops and threads that
+  ask for the most are stopped, and said with their line, until the rest does not. It goes by what each did over the last
+  second of the set's own time, and by a count, so that a set plays the same whenever and wherever it is run. Many notes at
+  one moment stop nothing: they are caught up with. The busiest of Sonic Pi's examples asks for some 300.
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.
@@ -91,6 +92,9 @@ susynth's editor plays a set so with susynth's own voices and samples: Sonic Pi'
 
 - `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
   sent. Each is said once as the set plays, and by `check`.
+- **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
+  `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
+  in beats, and frequencies in Hz.
 - **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
   set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
   a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or
