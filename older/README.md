@@ -1,14 +1,15 @@
 # What the older program plays
 
 What [`susynth-sonicpi`](https://github.com/CurtisD4q/susynth-sonicpi) 1.4.1 plays for the 34
-examples that come with Sonic Pi, written down before any of it moves here. Sonic Pi as a language
-in this module is compared with it. Nothing in this folder is in the module that is given out.
+examples that come with Sonic Pi, written down before any of it moved here. Sonic Pi as a language
+in this module ([`language/`](../language)) is compared with it. Nothing in this folder is in the module that is given out.
 
 | File | What it is |
 | --- | --- |
 | `notes.tsv` | for each example, a SHA-256 of the list of its notes: 120 seconds of when, which synth or sample, its pitch and options |
 | `sound.tsv` | for each, a SHA-256 of its sound: a WAV file of the same 120 seconds, 48 kHz, stereo, 24 bits |
 | `levels.tsv` | for each, a SHA-256 of the list of its levels: how loud each second is, left and right, to a hundredth of a dB |
+| `language.tsv` | for each, a SHA-256 of what the language here can say of the older program's notes, and one of the language's own notes, or `the same` |
 | [`EXAMPLES.md`](EXAMPLES.md) | which examples have random numbers, with_fx, options that slide, and samples |
 | `*.go` | the script that makes all of it, and checks it |
 
@@ -25,13 +26,13 @@ processor. A check takes about 4 minutes on 2 cores, and 2 GB of disk while it r
 go run ./older check                    # makes it all again and compares: ends with 1 when anything differs
 go run ./older notes -work /tmp/older   # writes the lists of notes to /tmp/older/notes, to read: a minute
 go run ./older check -work /tmp/older   # a check that keeps notes/, levels/ and sound/ in /tmp/older
-go run ./older make                     # writes this folder's checksums anew
+go run ./older make                     # writes this folder's checksums anew, but for language.tsv
+go run ./older language                 # holds the language here to the older program's notes: a minute and a half
 go run ./older voices                   # holds this module's synths against the older program's: 3 minutes
 ```
 
 The folder after `-work` is a new or empty one, and has to be outside this repository. The check says which
-examples differ, and whether in the notes, the sound or how loud it is. It cannot say which note: for that,
-write the lists out and compare them by hand (`diff`) with those the language here gives.
+examples differ, and whether in the notes, the sound or how loud it is. It cannot say which note.
 
 Each run clones both repositories afresh, builds the program, and plays with an empty home folder.
 `check` and `make` also hold the first 16 seconds of the notes against those the older program's own
@@ -90,22 +91,68 @@ the set gave it. The rest are in `internal/rubyvm/runtime.rb`. `id` counts the s
 The other lines: `thr+` and `thr-` (a loop or thread begins, and ends), `ran`, `bpm`, `cue`, `log` (what the
 set prints) and `err` (a loop stopped with a mistake: its line, its name and what Ruby said).
 
-## Where the older program is not right
+## The language here, against those notes
 
-It is written down as it plays, and it is not Sonic Pi. Two things were seen, by reading the
-example, the older program and Sonic Pi at the commit above. The language here should do as
-Sonic Pi does, and will then differ from these files in just these two examples:
+`go run ./older language` builds the language of this tree, asks it for the same 120 seconds of each example,
+writes what it answers in the older program's lines, and compares the two. It says for each example that differs
+which notes, from which line of the set, when, and by how much, and ends with 1 when anything is not as
+`language.tsv` says: also when a note that was wrong is right. It needs node as well (the workflow has 22) and npm's
+registry, as building the language does.
 
-- **`algomancer/sonic_dreams`: two of its loops stop,** after 57 and 97 seconds. It shuffles the letters
-  of a word, given as a string and as a symbol. Sonic Pi can (`shuffle` of `String` and `Symbol` in its
-  `core.rb`); the older program says `undefined method 'to_a'`. Its first 57 seconds can be compared.
-- **`magician/ambient`: it plays samples of every kind.** It asks for the names of one group of samples,
-  `ambi`, and the older program's `sample_names` does not look at the group. Of the 82 samples it plays 5
-  are in it. When each sounds, its pan and its cutoff should be the same, and which it is will not be.
+```sh
+go run ./older language -work /tmp/l    # keeps notes/, language/ and differences/ in /tmp/l, to read
+go run ./older language -write          # writes language.tsv anew, after a change that is meant
+```
 
-So for these two the lists have to be compared by hand: their checksums will not agree.
+The tables of random numbers are not in this module. The command takes them from the older program's
+clone (`internal/rubyvm/randstream`) and builds a reader with them, in the folder it works in. The reader
+that is given out has other numbers, and makes other choices.
+
+**30 of the 34 have the same notes**, by a checksum of what both say. Among them are the six whose set names
+something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
+and `blockgame`. A name that is left out is still in the notes.
+
+| What differs | Which notes | By how much | Who is right |
+| --- | --- | --- | --- |
+| `sorcerer/lorezzed` | all 58 of the synth in line 13 | each 48 ms late in the language | the older program |
+| `sorcerer/rerezzed` | all 16 of the synth in line 11 | each 40 ms late in the language; so the last is at 120 s, and out of what is compared | the older program |
+| `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
+| `magician/ambient` | all 81 samples (line 16) | another sample; when, pan, cutoff and rate are the same | the language |
+
+Who is right was read in Sonic Pi's source, at the commit above:
+
+- **`lorezzed` and `rerezzed`** begin each round with `sleep -t`. In Sonic Pi a `sleep` of less than nothing puts the
+  thread's time back (`sleep` in `lang/core.rb`), and what follows sounds at that time. The language here
+  plays what is asked for before the time it has reached at that time instead.
+- **`sonic_dreams`** shuffles the letters of a word, given as a string and as a symbol. Sonic Pi can (`shuffle`
+  of `String` and `Symbol` in its `core.rb`); the older program says `undefined method 'to_a'`, and two of its loops
+  stop. Its first 57 seconds are the same in both.
+- **`ambient`** asks for the names of one group of samples, `ambi`. Sonic Pi gives the group's names in the order of the
+  alphabet (`sample_names` in `lang/sound.rb`), as the language does; the older program does not look at the group. The 81 picks
+  were also worked out apart from both programs, from Sonic Pi's `rand-stream.wav` and its rules, and are the language's.
+
+### What the language cannot say
+
+It answers with susynth's events (`lang.Event`), and these columns of the older lists are not in them. They are taken out of
+both sides, so nothing is known of them from this:
+
+- `control` (`c`): that a sound is changed while it plays, and to what;
+- `with_fx` (`f`, `fc`), `id`, `bus` and `parent`: which effects there are, and which sound goes through which;
+- `thr+`, `thr-`, `cue`, `ran` and the run;
+- what the set gave for an option where the program works out another value (`o_cutoff` beside `cutoff`): the value it
+  worked out is compared;
+- when a thing is printed or a mistake is made. The older lists have no time for these: what is printed is compared in its order, up
+  to the last sound.
+
+The loop is not in the checksum. The language names those the set names in so many words, and the command holds each of
+their sounds to be of the same loop; a sound of any other thread it gives to the part that started it. What each side
+warns of by itself is left out as well. Of what an event says besides, the level and the length are held to be what the
+options make.
+
+A time is compared to a millionth of a second, any other number to five places.
 
 ## Whose they are
 
-The script is this repository's, GPL-3.0. `THIRD-PARTY.md` has what Sonic Pi's page says of the examples,
+The script is this repository's, GPL-3.0. The tables of random numbers are Sonic Pi's: they are fetched for the
+comparison, and none is kept here. `THIRD-PARTY.md` has what Sonic Pi's page says of the examples,
 and `EXAMPLES.md` who coded each.

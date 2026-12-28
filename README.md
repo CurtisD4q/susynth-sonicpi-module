@@ -60,7 +60,7 @@ susynth modules add dist/sonicpi
 | `voices/` | the sound of 37 of Sonic Pi's synths, which is not in the module yet: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out |
 | `RELEASE-NOTES.md` | the text of the next release; its first line names the version, and `release-notes.sh` checks it |
 | `effects/testdata/sound.txt` | a hash of every effect's sound |
-| `older/` | checksums of what the older program plays for Sonic Pi's 34 examples, to compare the language with. Not in the module |
+| `older/` | checksums of what the older program plays for Sonic Pi's 34 examples, and how the language here compares with it. Not in the module |
 
 ## The sound must not change
 
