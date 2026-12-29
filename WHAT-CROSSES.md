@@ -13,7 +13,7 @@ what is there. It is not legal advice, and draws no conclusion about any licence
   that is where the lines and the layout of the shared memory are defined. The kit is susynth's own code, under
   Apache-2.0. None of the effects are in susynth, but two small pieces of code and one table are in both
   (see "What the two have in common").
-- **That is so of the effects, which are what is given out.** Sonic Pi the language, which is not given out yet, runs in the
+- **That is so of the effects.** Sonic Pi the language, which is in the module from 0.2.0 on, runs in the
   same program, in a process of its own, and more passes for it: **the text of a set goes to it, and notes and words come
   back.** Its synths and samples run in it too, in a third process: **notes go to it, and sound comes back.** The parts that
   follow are of the effects; the last two are of the language and its sounds.
@@ -132,7 +132,7 @@ Nothing in the lines or the memory is of Sonic Pi's but the names of the effects
 ## Sonic Pi the language
 
 `language/` builds `reader.wasm`: Ruby, with Sonic Pi's words, as one WebAssembly file under this module's
-GPL-3.0. **It is not in any release.** `./build.sh whole` makes a module with it, which a susynth later than 2.0.3 takes.
+GPL-3.0. It is in the module from 0.2.0 on, which susynth takes from 2.1.0 on.
 
 **It runs in this module's helper, and not in susynth.** By the owner's decision of 27 December 2026, and as the code is
 built. susynth starts the same program a second time, with one argument, the word `language`. That process runs
@@ -189,8 +189,8 @@ susynth  close    2
 
 ## Sonic Pi's synths and samples
 
-`voices/` has the synths and the sample player, and `samples.zip`, beside the helper in the whole module, the samples. **They
-are not in any release either.** susynth starts the same program a third time for them, with the word `voices`. That
+`voices/` has the synths and the sample player, and `samples.zip`, beside the helper, the samples. They
+are in the module from 0.2.0 on too. susynth starts the same program a third time for them, with the word `voices`. That
 process sounds the notes that the language gave. susynth has none of the synths, and does not open `samples.zip` but to
 hold it to its SHA-256.
 
