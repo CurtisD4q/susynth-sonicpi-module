@@ -935,16 +935,22 @@ func TestANameThatIsNobodysIsSilent(t *testing.T) {
 	same(t, "as it plays", plays(t, r, 1), []string{"0 tempo 60", "0 main said: there is no synth :nosynth: it is silent", "0 main mykick 60", "0 main beep 61"})
 }
 
-// A sample by its file's path is the one of that name in susynth's samples
-// folder, and one that is not there is said.
+// A sample by its file's path is the person's own of that name in susynth's samples
+// folder, as susynth names a file. One that is not there is silent, and said: a sample
+// of Sonic Pi's that has the name does not stand in for it.
 func TestASampleByItsPath(t *testing.T) {
 	r := open(t)
-	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\break.FLAC\", 2\n2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nsample \"/x/samples\", \"kick\"\nplay 61"
-	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break"}, Lengths: []float64{2.5}})
-	const why = ": a set reads no files. Put it in susynth's samples folder, and it plays by its name, here too; it is skipped"
-	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main break 60",
-		`0 main said: sample "~/loops/nosuch.wav"` + why, `0 main said: sample "~/loops/"` + why, `0 main said: sample "/x/samples"` + why, "0 main beep 61"})
-	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/break.wav'\nsample :break\nsample '/x', 'kick'"})
+	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\My Break#2.FLAC\", 2\n" +
+		"2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nsample \"/x/samples\", \"kick\"\nsample \"/x/bd_tek.wav\"\n" +
+		"with_sample_bpm(\"/x/break.wav\") { puts current_bpm }\nwith_sample_bpm(\"/x/bd_tek.wav\") { puts current_bpm }\nplay 61"
+	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break", "my_break_sharp_2", "bd_tek"}, Lengths: []float64{2.5, 1}})
+	why := func(path, name string) string {
+		return `0 main said: sample "` + path + `": a set reads no files. Put it in susynth's samples folder, and it plays, by this path or as :` + name + "; it is silent"
+	}
+	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main my_break_sharp_2 60",
+		why("~/loops/nosuch.wav", "nosuch"), why("~/loops/", "loops"), why("/x/samples", "samples"), why("/x/bd_tek.wav", "bd_tek"),
+		"0 main said: 24.0", "0 main said: 60.0", "0 main beep 61"})
+	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/My Break.wav'\nsample :break\nsample '/x', 'kick'\nuse_sample_bpm 'a/b.wav'"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -953,8 +959,9 @@ func TestASampleByItsPath(t *testing.T) {
 		got = append(got, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
 	}
 	same(t, "foreseen", got, []string{
-		`1 true sample "/x/break.wav": a set reads no files. This plays the one named break in susynth's samples folder, and is skipped where there is none`,
+		`1 true sample "/x/My Break.wav": a set reads no files. This plays the one named my_break in susynth's samples folder, and is silent where there is none`,
 		`3 true sample "/x": a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play`,
+		`4 true sample "a/b.wav": a set reads no files. This plays the one named b in susynth's samples folder, and is silent where there is none`,
 	})
 }
 

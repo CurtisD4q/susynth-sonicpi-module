@@ -138,8 +138,8 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
-- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the one of that name in susynth's samples folder (`break`), for
-  a set reads no files. One that is not there is said, and skipped.
+- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the person's own of that name in susynth's samples folder, for
+  a set reads no files: `break`, and `my_break` for `My Break.wav`. One that is not there is silent, and it is said; a sample of Sonic Pi's by that name does not stand in for it.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
   in beats, and frequencies in Hz.
