@@ -761,8 +761,8 @@ func TestTheEffectsOfASet(t *testing.T) {
 			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
 		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
 			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},
-		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  sleep 0.5\n  kill s\nend", 4, []string{
-			"0 reverb 1 into 0", "0 main 60 into 1", "1 change 2 cutoff=90 note_slide=2 note=65", "1 change 1 mix=0.2 mix_slide=1", "2 change 2 kill=1", "2 effect-end 1"}},
+		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  control s, note: 70\n  sleep 0.5\n  kill s\nend", 4, []string{
+			"0 reverb 1 into 0", "0 main 60 into 1", "1.005 change 2 cutoff=90 note_slide=2 note=65", "1.005 change 1 mix=0.2 mix_slide=1", "1.01 change 2 note=70", "2 effect-end 1", "2.005 change 2 kill=1"}},
 		{"one that is none, and one that needs more", "with_fx :nosuch do\n  play 60\nend\nwith_fx :record do\n  play 61\nend", 1, []string{
 			"0 with_fx :nosuch isn't available in susynth; the block plays without it", "0 main 60 into 0",
 			"0 with_fx :record isn't available in susynth; the block plays without it", "0 main 61 into 0"}},

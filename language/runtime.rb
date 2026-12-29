@@ -62,6 +62,8 @@ class SusynthThread
   # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
   # by, the thread of its part that started it; stopped, for having done too much
   attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
+  # how often it has changed each sound since it last slept (__change_at)
+  attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
   attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
@@ -553,6 +555,7 @@ def sleep(beats)
   else
     th.time += b * 60.0 / th.ctx[:bpm] / th.ctx[:density]
   end
+  th.deltas = nil unless b.zero?
   # Sonic Pi lets time go backwards (a negative sleep) and a sleep inside
   # time_warp only moves that block's time: neither hands control back.
   return nil if b.negative? || th.ctx[:warp]
@@ -568,6 +571,7 @@ $__last_cue = {}
 def sync(*names, **_opts)
   th = __need_thread("sync")
   th.slept = true
+  th.deltas = nil
   name = names.first.to_s.sub(/\A:/, "").to_sym
   key = [th.deck, name]
   if __pattern?(name)
@@ -2486,7 +2490,7 @@ def time_warp(times = 0, params = nil, &blk)
   times = [times] if times.is_a?(Numeric)
   params ||= times
   ps = params.to_a
-  base, old = th.time, th.ctx[:warp]
+  base, old, deltas = th.time, th.ctx[:warp], th.deltas
   th.ctx[:warp] = true
   times.to_a.each_with_index do |d, i|
     th.time = base + d.to_f * 60.0 / th.ctx[:bpm] / th.ctx[:density]
@@ -2500,7 +2504,7 @@ def time_warp(times = 0, params = nil, &blk)
   nil
 ensure
   if th
-    th.time = base
+    th.time, th.deltas = base, deltas
     th.ctx[:warp] = old
   end
 end

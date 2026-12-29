@@ -329,13 +329,22 @@ def __event(kind, name, o, th, line, delay = 0.0)
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
     opts = __options(o, th.ctx[:bpm])
     opts["note"] = o[:n] if o[:n]
-    __push(th.time, { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
+    __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
   when "osc" then __undone("osc", "osc is not sent yet")
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
   nil
+end
+
+# __change_at is when a change of a sound is heard: as in Sonic Pi 5 ms after it is asked for, and each
+# further one of the same sound, before the thread sleeps, 5 ms after the one before. So
+# one that jumps and then one that slides are two.
+CONTROL_DELTA = 0.005
+def __change_at(th, id)
+  n = (th.deltas ||= {})[id] = (th.deltas[id] || 0) + 1
+  th.time + n * CONTROL_DELTA
 end
 
 # __fx_give tells susynth of an effect that something is to play into, and of those
@@ -386,7 +395,7 @@ def __fx_change(fx, num, bpm)
   opts = __fx_opts(fx.name, num, bpm)
   fx.opts.merge!(opts.except("kill"))
   return if opts.empty? || !fx.given
-  __push($__cur.time, { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
+  __push(__change_at($__cur, fx.id), { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
 end
 
 # ---- run, until, came, stop --------------------------------------------------------
