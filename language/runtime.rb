@@ -1953,8 +1953,8 @@ end
 # what a new version of a loop opens as it catches up is told with the first note
 # that is heard. again is the one that took its place, where a loop whose effect
 # has ended comes back. sounds is the part that has played into it, or true where that
-# has been said to be several. at is when it opens, and set its options as the set has them.
-SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at, :set)
+# has been said to be several. at is when it opens, set its options as the set has them, and last when the last sound in it is.
+SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at, :set, :last)
 
 # Which options go by the tempo is Sonic Pi's own list (names.txt, tempo.rb); all others are
 # in seconds at any tempo. beats are a sound's options that do, slides those of them that
