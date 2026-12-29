@@ -7,6 +7,9 @@ written in Sonic Pi's own words, in files that end in `.rb`. Up to 0.1.1 it held
 > `// keys through reverb`, or if you make songs from a plan (`susynth compose` and `part`), yourself or with
 > an AI agent. Those need the [Glicol module](https://github.com/CurtisD4q/susynth-glicol-module) as well.
 
+**It is for Linux, and needs susynth 2.1.0.** Update susynth first, and then [add the module](#add-it). For susynth 2.0.3 there is
+module 0.1.1, with the effects alone.
+
 ## What is new since 0.1.1
 
 **The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
@@ -50,22 +53,23 @@ of noise in Sonic Pi. Here they do not. Nor do the synths `fm`, `mod_fm` and `ro
 [README](https://github.com/CurtisD4q/susynth-sonicpi-module#where-an-effect-is-not-as-in-sonic-pi) says which,
 and what else is not as in Sonic Pi.
 
-To have the sound of before, keep 0.1.1. To change to this one, if you have an older one:
-
-```
-susynth modules add -replace sonicpi
-```
+To have the sound of before, keep 0.1.1.
 
 ## Add it
 
-Download `sonicpi-0.2.0.tar.gz` from this release, then:
+1. Update susynth to 2.1.0 or newer. `susynth version` says which you have.
+2. Download `sonicpi-0.2.0.tar.gz` from this release, and where you put it:
 
 ```
 tar xzf sonicpi-0.2.0.tar.gz
 susynth modules add sonicpi
 ```
 
-The download is about 60 MB, most of it Ruby and the samples. Go is not needed. The folder and the download can then be deleted.
+If you have an older one of this module, the last line is `susynth modules add -replace sonicpi`.
+
+The download is 63 MB, most of it Ruby and the samples, and takes 90 MB once it is added. susynth then compiles the
+language for your computer, once, which took 11 to 17 seconds where it was tried, and keeps that in another 79 MB. Go is not needed. The folder and
+the download can be deleted afterwards.
 
 ## What it is
 
@@ -85,8 +89,14 @@ The language, the synths and the samples are new, and above.
 
 ## Which susynth it needs
 
-One newer than 2.0.3. An older one does not take this module, and says so; with one from 2.0.0 on, module 0.1.1 still
-gives you the effects as they were.
+2.1.0 or newer. susynth 2.0.3 does not take this module, and what you had stays as it was. It says:
+
+```
+susynth: … is not added: module.json is not read: json: unknown field "voices"
+```
+
+Update susynth, and add it again. To stay with 2.0.3, use
+[module 0.1.1](https://github.com/CurtisD4q/susynth-sonicpi-module/releases/tag/v0.1.1), which has the effects as they were and not the language.
 
 ## Before you add it
 
@@ -95,7 +105,8 @@ asks for an effect, a language or a sound of it, and it runs with your rights on
 susynth refuses it if it is not the file `module.json` names by its SHA-256; that does not show
 who made it.
 
-**Linux only**, on amd64 and arm64. On macOS and Windows a set that uses an effect is not played.
+**Linux only**, on amd64 and arm64: the language, its synths and samples, and the effects. On macOS and Windows a set in a `.rb` file or one
+that uses an effect is not played.
 
 **A set is shut in.** What runs a `.rb` set has no files, no programs and no internet.
 
