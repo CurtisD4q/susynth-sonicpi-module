@@ -977,7 +977,6 @@ func TestAsSonicPiDoes(t *testing.T) {
 // Words of Sonic Pi's whose answers can be told by reading its code: what a block is
 // handed, what counts as yes, and what comes back.
 func TestWhatWordsAnswer(t *testing.T) {
-	r := open(t)
 	for what, c := range map[string]struct {
 		code string
 		want []string
@@ -1000,6 +999,7 @@ func TestWhatWordsAnswer(t *testing.T) {
 		"from a number to it":   {`puts line(70, 70), range(3, 3), range(3, 3, inclusive: true), line(70, 71, steps: 1)`, []string{"0 main said: (ring ) (ring ) (ring ) (ring 70.0)"}},
 		"not whole numbers":     {`puts range(8, 5), range(2, 7, 2), range(0, 0.9, step: 0.3), range(3, 1, inclusive: true), (ring 7, 8) + 2, (ring 7, 8) - 2, (ring 7, 8).scale(2), (ring 7) + (ring 8)`, []string{"0 main said: (ring 8.0, 7.0, 6.0) (ring 2.0, 4.0, 6.0) (ring 0.0, 0.3, 0.6) (ring 3.0, 2.0, 1.0) (ring 9.0, 10.0) (ring 5.0, 6.0) (ring 14.0, 16.0) (ring 7, 8)"}},
 	} {
+		r := open(t)
 		run(t, r, lang.Run{Code: c.code})
 		got := plays(t, r, 4)
 		if len(got) > 0 && got[0] == "0 tempo 120" {
@@ -1013,7 +1013,6 @@ func TestWhatWordsAnswer(t *testing.T) {
 // seconds at any tempo, a sample's envelope too. (240 beats a minute: a beat is a quarter of a second.)
 func TestWhatGoesByTheTempo(t *testing.T) {
 	type is map[string]float64
-	r := open(t)
 	for what, c := range map[string]struct {
 		code string
 		want []is // of each sound and change, what is looked at; -1 is not told
@@ -1033,6 +1032,7 @@ func TestWhatGoesByTheTempo(t *testing.T) {
 		"an effect with none given": {`with_fx(:echo, slide: 2, decay: 4) { play 60 }`, []is{{"phase": 0.0625, "max_phase": 0.5, "decay": 1, "phase_slide": 2, "slide": -1}, {}}},
 		"one whose decay is none":   {`with_fx(:flanger, decay: 4) { play 60 }`, []is{{"phase": 1, "decay": 4}, {}}},
 	} {
+		r := open(t)
 		run(t, r, lang.Run{Code: "use_bpm 240\n" + c.code, Voices: []string{"beep"}})
 		g, err := r.Until(1, 0)
 		if err != nil {
