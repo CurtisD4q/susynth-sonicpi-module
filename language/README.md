@@ -151,8 +151,14 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   (`sleep x`, with `x` below 0).
 - **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
   state no licence (`THIRD-PARTY.md`).
-- What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:
-  a set's comment lines do that in susynth.
+- **Left out on purpose,** and each said as the set plays, most of them by `check` too: `onset:` and `onset_slices` (the whole sample plays); live sound
+  (`live_audio`, `:sound_in`); `use_bpm :midi` (the set's own tempo goes on) and what comes from a gamepad; what reads a file (`run_file`, `load_example`,
+  `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `use_plugin`), which a set's
+  comment lines do in susynth.
+
+**Held to Sonic Pi's own code.** On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
+its documentation and the 34 sets that come with it, for a minute each, with the same tables of random numbers, and what they asked to be sounded was compared: every note, its time, its options and the
+effects it goes through. All 34 have the same sounds, but for the first of `lorezzed`, which asks for one before the set begins.
 
 ## Notes, as susynth gets them
 
