@@ -735,6 +735,88 @@ tuplets([60, [61, 62], [63, 64, 65]], swing: 0.1) { |n| play n }`})
 		"0 main beep 60", "0.5 main said: 0.5 8 1", "1 main beep 61", "1.6 main beep 62", "2 main beep 63", "2.333 main beep 64", "2.667 main beep 65"})
 }
 
+// said is a set's sounds with the options named, and what it prints.
+func said(t *testing.T, code string, to float64, options ...string) (out []string) {
+	t.Helper()
+	r := open(t)
+	run(t, r, lang.Run{Code: code, Voices: []string{"beep", "saw"}, Samples: []string{"break"}, Lengths: []float64{4}})
+	for upTo := 0.0; upTo < to; {
+		g, err := r.Until(to, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			if e.Kind == lang.EventTempo {
+				continue
+			}
+			line := fmt.Sprintf("%v %s%s", math.Round(e.At*1000)/1000, e.Voice, e.Text)
+			if e.Kind == lang.EventNote && e.Drum == "" {
+				line += fmt.Sprint(" ", e.Pitch)
+			}
+			for _, o := range e.Options {
+				if slices.Contains(options, o.Name) || e.Kind == lang.EventChange {
+					line += fmt.Sprintf(" %s=%v", o.Name, math.Round(o.Value*1000)/1000)
+				}
+			}
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// Each is as Sonic Pi's own code has it (lang/sound.rb, lang/core.rb, lang/western_theory.rb and core.rb at 68a38d0).
+func TestTheWordsOfSonicPi(t *testing.T) {
+	envelope := []string{"attack", "decay", "sustain", "release"}
+	for _, c := range []struct {
+		what, code string
+		to         float64
+		options    []string
+		want       []string
+	}{
+		{"a pattern is held up to the next note", "play_pattern [60, 62]\nplay_pattern_timed [60, 62, 64], [0.5, 0.25], cutoff: 80", 4, envelope, nil},
+		{"or as long as that with its fades", "play_pattern_timed [60, 62], 0.5, release: 0.1\nplay_pattern_timed [60], 1, { attack: 0.2 }\nplay_pattern_timed [60], 1, sustain: 0.3\nplay_pattern_timed [60, 61, 62], 0.1, amp: [1, 0.5], release: 0.05", 4, append(envelope, "amp"), nil},
+		{"duration", "play 60, duration: 2\nplay 60, duration: 2, attack: 0.5, release: 0.1\nplay 60, duration: 0.5\nplay 60, duration: 3, sustain: 1\nsample :break, duration: 2, release: 0.5\nsample :break, release: nil", 1, envelope, nil},
+		{"a chord shares its level", "play [60, 64, 67, :r]\nplay chord(:c4, :major), amp: 1.5\nsynth :saw, notes: [60, 62]", 1, []string{"amp"}, nil},
+		{"a chord is changed to another", "c = play [60, 64, 67], amp: 3\nsleep 1\ncontrol c, notes: [50, 52], amp: 1.5\ncontrol c, note: 40\ncontrol c, amp: 2", 2, nil, nil},
+		{"the last sound is changed", "play 60\nsleep 1\ncontrol note: 62\nplay(70) { |s| sleep 1; control s, note: 71 }\nsleep 0.5\nplay 50", 3, nil, nil},
+		{"every option is told", "synth :saw, note: 60, note_slide: 1, note_slide_shape: 3, note_slide_curve: 2, phase_offset: 0.5, amp_slide_shape: 5", 1,
+			[]string{"note_slide", "note_slide_shape", "note_slide_curve", "phase_offset", "amp_slide_shape"}, nil},
+		{"degrees", "puts chord_degree(:i, :c4, :major), chord_degree(6, :c4, :major, 7), chord_degree(:ix, :c4, :major, 3), chord_degree(1, :c4, :major, 3, invert: 1)\nputs degree(:aiv, :c4, :major), degree(:ix, :c4, :major), degree('3', :c4, :minor), degree('dd5', :c4, :major), chord_invert([60, 64, 67], -1), note(:c4, octave: 2)", 1, nil, nil},
+		{"what is made of a ring", "r = (ring 1, 2, 3)\nputs r.map { |x| x * 2 }, r.map { |x| x }[4], r.select(&:odd?), r + 1, r * 2, r.reflect(2), r.mirror(2), (ramp 1, 2).map { |x| x }[9]\nputs [:c4, :e4, nil].ring.invert_around(:c4), r.sort_by { |x| -x }, r.take(5), r.empty?", 1, nil, nil},
+		{"a loop is given what it gave", "live_loop :a, init: 5 do |x|\n  puts x\n  sleep 1\n  x * 2\nend\nlive_loop(:b, auto_cue: false) { |x| puts x; sleep 2 }\nin_thread { sync :b; puts :never }", 2.5, nil, nil},
+		{"swing", "4.times { with_swing(shift: 0.1, pulse: 2) { play 60 }; sleep 0.25 }\nwith_swing(0.2, 1, :other) { play 61 }", 2, nil, nil},
+		{"settings", "use_cent_tuning 50\nplay 60\nuse_arg_bpm_scaling false\nwith_bpm(120) { play 60, release: 1; puts sample_duration(:break) }\nclear\nplay 60\nset_control_delta! 0.1\ns = play 60\ncontrol s, note: 61\nin_thread { use_synth :saw; reset; play 63 }", 1, envelope, nil},
+		{"what is not here", "use_bpm :midi, 'x', quantum: 8\nuse_tuning :just\nputs sample_buffer(:break).onset_slices[0][:finish], sample_buffer(:break).slices(4)[1][:start]\nplay 60", 1, nil, nil},
+	} {
+		same(t, c.what, said(t, c.code, c.to, c.options...), c.want)
+	}
+}
+
+// What is not here, and a word nobody knows, are said before the set is played.
+func TestWhatIsForeseen(t *testing.T) {
+	r := open(t)
+	for _, c := range []struct {
+		code string
+		want []string
+	}{
+		{"use_bpm :midi, 'x'\nlive_loop :a do\n  sync '/gamepad*/a'\n  sample :x, onset: 1\nend", nil},
+		{"define(:mine) { play 60 }\ndef other = 1\nmine\nother\nplay notte\nplai 60\nx = 5\nplay x", nil},
+		{"class A\n  attr_reader :b\n  def c = b\nend\nnobody", nil},
+		{"play_chord [1]\nputs rand, line(1, 2), it\nloop { sleep 1 }\n[1].each { puts it }", nil},
+	} {
+		var got []string
+		h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: c.code})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range h.Mistakes {
+			got = append(got, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+		}
+		same(t, c.code, got, c.want)
+	}
+}
+
 // A set can go back in time, and what it plays then is at that time, however it
 // is asked for (songs_test.go has such sets too).
 func TestASleepBelowZero(t *testing.T) {

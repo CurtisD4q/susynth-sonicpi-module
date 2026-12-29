@@ -67,7 +67,7 @@ class SusynthThread
   # the effect it began in, and that of the block it is to go on with
   attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
-                :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start, :beat, :cue_bpm, :pass_beat,
+                :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start, :beat, :cue_bpm, :gave, :pass_gave, :began, :pass_beat,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
                 :good_block, :good_ctx, :good_run, :pass_start, :pass_ticks, :pass_rng,
                 :pass_iter, :iteration
@@ -378,7 +378,7 @@ end
 def __inherit(c, rng)
   { bpm: c[:bpm], base: c[:base], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], bus: c[:bus], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
     transpose: c[:transpose], octave: c[:octave], rng: rng || SPRng.new, ticks: {}, density: c[:density],
-    osc: c[:osc] }
+    last: c[:last], cents: c[:cents], seconds: c[:seconds], osc: c[:osc] }
 end
 
 def __buffer_line(locs)
@@ -421,6 +421,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   pc = parent ? parent.ctx : $__main_ctx
   th.ctx = ctx || __inherit(pc, kind == :run ? SPRng.new : pc[:rng].child)
   th.ctx[:bus] = th.fx = __fx_hold(th.ctx[:bus])
+  th.began = th.ctx.merge(rng: th.ctx[:rng].dup)
   th.fiber = Fiber.new do
     begin
       body.call(th)
@@ -656,6 +657,7 @@ def live_loop(name = nil, **opts, &blk)
     raise ArgumentError, "live_loop needs a name, like: live_loop :drums do"
   end
   raise ArgumentError, "live_loop :#{name} needs a do ... end block" unless blk
+  raise ArgumentError, "live_loop :#{name}: its block takes one value at the most" if blk.arity > 1
   name = name.to_sym
   return nil if $__stopped[name.to_s]
   $__section_loops << name if $__section_loops
@@ -694,7 +696,7 @@ def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until:
     th.ctx[:ticks] = prev.pass_ticks.dup if prev.pass_ticks
     th.ctx[:rng] = prev.pass_rng.dup if prev.pass_rng
     th.iteration = prev.pass_iter || 0
-    th.start, th.beat = prev.start, prev.pass_beat || prev.beat
+    th.start, th.beat, th.gave = prev.start, prev.pass_beat || prev.beat, prev.pass_gave
     # what prev was playing until now is what to go back to if this fails
     th.good_block, th.good_ctx, th.good_run = prev.block, prev.block_ctx, prev.run_id
   end
@@ -718,7 +720,9 @@ def __first_sync(sync, bpm)
   end
 end
 
+# A pass is given what the one before gave, and the first init:, or 0.
 def __loop_body(me, opts)
+  me.gave = opts.fetch(:init, 0) if me.gave.nil?
   __first_sync(opts[:sync], opts[:sync_bpm])
   sleep(opts[:delay]) if opts[:delay]
   loop do
@@ -736,11 +740,11 @@ def __loop_body(me, opts)
     me.pass_start, me.pass_beat = me.time, me.beat
     me.pass_ticks = me.ctx[:ticks].dup
     me.pass_rng = me.ctx[:rng].dup
-    me.pass_iter = me.iteration
-    __cue(me.name, nil, $__cue_log)
+    me.pass_iter, me.pass_gave = me.iteration, me.gave
+    __cue(me.name, nil, $__cue_log) if opts.fetch(:auto_cue, true)
     me.slept = false
     begin
-      me.block.call(me.iteration)
+      me.gave = me.block.call(me.gave)
       raise "did not sleep: add a sleep inside the loop" unless me.slept
     rescue SusynthStop, SusynthNoSleep
       raise
@@ -778,7 +782,7 @@ def __loop_fallback(me)
   fb = __loop_thread(me.name, me, at, __inherit(me.good_ctx, nil), {})
   fb.block, fb.block_ctx, fb.run_id = gb, me.good_ctx, me.good_run
   fb.mute_until = me.time
-  fb.start, fb.beat = me.start, me.pass_beat
+  fb.start, fb.beat, fb.gave = me.start, me.pass_beat, me.pass_gave
   fb.ctx[:ticks] = me.pass_ticks.dup
   fb.ctx[:rng] = me.pass_rng.dup
   fb.iteration = me.pass_iter
@@ -1057,7 +1061,8 @@ def set_link_bpm!(bpm)
   nil
 end
 
-def use_bpm(b, &blk)
+MIDI_CLOCK = "the tempo of a MIDI clock (use_bpm :midi) is not followed here: the set's own goes on"
+def use_bpm(b, *_port, **_o, &blk)
   raise ArgumentError, "use_bpm does not take a block, use with_bpm" if blk
   if b.to_s == "link"
     c = __ctx
@@ -1067,6 +1072,7 @@ def use_bpm(b, &blk)
     end
     return nil
   end
+  return __warn_once("bpm midi", MIDI_CLOCK) if b == :midi || b.is_a?(Array)
   unless b.is_a?(Numeric) && b.positive?
     # a tempo read with get before anything set it
     __warn_once("bpm#{b.inspect}", "use_bpm #{b.inspect} isn't a tempo here; keeping #{__ctx[:bpm].round(2)} bpm")
@@ -1081,13 +1087,16 @@ def use_bpm(b, &blk)
   nil
 end
 
-def with_bpm(b, &blk)
+def with_bpm(b, *_port, **_o, &blk)
+  raise ArgumentError, "with_bpm needs a do ... end block" unless blk
   c = __ctx
   old, was = c[:base], c[:link]
   if b.to_s == "link"
     __link_on(c)
   elsif b.is_a?(Numeric) && b.positive?
     __bpm(c, b.to_f, link: false)
+  else
+    use_bpm(b) # which says why not
   end
   blk.call
 ensure
@@ -1116,7 +1125,7 @@ def note(n, octave: nil)
     v = NOTE_BASE[m[1]]
     v += 1 if m[2] == "s" || m[2] == "#"
     v -= 1 if m[2] == "b" || m[2] == "f"
-    oct = m[3] ? m[3].to_i : (octave || 4)
+    oct = octave || (m[3] ? m[3].to_i : 4)
     v + (oct + 1) * 12
   else
     raise ArgumentError, "#{n.inspect} isn't a note"
@@ -1297,13 +1306,15 @@ def chord(root, name = :major, invert: 0, num_octaves: 1, **_opts)
 end
 
 def chord_invert(notes, shift)
+  raise ArgumentError, "chord_invert needs a list of notes and how often to turn it, not #{shift.inspect}" unless shift.is_a?(Numeric)
   n = notes.to_a.dup
-  shift.to_i.abs.times do
+  return ring if n.empty?
+  shift.round.abs.times do
     if shift.positive? then n << (n.shift + 12)
-    else n.unshift(n.pop - 12)
+    else n = [n.pop - 12, *n].sort
     end
   end
-  ring(*n)
+  ring(*n.sort)
 end
 
 def scale(root, name = :major, num_octaves: 1, **_opts)
@@ -1314,68 +1325,100 @@ def scale(root, name = :major, num_octaves: 1, **_opts)
   ring(*out)
 end
 
-DEGREES = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8 }.freeze
+ROMAN = { "I" => 1, "V" => 5, "X" => 10, "L" => 50, "C" => 100, "D" => 500, "M" => 1000 }.freeze
 
+# __degree_index is a degree, a number or a Roman one (:iv, "4"), counted from 0.
 def __degree_index(d)
-  d.is_a?(Integer) ? d : (DEGREES[d.to_s.downcase.to_sym] or raise ArgumentError, "unknown degree #{d.inspect}")
+  n = d.is_a?(Numeric) ? d : Integer(d.to_s, exception: false)
+  if n.nil? && d.to_s.match?(/\AM{0,4}(CM|CD|D?C{0,4})(XC|XL|L?X{0,4})(IX|IV|V?I{0,4})\z/i)
+    v = d.to_s.upcase.chars.map { |c| ROMAN[c] }
+    n = v.each_with_index.sum { |x, i| x < (v[i + 1] || 0) ? -x : x }
+  end
+  raise ArgumentError, "unknown degree #{d.inspect}: a number from 1, or a Roman one, as :iv" unless n&.positive?
+  n - 1
 end
+
+# What may stand before a degree: perfect, and up or down by one or two
+RAISED = { "p" => 0, "aa" => 2, "a" => 1, "dd" => -2, "d" => -1 }.freeze
 
 def degree(d, tonic, sc)
-  s = scale(tonic, sc, num_octaves: 3).to_a
-  s[__degree_index(d) - 1]
+  up = 0
+  unless d.is_a?(Numeric)
+    d = d.to_s.downcase
+    before, up = RAISED.find { |k, _| d.start_with?(k) } || ["", 0]
+    d = d.delete_prefix(before)
+  end
+  s = scale(tonic, sc).to_a
+  octave, i = __degree_index(d).divmod(s.size - 1)
+  s[i] + octave * (s.last - s.first) + up
 end
 
-def chord_degree(d, tonic, sc = :major, number_of_notes = 4, **_opts)
-  s = scale(tonic, sc, num_octaves: 4).to_a
-  i = __degree_index(d) - 1
-  ring(*(0...number_of_notes).map { |k| s[i + 2 * k] })
+def chord_degree(d, tonic, sc = :major, number_of_notes = 4, invert: 0, **_opts)
+  i, n = __degree_index(d), number_of_notes
+  per = scale(tonic, sc).size - 1
+  s = scale(tonic, sc, num_octaves: [(i + n * 2.0) / per, 2].max.ceil).to_a
+  chord_invert((0...n).map { |k| s[i + 2 * k] }.compact, invert)
 end
 
 # ---- rings and helpers ------------------------------------------------------------
 
+# What is made of a ring is a ring, and of a ramp a ramp.
 class Ring
   include Enumerable
   def initialize(a) = @a = a.to_a
   def [](i, len = nil)
-    return Ring.new(@a[i, len] || []) if len
-    return Ring.new(@a[i] || []) if i.is_a?(Range)
-    @a.empty? ? nil : @a[i.to_i % @a.size]
+    return like(@a[i, len] || []) if len
+    return like(@a[i] || []) if i.is_a?(Range)
+    @a.empty? ? nil : @a[at(i)]
   end
+  def at(i) = i.to_i % @a.size
+  def like(a) = self.class.new(a)
   def each(&b) = @a.each(&b)
   def size = @a.size
   alias length size
+  def empty? = @a.empty?
   def to_a = @a.dup
   alias to_ary to_a
   def ring = self
   def tick(k = :___default, **o) = self[tick_counter_advance(k, o)]
   def look(k = :___default, **_o) = self[__ctx[:ticks].fetch(k, 0)]
   def choose = (i = __ctx[:rng].rand_i!(@a.size)) && (@a.empty? ? nil : @a[i % @a.size])
-  def pick(n = 1) = Ring.new(Array.new(n) { choose })
-  def shuffle = Ring.new(__ctx[:rng].shuffle(@a))
-  def reverse = Ring.new(@a.reverse)
-  def rotate(n = 1) = Ring.new(@a.rotate(n))
-  def mirror = Ring.new(@a + @a.reverse)
-  def reflect = Ring.new(@a + @a.reverse.drop(1))
-  def repeat(n = 2) = Ring.new(@a * n.to_i)
-  def stretch(n) = Ring.new(@a.flat_map { |x| [x] * n.to_i })
-  def take(n) = n.negative? ? reverse.take(-n) : Ring.new(Array.new(n.to_i) { |i| self[i] })
-  def take_last(n = 1) = Ring.new(@a.last(n))
-  def drop_last(n = 1) = Ring.new(@a[0...-n] || [])
-  def drop(n) = Ring.new(@a.drop(n))
-  def butlast = Ring.new(@a[0...-1])
-  def butfirst = Ring.new(@a.drop(1))
-  def first(n = nil) = n ? Ring.new(@a.first(n)) : @a.first
-  def last(n = nil) = n ? Ring.new(@a.last(n)) : @a.last
+  alias sample choose
+  def shuffle = like(__ctx[:rng].shuffle(@a))
+  def reverse = like(@a.reverse)
+  def rotate(n = 1) = like(@a.rotate(n))
+  def mirror(n = 1) = like((@a + @a.reverse) * n)
+  def reflect(n = 1)
+    once = @a + @a.reverse.drop(1)
+    like(once + once.drop(1) * [n - 1, 0].max)
+  end
+  def repeat(n = 2) = like(@a * [n, 1].max)
+  def stretch(n) = like(@a.flat_map { |x| [x] * n.to_i })
+  def take(n) = n.negative? ? reverse.take(-n) : like(@a.cycle.first(n))
+  def take_last(n = 1) = like(@a.last(n))
+  def drop_last(n = 1) = like(n > size ? [] : @a[0...size - n])
+  def drop(n) = like(@a.drop(n))
+  def butlast = drop_last(1)
+  def butfirst = drop(1)
+  def first(n = nil) = n ? like(@a.first(n)) : @a.first
+  def last(n = nil) = n ? like(@a.last(n)) : @a.last
+  def max(n = nil, &b) = n ? like(@a.max(n, &b)) : @a.max(&b)
+  def min(n = nil, &b) = n ? like(@a.min(n, &b)) : @a.min(&b)
+  %i[map collect select filter reject flat_map sort sort_by uniq compact flatten values_at].each do |m|
+    define_method(m) { |*a, &b| (x = @a.send(m, *a, &b)).is_a?(Array) ? like(x) : x }
+  end
   # a number moves every note: chord(:e3, :minor) + 12
-  def +(o) = o.is_a?(Numeric) ? Ring.new(@a.map { |x| x.nil? ? x : x + o }) : Ring.new(@a + o.to_a)
-  def -(o) = o.is_a?(Numeric) ? Ring.new(@a.map { |x| x.nil? ? x : x - o }) : Ring.new(@a - o.to_a)
-  def scale(f) = Ring.new(@a.map { |x| x * f })
+  def +(o) = o.respond_to?(:to_a) && !o.nil? ? like(@a + o.to_a) : like(@a.map { |x| x + o.to_f })
+  def -(o) = o.respond_to?(:to_a) && !o.nil? ? like(@a - o.to_a) : like(@a.map { |x| x - o.to_f })
+  def *(o) = like(@a * o)
+  def scale(f) = like(@a.map { |x| x * f.to_f })
   def ==(o) = o.respond_to?(:to_a) && @a == o.to_a
-  def to_s = "(ring #{@a.map(&:inspect).join(', ')})"
+  def to_s = @a.empty? ? "(#{word})" : "(#{word} #{@a.map(&:inspect).join(', ')})"
+  def word = "ring"
   alias inspect to_s
   def method_missing(m, *a, &b)
     r = @a.respond_to?(m) ? @a.send(m, *a, &b) : super
-    r.is_a?(Array) ? Ring.new(r) : r
+    r.is_a?(Array) ? like(r) : r
   end
   def respond_to_missing?(m, p = false) = @a.respond_to?(m, p) || super
 end
@@ -1575,9 +1618,10 @@ def __sfz_play(n, o, c)
     __warn_once("sfznone", "synth :sfz needs an instrument first: use_synth :sfz, file: \"piano.sfz\"; the note is skipped")
     return nil
   end
-  nn += c[:transpose] + c[:octave] * 12
-  bpm = c[:bpm]
+  nn += __moved(c)
+  bpm = __arg_bpm(c)
   env = %i[attack decay sustain]
+  o = __lasting(o, 0) if o.key?(:duration)
   held = env.any? { |k| o.key?(k) } ? env.sum { |k| __beats(o, k, bpm) || 0.0 } : 60.0 / bpm
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, pan: (o[:pan] || 0).to_f, s: held, zi: c[:sfz],
          gv: (o[:vel] || o[:velocity] || 0.8).to_f.clamp(0.0, 1.0) }
@@ -1701,8 +1745,8 @@ def __with_fx_unit(name, reps, opts, &blk)
     line = __buffer_line(caller_locations(1, 3))
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
-  num = FX_OWN[name.to_s].merge(num) if c[:bpm] != 60 && FX_OWN.key?(name.to_s)
-  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, c[:bpm]), outer, th ? th.part : "main", line, 0, false, false, nil)
+  num = FX_OWN[name.to_s].merge(num) if __arg_bpm(c) != 60 && FX_OWN.key?(name.to_s)
+  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
   c[:bus] = __fx_hold(fx)
@@ -1823,16 +1867,27 @@ def play(n = :__none, *rest, **opts, &_blk)
     opts = n.merge(opts)
     n = :__none
   end
-  if n.is_a?(Array) || n.is_a?(Ring)
-    nodes = n.to_a.map { |x| play(x, **opts) }.compact
+  if (blk = _blk) # what is to be done with the sound goes on beside the set
+    node = play(n, **opts)
+    in_thread { blk.call(node) } if node
+    return node
+  end
+  # a chord, whose notes share its level
+  many = [opts[:notes], opts[:note], n].find { |x| x.is_a?(Array) || x.is_a?(Ring) }
+  if many
+    many = many.to_a
+    amp = (opts[:amp] || __ctx[:sdef][:amp] || 1).to_f / [many.size, 1].max
+    nodes = many.map { |x| play(x, **opts.except(:note, :notes), amp: amp) }.compact
     return nil if nodes.empty?
-    return SusynthNode.new(:synth, nodes.first.name, nodes.map(&:t_end).compact.max, nodes.flat_map(&:ids))
+    __ctx[:last] = SusynthNode.new(:chord, nodes.first.name, nodes.map(&:t_end).compact.max, nodes.flat_map(&:ids))
+    return __ctx[:last]
   end
   none = n == :__none
   n = 52 if none
   c = __ctx
   o = c[:sdef].merge(opts)
   return nil if o.key?(:on) && !o[:on]
+  o = o.compact if o.any? { |k, v| v.nil? && k != :note }
   sn = o.delete(:synth) || c[:synth]
   __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   if (pl = c[:plugin]) && !opts.key?(:synth) && __cap?(:plugins)
@@ -1861,8 +1916,9 @@ def play(n = :__none, *rest, **opts, &_blk)
   n = $__nnote[s.to_s] if none && $__nnote.key?(s.to_s)
   nn = note(o.key?(:note) ? o.delete(:note) : n)
   return nil if nn.nil?
-  nn += c[:transpose] + c[:octave] * 12
-  bpm = c[:bpm]
+  nn += __moved(c)
+  bpm = __arg_bpm(c)
+  o = __lasting(o, 1) if o.key?(:duration)
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, pan: (o[:pan] || 0).to_f }
   # written out, not walked: this runs for every note
   ev[:a] = o[:attack].to_f * 60.0 / bpm if o.key?(:attack)
@@ -1897,7 +1953,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   __slides(o, ev, bpm)
   __emit("p", s, ev)
   th = $__cur
-  SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id))
+  c[:last] = SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id))
 end
 
 def synth(name, *rest, **opts, &blk)
@@ -1905,6 +1961,20 @@ def synth(name, *rest, **opts, &blk)
   return play(**opts, &blk) if name.nil?
   play(opts.key?(:note) ? opts[:note] : :__none, synth: name, **opts.except(:note))
 end
+
+# __lasting is a sound's options with duration: as the sustain: that makes it that long.
+def __lasting(o, release)
+  o = o.dup
+  d = o.delete(:duration)
+  o[:sustain] = [0, d - (o[:attack] || 0) - (o[:decay] || 0) - (o[:release] || release)].max if d && !o.key?(:sustain)
+  o
+end
+
+# __moved is how far a set has its notes moved, in semitones.
+def __moved(c) = c[:transpose] + c[:octave] * 12 + (c[:cents] || 0) / 100.0
+
+# __arg_bpm is the tempo that the times of a sound go by: with use_arg_bpm_scaling false they are seconds.
+def __arg_bpm(c) = c[:seconds] ? 60.0 : c[:bpm]
 
 # SYNTH_OPTS are the synth-specific options the voices read, as the event
 # key each goes under.
@@ -1922,20 +1992,21 @@ $__ndef = {}
 $__beatset = {} # the options that are lengths of time, to look up
 $__osym = {} # :o_cutoff for :cutoff, made once
 
+# what play has made its own of, or is only for it to read
+PLAY_DONE = %i[note amp pan on slide out_bus in_bus].to_h { |k| [k, true] }.freeze
+
 # The mod_ synths sweep their note up by mod_range semitones on an
 # oscillator (a pulse by default) one mod_phase beats long.
 def __synth_opts(ev, synth, o, bpm)
   if o.any? { |k, _| SYNTH_OPTS.key?(k) }
     SYNTH_OPTS.each { |k, d| ev[d] = o[k].to_f if o[k].is_a?(Numeric) }
   end
-  if $__nat.key?(synth)
-    # these voices are Sonic Pi's own designs and read every option by name
-    o.each do |k, val|
-      next unless val.is_a?(Numeric) || val == true || val == false
-      val = val == true ? 1 : (val == false ? 0 : val)
-      val = val.to_f * 60.0 / bpm if $__beatset.key?(k)
-      ev[$__osym[k] ||= :"o_#{k}"] = val.to_f
-    end
+  # the voices are Sonic Pi's own designs and read every option by its name
+  o.each do |k, val|
+    next if PLAY_DONE.key?(k) || !(val.is_a?(Numeric) || val == true || val == false)
+    val = val == true ? 1 : (val == false ? 0 : val)
+    val = val.to_f * 60.0 / bpm if $__beatset.key?(k)
+    ev[$__osym[k] ||= :"o_#{k}"] = val.to_f
   end
   return unless synth.start_with?("mod_")
   ev[:mr] = (o[:mod_range] || 5).to_f
@@ -1952,24 +2023,26 @@ def play_chord(notes, **opts) = play(notes.to_a, **opts)
 # of one. They walk the notes with while, not each: an exception that ends
 # a replaced loop (__end_fiber) and passes over each on its way out leaves
 # 23 KB behind for good in WebAssembly.
-def play_pattern(notes, **opts)
-  ns = notes.to_a
-  i = 0
-  while i < ns.size
-    play(ns[i], **opts)
-    sleep 1
-    i += 1
-  end
-  nil
-end
+def play_pattern(notes, *rest, **opts) = play_pattern_timed(notes, 1, *rest, **opts)
 
-def play_pattern_timed(notes, times, **opts)
+# Each note is held for its time, up to the next. Where the set says something of its fades, the whole
+# of it is as long as that instead, and where it says how long, it is that. A list is a value for each note.
+FADES = %i[attack decay release attack_level decay_level sustain_level env_curve].freeze
+def play_pattern_timed(notes, times, *rest, **opts)
+  opts = rest.last.to_h.merge(opts) if rest.last.respond_to?(:to_h) && !rest.last.is_a?(Array)
   ts = times.is_a?(Numeric) ? [times] : times.to_a
+  key = if opts.key?(:sustain) || opts.key?(:duration) then nil
+        else FADES.any? { |k| opts.key?(k) } ? :duration : :sustain
+        end
+  lists = opts.select { |_, v| v.is_a?(Array) || v.is_a?(Ring) }
   ns = notes.to_a
   i = 0
   while i < ns.size
-    play(ns[i], **opts)
-    sleep ts[i % ts.size]
+    t = ts[i % ts.size]
+    o = lists.empty? ? opts.dup : opts.merge(lists.transform_values { |v| v.ring[i] })
+    o[key] = t if key
+    play(ns[i], **o)
+    sleep t
     i += 1
   end
   nil
@@ -2007,11 +2080,18 @@ def __sample_filter(args)
   list.empty? ? nil : list[idx % list.size]
 end
 
-def sample(name = nil, *rest, **opts, &_blk)
+def sample(name = nil, *rest, **opts, &blk)
+  if blk
+    node = sample(name, *rest, **opts)
+    in_thread { blk.call(node) } if node
+    return node
+  end
   idx = rest.first.is_a?(Integer) ? rest.first : nil
   c = __ctx
   o = c[:smpdef].merge(opts)
   return nil if o.key?(:on) && !o[:on]
+  o = o.compact if o.any? { |_, v| v.nil? }
+  o = __lasting(o, 0) if o.key?(:duration)
   name = name.first if name.is_a?(Array) && name.size == 1
   case name
   when SusynthBuffer
@@ -2042,9 +2122,9 @@ def sample(name = nil, *rest, **opts, &_blk)
   end
   __silent("sample", n) unless $__silent.empty?
   __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
-  bpm = c[:bpm]
+  bpm = __arg_bpm(c)
   st, fi = __sample_region(o)
-  ev = { amp: (o[:amp] || 1).to_f * (o[:pre_amp] || 1).to_f, pan: (o[:pan] || 0).to_f, rate: __sample_rate(n, o, bpm) }
+  ev = { amp: (o[:amp] || 1).to_f * (o[:pre_amp] || 1).to_f, pan: (o[:pan] || 0).to_f, rate: __sample_rate(n, o, c[:bpm]) }
   ev[:st] = st.round(6) if st != 0
   ev[:fi] = fi.round(6) if fi != 1
   ev[:i] = idx if idx
@@ -2058,7 +2138,7 @@ def sample(name = nil, *rest, **opts, &_blk)
   ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
   ev[:r] = o[:release].to_f * 60.0 / bpm if o.key?(:release)
   ev.delete(:s) if ev[:s] && ev[:s] < 0 # sustain: -1 is Sonic Pi's "to the end"
-  __warn_once("smpon", "sample onset: isn't in susynth; the whole sample plays") if o[:onset]
+  __warn_once("onsets", "#{ONSETS}; the whole sample plays") if o[:onset]
   ev[:bus] = __ctx[:bus] if __ctx[:bus]
   __sends(ev, __ctx)
   pitch = o[:pitch]
@@ -2068,7 +2148,7 @@ def sample(name = nil, *rest, **opts, &_blk)
   # stretch_mode: :tones or :beats does it a better way than grains: a
   # stretched copy of the sample is worked out once and played as it is.
   if (ps = o[:pitch_stretch]) && ps.to_f > 0 && (d = __sample_seconds(n))
-    k = d / (ps.to_f * 60.0 / bpm)
+    k = d / (ps.to_f * 60.0 / c[:bpm])
     if (mode = __stretch_mode(o[:stretch_mode])) > 0
       ev[:stk], ev[:stm] = k, mode
     elsif k > 0
@@ -2088,7 +2168,7 @@ def sample(name = nil, *rest, **opts, &_blk)
   ev[:id] = id
   __slides(o, ev, bpm)
   __emit("s", n, ev)
-  SusynthNode.new(:sample, n, nil, __told(id))
+  c[:last] = SusynthNode.new(:sample, n, nil, __told(id))
 end
 
 # what sample has made its own of, or is only for it to read
@@ -2165,7 +2245,7 @@ def sample_duration(name = nil, *rest, **opts)
   if o.key?(:sustain) && o[:sustain].to_f >= 0
     secs = [secs, (o[:attack].to_f + o[:decay].to_f + o[:sustain].to_f + o[:release].to_f) * 60.0 / bpm].min
   end
-  secs * bpm / 60.0
+  __ctx[:seconds] ? secs : secs * bpm / 60.0
 end
 def load_sample(*_a) = nil
 def load_samples(*_a) = nil
@@ -2195,17 +2275,18 @@ end
 
 # control changes a sound that is playing: its note, amp, pan, cutoff or
 # (for a sample) rate, gliding over the *_slide time.
-def control(node = nil, *rest, **opts)
+def control(node = :__last, *rest, **opts)
   opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
-  return nil if node.nil?
-  return node.to_a.each { |x| control(x, **opts) } && nil if node.is_a?(Array) || node.is_a?(Ring)
+  node = __ctx[:last] if node == :__last # the last sound of the thread, or of the one it began in
+  return nil if node.nil? || opts.key?(:on) && !opts[:on]
+  return node.to_a.each { |x| control(x, **opts) } if node.is_a?(Array) || node.is_a?(Ring)
   return nil unless node.is_a?(SusynthNode)
   if node.kind == :fx && node.unit?
     num = opts.select { |_, v| v.is_a?(Numeric) || v == true || v == false }
     num = num.transform_values { |v| v == true ? 1 : (v == false ? 0 : v.to_f) }
     node.opts&.merge!(opts)
-    __fx_change(node.fx, num, __ctx[:bpm]) if $__cur && !__silent?($__cur)
-    return nil
+    __fx_change(node.fx, num, __arg_bpm(__ctx)) if $__cur && !__silent?($__cur)
+    return node
   end
   if node.kind == :fx
     # the effect's new settings apply to the sounds that start from now on
@@ -2213,20 +2294,24 @@ def control(node = nil, *rest, **opts)
     return nil
   end
   th = __need_thread("control")
-  bpm = th.ctx[:bpm]
+  bpm = __arg_bpm(th.ctx)
   ev = {}
-  if opts.key?(:note)
-    n = opts[:note]
-    n = n.to_a.first if n.is_a?(Array) || n.is_a?(Ring)
-    nn = note(n)
-    ev[:n] = (nn + th.ctx[:transpose] + th.ctx[:octave] * 12).to_f if nn
+  notes = opts[:notes] || opts[:note]
+  notes = (notes.is_a?(Array) || notes.is_a?(Ring) ? notes.to_a : [notes]).map { |x| note(x)&.+(__moved(th.ctx)) }
+  if node.kind == :chord && opts.key?(:amp) && notes.any?
+    opts = opts.merge(amp: opts[:amp].to_f / [node.ids.size, 1].max)
   end
   %i[amp pan cutoff rate].each { |k| ev[k] = opts[k].to_f if opts.key?(k) && opts[k].is_a?(Numeric) }
-  opts.each { |k, v| ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !%i[note slide amp pan cutoff rate].include?(k) }
+  opts.each { |k, v| ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !%i[note notes on slide amp pan cutoff rate].include?(k) }
   __slides(opts, ev, bpm)
-  return nil if ev.empty?
-  node.ids.each { |id| __emit("c", node.name, ev.merge(id: id)) }
-  nil
+  # the notes of a chord go to those of the new one, in their order and round again
+  node.ids.each_with_index do |id, i|
+    one = ev.merge(id: id)
+    n = notes[i % notes.size]
+    one[:n] = n.to_f if n
+    __emit("c", node.name, one) if one.size > 1
+  end
+  node
 end
 
 # ---- MIDI -------------------------------------------------------------------
@@ -2392,7 +2477,7 @@ end
 
 %i[use_debug use_arg_checks use_timing_guarantees use_real_time use_sched_ahead_time
    set_sched_ahead_time! use_midi_defaults set_audio_latency!
-   set_cent_tuning! use_tuning use_cent_tuning].each do |m|
+   set_cent_tuning!].each do |m|
   define_method(m) { |*_a, **_o| nil }
 end
 
@@ -2496,16 +2581,21 @@ end
 class Ring
   def ramp = Ramp.new(to_a)
   def pick(n = nil, *opts) = Ring.new(to_a.pick(n, *opts))
-  def notes = Ring.new(to_a.map { |x| note(x) })
+  def notes = like(to_a.map { |x| note(x) })
+end
+
+# A tune upside down, about a note.
+module Enumerable
+  def invert_around(n)
+    about = note(n) or raise ArgumentError, "invert_around needs a note, and not a rest"
+    Ring.new(to_a.map { |x| (x = note(x)) && 2 * about - x })
+  end
 end
 
 # A ramp is a ring that stops at its last value instead of wrapping round.
 class Ramp < Ring
-  def [](i, len = nil)
-    return super if len || i.is_a?(Range)
-    a = to_a
-    a.empty? ? nil : a[i.to_i.clamp(0, a.size - 1)]
-  end
+  def at(i) = i.to_i.clamp(0, size - 1)
+  def word = "ramp"
 end
 
 def ramp(*a) = Ramp.new(a)
@@ -2580,13 +2670,16 @@ ensure
   end
 end
 
-def with_swing(shift = 0.1, pulse = 4, tick: :swing, offset: 0, **_o, &blk)
+def with_swing(*args, shift: 0.1, pulse: 4, tick: :swing, offset: 0, **_o, &blk)
   raise ArgumentError, "with_swing needs a do ... end block" unless blk
-  if ((tick_counter_advance(tick) + offset.to_i) % pulse.to_i).zero?
-    time_warp(shift, &blk)
+  shift, pulse, tick, offset = [shift, pulse, tick, offset].each_with_index.map { |v, i| args[i] || v }
+  raise ArgumentError, "with_swing needs a shift: that is a number, and a pulse: above 0" unless shift.is_a?(Numeric) && pulse.is_a?(Numeric) && pulse.positive?
+  if ((tick_counter_advance(tick.to_sym) + offset.round) % pulse).zero?
+    time_warp(shift) { blk.call }
   else
     blk.call
   end
+  nil
 end
 
 # These go on top of the tempo, whatever it is set to then, as density does.
@@ -2621,7 +2714,7 @@ def current_sched_ahead_time = 0.5
 def current_time = Time.at(0) + ($__cur ? $__cur.time : 0)
 def current_debug = false
 def current_arg_checks = false
-def current_cent_tuning = 0
+def current_cent_tuning = __ctx[:cents] || 0
 def current_volume = 1
 def current_drive = 0
 def current_midi_defaults = {}
@@ -2966,8 +3059,8 @@ def __plugin_play(pl, n, o, c)
   n = 52 if n == :__none
   nn = note(o.key?(:note) ? o[:note] : n)
   return nil if nn.nil?
-  nn += c[:transpose] + c[:octave] * 12
-  bpm = c[:bpm]
+  nn += __moved(c)
+  bpm = __arg_bpm(c)
   env = %i[attack decay sustain release]
   held = env.any? { |k| o.key?(k) } ? env.sum { |k| __beats(o, k, bpm) || 0.0 } : 60.0 / bpm
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, s: held, r: 0.05,
@@ -3073,7 +3166,18 @@ def sample_paths(*a) = Ring.new(a.flatten.map(&:to_s))
 def sample_groups = Ring.new($__samples.map { |n| n.split("_").first }.uniq.map(&:to_sym))
 def sample_loaded?(*_a) = true
 def sample_info(*a) = { name: a.first, duration: __sample_seconds(a.first) }
-def sample_buffer(*a) = a.first
+# What a set can ask of a sample. Where its beats are is worked out from its sound, which a set has not.
+ONSETS = "onset: and onset_slices are not here: where the beats of a sample are is not worked out"
+SusynthSample = Struct.new(:name) do
+  def duration = __sample_seconds(name) || 1.0
+  def slices(n = 16, start = 0, finish = 1)
+    w = (finish - start) / n.to_f
+    Ring.new((0...n.to_i).map { |i| { start: start + i * w, finish: start + (i + 1) * w, index: i } })
+  end
+  def onset_slices = __warn_once("onsets", ONSETS) || slices(1)
+  def onsets(*_a) = __warn_once("onsets", ONSETS) || Ring.new([0])
+end
+def sample_buffer(name, *_a) = name.is_a?(SusynthBuffer) ? name : SusynthSample.new(name)
 # A buffer is a stereo recording a with_fx :record fills and sample plays.
 class SusynthBuffer
   attr_reader :name, :id, :seconds
@@ -3222,16 +3326,49 @@ def midi_clock_sources = Ring.new([])
 def tracks = Ring.new([])
 def midi_sync(*_a, **_o) = nil
 
-%i[reset clear set_control_delta! set_recording_bit_depth! use_arg_bpm_scaling
+%i[set_recording_bit_depth!
    use_midi_logging use_osc_logging use_merged_midi_defaults scsynth_info].each do |m|
   define_method(m) { |*_a, **_o| nil }
 end
 
 # with_* settings that only matter to Sonic Pi's app: the block runs as it is.
-%i[with_arg_bpm_scaling with_arg_checks with_cent_tuning with_debug with_merged_midi_defaults
+%i[with_arg_checks with_debug with_merged_midi_defaults
    with_midi_defaults with_midi_logging with_osc_logging with_real_time with_sched_ahead_time
-   with_send with_timing_guarantees with_track with_tuning].each do |m|
+   with_send with_timing_guarantees with_track].each do |m|
   define_method(m) { |*_a, **_o, &blk| blk&.call }
+end
+
+def use_arg_bpm_scaling(on = true, &blk)
+  raise ArgumentError, "use_arg_bpm_scaling does not take a block, use with_arg_bpm_scaling" if blk
+  __top_set(:seconds, !on)
+end
+def with_arg_bpm_scaling(on = true, &blk) = __with(:seconds, !on, &blk)
+
+def use_cent_tuning(n) = __top_set(:cents, n.to_f)
+def with_cent_tuning(n, &blk) = __with(:cents, n.to_f, &blk)
+
+TUNED = "a tuning of its own (use_tuning) is not here: every note is as on a piano"
+def use_tuning(t = :equal, *_a) = (__warn_once("tuning", TUNED) unless t.to_sym == :equal)
+def with_tuning(t = :equal, *_a, &blk)
+  use_tuning(t)
+  blk&.call
+end
+
+# clear puts back what a set begins with, and reset what the thread began with, but for its place in time.
+def clear = __back_to(__default_ctx)
+def reset = __back_to($__cur&.began || __default_ctx)
+def __back_to(was)
+  c = __ctx
+  was = was.reject { |k, _| %i[bus link lpos last].include?(k) }
+  c.update(was, sdef: was[:sdef].dup, smpdef: was[:smpdef].dup, rng: was[:rng].dup, ticks: {})
+  %i[cents seconds sfz].each { |k| c[k] = was[k] }
+  nil
+end
+
+def set_control_delta!(t = CONTROL_DELTA)
+  raise ArgumentError, "set_control_delta! needs a number of seconds, from 0" unless t.is_a?(Numeric) && !t.negative?
+  $__control_delta = t.to_f
+  nil
 end
 
 def with_cue_logging(on = true, &blk) = use_cue_logging(on, &blk)
