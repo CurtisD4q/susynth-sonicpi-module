@@ -58,9 +58,9 @@ begins at; the language here begins at 120, as Sonic Pi does now.
 | `live/live_test.go:TestRubyPassesDynamics` | `:compressor` and `:eq`; there is no `:chorus`, and its block plays without | yes |
 | `live/midiin_test.go` | a key that is struck wakes what waits for it, with its note | yes |
 | `live/capture_test.go:TestStretchMode` | `stretch_mode:` plays a sample stretched, as `:tones` or `:beats` | **no**: that sample is silent, and it is said; `pitch_stretch:` alone is here, as Sonic Pi does it |
-| `live/capture_test.go:TestBusAndSend` | `bus` and `send`, words of the older program's own | **no**: `bus` ends the set with "undefined method '__fx_emit'", a fault that is mended in #72. A comment does it in any language: `# bus hall reverb`, `# drums sends 0.3 to hall` |
+| `live/capture_test.go:TestBusAndSend` | `bus` and `send`, words of the older program's own | **no**: `bus` and `send` do nothing here, and it is said which comment does it. A comment does it in any language: `# bus hall reverb`, `# drums sends 0.3 to hall` |
 | `live/capture_test.go:TestSidechain` | `sidechain:` has a `:compressor` listen to another loop, a word of the older program's own | **no**: the compressor listens to what is in it, and it is said. A comment does it in any language: `# pad through compressor sidechain kick` |
-| `live/capture_test.go:TestSFZFromCode` | `use_synth :sfz` plays an instrument from its file | **no**: the note is given for a synth `sfz`, without its file; it is silent, and nothing is said of it, a fault that is mended in #72. A comment has a loop play one: `# keys plays sfz piano` |
+| `live/capture_test.go:TestSFZFromCode` | `use_synth :sfz` plays an instrument from its file | **no**: it is silent here, and it is said, with the comment that does it. A comment has a loop play one: `# keys plays sfz piano` |
 | `live/seq_live_test.go:TestRunAgainKeepsNothingBehind` | a set of five loops that is run 100 times leaves nothing of the loops before behind | yes |
 
 ## Held by a test of this module
@@ -126,11 +126,11 @@ begins at; the language here begins at 120, as Sonic Pi does now.
 | --- | --- | --- |
 | `live/swap_test.go:TestDecksKeepTheirLoopsApart` | 1 | two sets beside each other, as one is mixed into the other: susynth gives each a copy of the language of its own |
 | `live/live_test.go` | 3 | how a note is handed on, and when a change is heard: on the next bar, or the next beat |
-| `live/osc_test.go` | 1 | what comes in by OSC, to a set: the language's half of it is `TestExternalCues`, above. What goes out is not here |
+| `live/osc_test.go` | 1 | OSC that a set sends, in time, and what comes in, to a set. The language's half of them is `TestOSCSend` and `TestExternalCues` |
 | `live/capture_test.go:TestSectionKeys` | 1 | keys that send a `song` to a section. `goto_section` in a set is `TestGotoSection`, above; there are no such keys here |
 | `live/capture_test.go` | 4 | moves that are played and written down, live input that is recorded, what is told without playing |
 | `live/link_test.go` | 3 | keeping time with other programs (Ableton Link) |
-| `live/seq_live_test.go` | 5 | how far ahead a set is asked, when a change lands, how one set is mixed into another. That a set that is run again and again keeps nothing behind is held below |
+| `live/seq_live_test.go` | 5 | how far ahead a set is asked, when a change lands, how one set is mixed into another. That a set that is run again and again keeps nothing behind is `TestRunAgainKeepsNothingBehind` |
 | `synth/lazy_test.go` | 1 | a folder of a person's own samples: susynth reads and plays those |
 | `synth/sfz_test.go` | 2 | instruments in SFZ files: a comment has a loop play one (`# keys plays sfz piano`) |
 | `synth/sounds_test.go` | 3 | the formats of a person's own samples |

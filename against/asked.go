@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -35,7 +36,8 @@ const (
 type sonicPis struct {
 	Defaults map[string]map[string]any `json:"defaults"` // of each design: a number, or the name of another option
 	Sets     map[string]struct {
-		How    string `json:"how"`
+		How    string  `json:"how"`
+		At     float64 `json:"at"` // where it came to
 		Events []struct {
 			T    float64        `json:"t"`
 			K    string         `json:"k"`
@@ -60,7 +62,25 @@ func askSonicPi(root, work string) (*sonicPis, error) {
 		return nil, err
 	}
 	var s sonicPis
-	return &s, json.Unmarshal(b, &s)
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil, err
+	}
+	for _, set := range slices.Sorted(maps.Keys(s.Sets)) {
+		err = errors.Join(err, s.whether(set))
+	}
+	return &s, err
+}
+
+// whether is why there is nothing to hold the language here to: Sonic Pi's own did not play the set to its end.
+func (s *sonicPis) whether(set string) error {
+	got, ok := s.Sets[set]
+	switch {
+	case !ok:
+		return fmt.Errorf("%s: Sonic Pi's own language has not played it", set)
+	case got.How != "limit" && got.How != "idle": // the time asked for, or nothing left to play
+		return fmt.Errorf("%s: Sonic Pi's own language stopped at %.1f of %d seconds (%s), so nothing is said of its notes: run it again, with less else at work", set, got.At, examplesLast, got.How)
+	}
+	return nil
 }
 
 // one is a name for what has two.
@@ -114,10 +134,10 @@ var notPlayed = map[string]bool{"reps": true, "beat_stretch": true, "pitch_stret
 	"on": true, "slide": true, "path": true, "buf": true, "buffer": true, "in_bus": true, "out_bus": true, "duration": true}
 
 func (s *sonicPis) of(set string) (out []asked, err error) {
-	got, ok := s.Sets[set]
-	if !ok || got.How != "limit" && got.How != "idle" {
-		return nil, fmt.Errorf("Sonic Pi's own language did not come to its end: %q", got.How)
+	if err := s.whether(set); err != nil {
+		return nil, err
 	}
+	got := s.Sets[set]
 	names := map[int64]string{}
 	for _, e := range got.Events {
 		a := asked{at: e.T, kind: e.K, name: e.V}

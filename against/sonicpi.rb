@@ -34,20 +34,35 @@ module Clock
       me = Thread.current
       Thread.list.all? { |t| t == me || t.status == "sleep" || !t.status }
     end
+    # at_work? is whether a thread is in the set's own code, and in no sync, which can wait for good.
+    def at_work?
+      Thread.list.any? do |t|
+        next if t == Thread.current
+        b = t.backtrace || []
+        b.any? { |l| l.start_with?("eval:") } && b.none? { |l| l.match?(/\bsync'\z/) }
+      end
+    end
     def run(limit, wall)
+      since = nil
       ended = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wall
       loop do
         ok = 0
-        while ok < 3
-          Real.sleep(0.00005); ok = quiet? ? ok + 1 : 0
+        while ok < 8
+          Real.sleep(0.0001); ok = quiet? ? ok + 1 : 0
           return :wall if Process.clock_gettime(Process::CLOCK_MONOTONIC) > ended
         end
         e = @m.synchronize { @wait.shift }
         unless e # nobody waits for a time: it is over, if it stays so
           still = (1..40).all? { Real.sleep(0.001); quiet? && @wait.empty? }
           next unless still
-          return :idle
+          return :idle unless at_work?
+          # a busy computer can have one of a set's threads look asleep that is about to go on
+          since ||= Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          return "stopped early" if Process.clock_gettime(Process::CLOCK_MONOTONIC) - since > 20
+          Real.sleep(0.05)
+          next
         end
+        since = nil
         return :limit if e[0] > limit
         @now = e[0] if e[0] > @now
         e[3].call
@@ -302,7 +317,7 @@ def one(code, secs)
       l = SonicPi::CmpLang.new; l.instance_variable_set(:@sample_loader, WARM.instance_variable_get(:@sample_loader))
       l.__spider_eval(code)
       how = Clock.run(secs + 0.0001, 600)
-      w.write JSON.dump({ how: how, events: $evm.synchronize { $ev.select { |e| e[:t] <= secs } } })
+      w.write JSON.dump({ how: how, at: Clock.now, events: $evm.synchronize { $ev.select { |e| e[:t] <= secs } } })
     rescue Exception => e
       w.write JSON.dump({ how: "#{e.class} #{e.message[0, 200]}", events: [] })
     end

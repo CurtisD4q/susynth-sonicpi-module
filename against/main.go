@@ -12,6 +12,8 @@
 //	go run ./against examples   # the 34 examples that come with Sonic Pi, whole: older/EXAMPLES-HERE.md, which says how
 //	go run ./against mixer      # what the mixers do to a part, but for the limiter
 //
+// With -write, before what is asked for, the file is written anew.
+//
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
 // since, and is in Sonic Pi's own engine too. For effects and samples, its LFUGens plug-in was built again
 // from SuperCollider's source at 0f84e2c: with the older one, wobble is a control block out of place.
@@ -60,6 +62,10 @@ func main() {
 	flag.StringVar(&s.archive, "archive", "", "with examples: a samples.zip, a `file` that go run ./samples made")
 	record := flag.Bool("write", false, "write the file in testdata anew")
 	flag.Parse()
+	if flag.NArg() > 1 {
+		fmt.Fprintf(os.Stderr, "against: %s comes after %s: what is asked for goes last, and the flags before it\n", flag.Arg(1), flag.Arg(0))
+		os.Exit(2)
+	}
 	if err := run(s, flag.Arg(0), *record); err != nil {
 		fmt.Fprintln(os.Stderr, "against:", err)
 		os.Exit(1)

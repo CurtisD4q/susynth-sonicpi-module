@@ -374,12 +374,12 @@ end
 		a.until(2)
 		a.has("1.250 keys note n=64 amp=1")
 	}},
-	{where: "live/osc_test.go", word: hosts, what: "what comes in by OSC, to a set: the language's half of it is `TestExternalCues`, above. What goes out is not here"},
+	{where: "live/osc_test.go", word: hosts, what: "OSC that a set sends, in time, and what comes in, to a set. The language's half of them is `TestOSCSend` and `TestExternalCues`"},
 	{where: "live/capture_test.go:TestStretchMode", word: again, what: "`stretch_mode:` plays a sample stretched, as `:tones` or `:beats`", why: "that sample is silent, and it is said; `pitch_stretch:` alone is here, as Sonic Pi does it", ask: func(a *asking) {
 		a.play(1, "use_bpm 60\nsample :loop_amen, pitch_stretch: 3, stretch_mode: :beats\n")
 		a.saysNot("stretch_mode")
 	}},
-	{where: "live/capture_test.go:TestBusAndSend", word: again, what: "`bus` and `send`, words of the older program's own", why: "`bus` ends the set with \"undefined method '__fx_emit'\", a fault that is mended in #72. A comment does it in any language: `# bus hall reverb`, `# drums sends 0.3 to hall`", ask: func(a *asking) {
+	{where: "live/capture_test.go:TestBusAndSend", word: again, what: "`bus` and `send`, words of the older program's own", why: "`bus` and `send` do nothing here, and it is said which comment does it. A comment does it in any language: `# bus hall reverb`, `# drums sends 0.3 to hall`", ask: func(a *asking) {
 		a.play(1, "bus :rep, :echo, phase: 0.5\nsend :rep, 0.5\nsample :drum_snare_hard\nputs [3, 4].send(:max)\nputs 5.send(:+, 2)\n")
 		a.saysNot("not")
 		a.says("said 4", "said 7")
@@ -388,7 +388,7 @@ end
 		a.play(1, "live_loop :pad do\n  with_fx :compressor, sidechain: :kick do\n    play 60\n  end\n  sleep 1\nend\nlive_loop :kick do\n  sample :bd_haus\n  sleep 1\nend\n")
 		a.saysNot("sidechain: is not heard")
 	}},
-	{where: "live/capture_test.go:TestSFZFromCode", word: again, what: "`use_synth :sfz` plays an instrument from its file", why: "the note is given for a synth `sfz`, without its file; it is silent, and nothing is said of it, a fault that is mended in #72. A comment has a loop play one: `# keys plays sfz piano`", ask: func(a *asking) {
+	{where: "live/capture_test.go:TestSFZFromCode", word: again, what: "`use_synth :sfz` plays an instrument from its file", why: "it is silent here, and it is said, with the comment that does it. A comment has a loop play one: `# keys plays sfz piano`", ask: func(a *asking) {
 		a.play(1, "use_synth :sfz, file: \"piano.sfz\"\nplay 60\n")
 		a.says("sfz is not", "the synth :sfz")
 	}},
@@ -398,7 +398,7 @@ end
 	{where: "live/pitchshift_test.go", word: changed, what: "a render had another pitch shift than what is live. Both are Sonic Pi's now: `TestOurPitchShiftHasToBeAskedFor`"},
 	{where: "live/link_test.go", word: hosts, what: "keeping time with other programs (Ableton Link)"},
 	{where: "live/plugin_test.go", word: without, what: "`use_plugin` and the other words for CLAP and VST3 plug-ins, the older program's own. A comment does it in any language: `# lead plays Surge XT`"},
-	{where: "live/seq_live_test.go", word: hosts, what: "how far ahead a set is asked, when a change lands, how one set is mixed into another. That a set that is run again and again keeps nothing behind is held below"},
+	{where: "live/seq_live_test.go", word: hosts, what: "how far ahead a set is asked, when a change lands, how one set is mixed into another. That a set that is run again and again keeps nothing behind is `TestRunAgainKeepsNothingBehind`"},
 	{where: "live/seq_live_test.go:TestRunAgainKeepsNothingBehind", word: again, what: "a set of five loops that is run 100 times leaves nothing of the loops before behind", ask: func(a *asking) {
 		set := "%d\nputs \"fibers #{GC.start; ObjectSpace.each_object(Fiber).count { |f| f.alive? }}\"\n"
 		for i := range 5 {

@@ -30,6 +30,7 @@ const (
 	examplesPage = "older/EXAMPLES-HERE.md"
 	examplesLast = 120 // seconds of each, as in older/
 	block        = 64
+	runs         = 5 // of the sound of each: noise is another each time, on both sides
 )
 
 // notInIt is why a few differ by more, by their effects.
@@ -90,30 +91,34 @@ func examples(s server, record bool) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		y, ends, err := playedHere(src, got.events)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		x, err := s.playedThere(samples, got.events, ends)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
 		theirs, err := own.of(name)
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 		same := verdict(theirs, own.here(got.all))
-		n := min(len(x), len(y))
-		x, y = x[:n], y[:n]
-		keep := strings.ReplaceAll(name, "/", "-")
-		if err := errors.Join(s.keep(keep+"-sonicpi", x), s.keep(keep+"-here", y)); err != nil {
-			return err
+		var h heard
+		for run := range runs {
+			y, ends, err := playedHere(notes.New(samples), got.events)
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			x, err := s.playedThere(samples, got.events, ends)
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			n := min(len(x), len(y))
+			x, y = x[:n], y[:n]
+			if keep := strings.ReplaceAll(name, "/", "-"); run == 0 {
+				if err := errors.Join(s.keep(keep+"-sonicpi", x), s.keep(keep+"-here", y)); err != nil {
+					return err
+				}
+			}
+			h.add(x, y)
 		}
-		whole := sound.Whole(y) - sound.Whole(x)
-		got.silent = sound.Whole(x) < -100 && sound.Whole(y) < -100
-		at, most := widest(x, y)
-		fmt.Printf("%-32s %+6.2f dB as a whole, %+6.2f dB in the band at %.0f Hz; notes: %s\n", name, whole, most, at, same)
-		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s | %s |", name, same, soundCell(got, whole, most, at), saidCell(got)))
+		got.silent = h.silent
+		cell := soundCell(got, h)
+		fmt.Printf("%-32s %s; notes: %s\n", name, cell, same)
+		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s | %s |", name, same, cell, saidCell(got)))
 	}
 	if !record {
 		return nil
@@ -124,15 +129,15 @@ func examples(s server, record bool) error {
 const examplesHead = `# The 34 examples here
 
 Each of the examples that come with Sonic Pi, as this module plays it: two minutes, with Sonic Pi's tables of random numbers put in. Written by
-` + "`go run ./against examples -write`" + `, not by hand. Every column is of one set of files: the examples, the language, the designs and the samples of Sonic Pi 5.1.0, at ` + "`68a38d0`" + `.
+` + "`go run ./against -write examples`" + `, not by hand. Every column is of one set of files: the examples, the language, the designs and the samples of Sonic Pi 5.1.0, at ` + "`68a38d0`" + `.
 
 - **Notes** are against Sonic Pi's own language, which ` + "`against/sonicpi.rb`" + ` runs with its server stood in for: each note, sample and effect with all of its options,
   each ` + "`control`" + `, and what is printed. A time is the same within 1.2 ms, and any other number within one part in 10,000 (or 0.0002). What differs is counted, and
   [README.md](README.md#the-language-here-against-sonic-pi-itself) says why.
 - **Sound** is against Sonic Pi's own compiled synths, sample players and effects, given the notes, effects and changes of the language here and played
   by SuperCollider: how much louder or softer ours is as a whole, and in the third of an octave where it differs most, of those no more than 30 dB under the
-  loudest. What the module leaves out is left out of both. Noise is another each time, and moves a band by some tenths of a dB, and
-  the lowest by more. The mixers after them are measured apart (` + "`go run ./against mixer`" + `), and the limiter is not in it.
+  loudest. What the module leaves out is left out of both. Noise is another each time, on both sides, so each is played five times:
+  the middle one is given, and in brackets the least and the most, where they are apart. A set with noise can be more than 1 dB apart in its lowest bands in one run. The mixers after them are measured apart (` + "`go run ./against mixer`" + `), and the limiter is not in it.
 - **Left out, and what is said:** the synths and samples with no clear licence that the set asks for. Those are silent, nothing plays in their place, and
   susynth says so at the line, in these words.
 
@@ -141,7 +146,7 @@ To make it again: SuperCollider's scsynth 3.13 with its plug-ins (see ` + "`agai
 ` + "```sh" + `
 go run ./language/build -o reader.wasm
 go run ./samples -o samples.zip
-go run ./against -sonicpi SONIC-PI -compiled SONIC-PI/etc/synthdefs/compiled -reader reader.wasm -archive samples.zip examples -write
+go run ./against -write -sonicpi SONIC-PI -compiled SONIC-PI/etc/synthdefs/compiled -reader reader.wasm -archive samples.zip examples
 ` + "```" + `
 
 | Example | Notes | Sound | Left out, and what is said |
@@ -461,32 +466,67 @@ func (s server) playedThere(samples *notes.Samples, events []lang.Event, ends ma
 
 // ---- what is said of it ----------------------------------------------------------------------------
 
-// widest is the third of an octave in which a sound differs most from another, of those that are not far under the loudest.
-func widest(x, y [][2]float32) (hz, db float64) {
-	a, b := sound.Bands(x), sound.Bands(y)
-	top := slices.Max(a)
-	hz = sound.Thirds()[slices.Index(a, top)] // where nothing differs
-	for i, c := range sound.Thirds() {
-		if d := b[i] - a[i]; max(a[i], b[i]) > top-30 && math.Abs(d) > math.Abs(db) {
-			hz, db = c, d
-		}
-	}
-	return hz, db
+// heard is how far this module's sound is from Sonic Pi's, in dB, in each run.
+type heard struct {
+	whole        []float64
+	bands        [][]float64 // of each third of an octave, each run's
+	theirs, ours [][]float64 // how loud each is
+	silent       bool
 }
 
-func soundCell(g given, whole, most, at float64) string {
+func (h *heard) add(there, here [][2]float32) {
+	x, y := sound.Whole(there), sound.Whole(here)
+	h.whole, h.silent = append(h.whole, y-x), x < -100 && y < -100
+	a, b := sound.Bands(there), sound.Bands(here)
+	if h.bands == nil {
+		h.bands, h.theirs, h.ours = make([][]float64, len(a)), make([][]float64, len(a)), make([][]float64, len(a))
+	}
+	for i := range a {
+		h.bands[i], h.theirs[i], h.ours[i] = append(h.bands[i], b[i]-a[i]), append(h.theirs[i], a[i]), append(h.ours[i], b[i])
+	}
+}
+
+func middle(x []float64) float64 { return slices.Sorted(slices.Values(x))[len(x)/2] }
+
+// widest is the third of an octave in which the two differ most in the middle run, of those that are not far under the loudest.
+func (h *heard) widest() (band int) {
+	top := math.Inf(-1)
+	for i, x := range h.theirs {
+		if m := middle(x); m > top {
+			top, band = m, i // where nothing differs
+		}
+	}
+	most := 0.0
+	for i, d := range h.bands {
+		if m := math.Abs(middle(d)); max(middle(h.theirs[i]), middle(h.ours[i])) > top-30 && m > most {
+			most, band = m, i
+		}
+	}
+	return band
+}
+
+func db(x float64) string {
+	if math.Abs(x) < 0.05 {
+		return "0.0 dB"
+	}
+	return fmt.Sprintf("%+.1f dB", x)
+}
+
+// ofRuns is the middle of the runs, with the least and the most where they are apart.
+func ofRuns(x []float64) string {
+	if lo, hi := db(slices.Min(x)), db(slices.Max(x)); lo != hi {
+		return fmt.Sprintf("%s (%s to %s)", db(middle(x)), strings.TrimSuffix(lo, " dB"), strings.TrimSuffix(hi, " dB"))
+	}
+	return db(middle(x))
+}
+
+func soundCell(g given, h heard) string {
 	if g.silent {
 		return "**silent**: all that it plays is left out"
 	}
-	db := func(x float64) string {
-		if math.Abs(x) < 0.05 {
-			return "0.0 dB"
-		}
-		return fmt.Sprintf("%+.1f dB", x)
-	}
-	text := db(whole)
-	if math.Abs(most) >= 0.05 {
-		text += fmt.Sprintf("; %s at %.0f Hz", db(most), at)
+	text, band := ofRuns(h.whole), h.widest()
+	if d := ofRuns(h.bands[band]); d != "0.0 dB" {
+		text += fmt.Sprintf("; %s at %.0f Hz", d, sound.Thirds()[band])
 	}
 	for _, name := range slices.Sorted(maps.Keys(g.effects)) {
 		if why := notInIt[name]; why != "" {
