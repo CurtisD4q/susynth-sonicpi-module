@@ -122,7 +122,7 @@ end
 		a.play(4, "s = play 60, release: 4, note_slide: 1\nsleep 1\ncontrol s, note: 65, amp: 0.5\ns.control cutoff: 80, cutoff_slide: 2\nkill s\n")
 		a.has("0.000 main note beep n=60 id=1", "1.005 main change id=1 note=65", "1.010 main change id=1 cutoff=80", "1.010 main change id=1 cutoff_slide=2", "1.015 main change id=1 kill=1")
 	}},
-	{where: "rubyvm/vm_test.go:TestSampleOptionsEvents", word: again, what: "`beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm`", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestSampleOptionsEvents", word: again, what: "`beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm`. The fades of a sample are in seconds at any tempo, as in Sonic Pi", ask: func(a *asking) {
 		a.play(2, `
 use_bpm 120
 sample :loop_amen, beat_stretch: 4
@@ -135,7 +135,7 @@ puts "bpm #{current_bpm.round(1)}"
 `)
 		// the recording is 1.753 s, where the older test makes one of 1.75 up
 		a.has("note loop_amen rate=0.87666", "note loop_amen cutoff=80")
-		a.says("dur 3.51 4.0", "bpm 34.2", "start=0.5", "finish=0.75", "rate=-1", "start=0.1", "finish=0.3", "sustain=0.25", "release=0.125")
+		a.says("dur 3.51 4.0", "bpm 34.2", "start=0.5", "finish=0.75", "rate=-1", "start=0.1", "finish=0.3", "sustain=0.5", "release=0.25")
 	}},
 	{where: "rubyvm/vm_test.go:TestModEffects", word: again, what: "an effect in another, `control` of an effect, `:record` that does nothing and is said", ask: func(a *asking) {
 		a.play(4, "use_bpm 120\nwith_fx :slicer, phase: 0.5 do |s|\n  with_fx :wobble do\n    sleep 1\n    play 60\n  end\n  control s, phase: 1\n  play 62\nend\nwith_fx :pitch_shift, pitch: 12 do\n  play 60\nend\nwith_fx :record do\n  play 64\nend\n")
@@ -143,9 +143,9 @@ puts "bpm #{current_bpm.round(1)}"
 		a.hasnt("n=64 in-fx=3", "effect record")
 		a.says("record")
 	}},
-	{where: "rubyvm/vm_test.go:TestSonicPiChordsAndScales", word: again, what: "chords and scales by Sonic Pi's names, 88 and 160 of them", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestSonicPiChordsAndScales", word: again, what: "chords and scales by Sonic Pi's names, 85 and 157 of them: the three more that the older program lists are its own", ask: func(a *asking) {
 		a.play(1, "puts chord(:e3, :minor9).to_a.inspect\nputs chord(:c4, :'9+5').to_a.inspect\nputs chord(:c4, :maj7).to_a.inspect\nputs \"#{chord_names.size} #{scale_names.size}\"\nputs scale(:c4, :messiaen1).to_a.inspect\nputs scale(:c4, :rast).to_a.map { |x| x.round(3) }.inspect\n")
-		a.says("[52, 55, 59, 62, 66]", "[60, 64, 68, 70, 74]", "[60, 64, 67, 71]", "88 160", "[60, 62, 64, 66, 68, 70, 72]", "[60, 62.038, 63.849, 64.981, 67.019, 69.057, 70.868, 72.0]")
+		a.says("[52, 55, 59, 62, 66]", "[60, 64, 68, 70, 74]", "[60, 64, 67, 71]", "85 157", "[60, 62, 64, 66, 68, 70, 72]", "[60, 62.038, 63.849, 64.981, 67.019, 69.057, 70.868, 72.0]")
 	}},
 	{where: "rubyvm/vm_test.go:TestSynthOptionsAndPlayers", word: again, what: "options of `:dsaw`, `:fm`, `:mod_saw`; `:mono_player` plays a sample; `:level`; `on`", ask: func(a *asking) {
 		a.play(2, "use_bpm 120\nplay 60, synth: :dsaw, detune: 0.3\nplay 60, synth: :fm, divisor: 3, depth: 2\nplay 60, synth: :mod_saw, mod_range: 7, mod_wave: 3\nsynth :mono_player, path: :bd_haus, amp: 0.5\nwith_fx :level, pre_amp: 0.5, amp: 0.5 do\n  play 60\nend\non true do puts \"on-yes\" end\non false do puts \"on-no\" end\n")
@@ -298,25 +298,24 @@ end
 	{where: "rubyvm/snapshot_test.go", word: gone, what: "there is no snapshot of Ruby: `reader.wasm` is one, made as it is built"},
 
 	// ---- a set that is changed as it plays -------------------------------------------------------
-	{where: "live/swap_test.go:TestSwapIsHeardInPlace", word: again, what: "a loop that is changed goes on where it was, in its new version. The test's second half is not asked: there the old round is played to its end first, a setting that the older program had and a language in susynth has not", ask: func(a *asking) {
+	{where: "live/swap_test.go:TestSwapIsHeardInPlace", word: again, what: "a loop that is changed. The test has two ways: at once, in the middle of its round, and as in Sonic Pi, from the next round on. The second is asked; there is no other here", ask: func(a *asking) {
 		a.change(eight("play 60", "play 62"), eight("play 70", "play 72"), 2, 12)
-		a.has("0.000 a note n=60", "4.000 a note n=72", "8.000 a note n=70")
-		a.hasnt("4.000 a note n=62", "0.000 a note n=70", "2.000 a note n=70", "mistake")
+		a.has("0.000 a note n=60", "4.000 a note n=62", "8.000 a note n=70")
+		a.hasnt("4.000 a note n=72", "0.000 a note n=70", "2.000 a note n=70", "mistake")
 	}},
-	{where: "live/swap_test.go:TestFailingChangeKeepsTheOldVersion", word: again, what: "a change with a mistake in it gives way to the version that played, at once or where it goes wrong. Its last part is of the same setting, and is not asked", ask: func(a *asking) {
+	{where: "live/swap_test.go:TestFailingChangeKeepsTheOldVersion", word: again, what: "a change with a mistake in it gives way to the version that played: for that very round where nothing of the new has sounded, and from the next where something has", ask: func(a *asking) {
 		a.change(eight("play 60", "play 62"), eight("plya 70", "play 72"), 2, 11.9)
-		a.has("0.000 a note n=60", "4.000 a note n=62", "8.000 a note n=60", "a mistake")
-		a.says("kept the old version")
+		a.has("0.000 a note n=60", "4.000 a note n=62", "8.000 a note n=60", "8.000 a mistake")
+		a.says("went back to the version that worked")
 		a.lines = nil
 		a.run(12, "live_loop :b do\n  sleep 1\nend")
 		a.until(12.5)
 		a.lines = nil
-		a.run(12.5, "live_loop :c do\n  play 60\n  sleep 4\n  play 62\n  sleep 4\nend")
+		a.run(12.5, eight("play 60", "play 62"))
 		a.until(14.5)
-		a.run(14.5, "live_loop :c do\n  play 70\n  sleep 4\n  plya 72\n  sleep 4\nend")
-		a.until(24)
-		a.has("c note n=60", "16.500 c note n=62", "20.500 c note n=60", "c mistake")
-		a.says("went back to the version that worked")
+		a.run(14.5, eight("play 70", "plya 72"))
+		a.until(33)
+		a.has("a note n=60", "16.500 a note n=62", "20.500 a note n=70", "24.500 a mistake", "28.500 a note n=60", "32.500 a note n=62")
 	}},
 	{where: "live/swap_test.go:TestSwapKeepsTicksAndSyncs", word: again, what: "a loop that is changed keeps its `tick`, and what it waits for", ask: func(a *asking) {
 		tick := "live_loop :a do\n  play (ring %s).tick\n  sleep 1\nend\n"
@@ -324,13 +323,13 @@ end
 		a.has("0.000 a note n=60", "1.000 a note n=62", "2.000 a note n=64", "3.000 a note n=75", "4.000 a note n=70")
 		a.hasnt("3.000 a note n=65", "2.000 a note n=74")
 	}},
-	{where: "live/swap_test.go:TestQuickChangesInARow", word: again, what: "three changes at one moment: the last one plays", ask: func(a *asking) {
+	{where: "live/swap_test.go:TestQuickChangesInARow", word: again, what: "three changes at one moment: the last one plays, from the next round on", ask: func(a *asking) {
 		a.play(1, eight("play 60", "play 62"))
 		for _, n := range []string{"70", "80", "90"} {
 			a.run(2, eight("play "+n, "play "+n))
 		}
 		a.until(12)
-		a.has("0.000 a note n=60", "4.000 a note n=90", "8.000 a note n=90")
+		a.has("0.000 a note n=60", "4.000 a note n=62", "8.000 a note n=90")
 		if n := a.count("note"); n != 3 {
 			a.no("%d notes, and not 3", n)
 		}

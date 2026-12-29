@@ -28,9 +28,9 @@ begins at; the language here begins at 120, as Sonic Pi does now.
 | `rubyvm/vm_test.go:TestBlockRunKeepsTopLevelTempo` | a loop that is changed keeps the tempo of the top of the set | yes |
 | `rubyvm/vm_test.go:TestSonicPiCompat` | a synth and a sample there are not are said, and some thirty of Sonic Pi's words run: `time_warp`, a `sleep` below 0, `density`, `comment`, `octs`, `ramp`… A `use_synth :beep` is put in after the first note: a synth there is not is silent here, and was `:beep` there | **no**: all of it but one: a `sleep` of half a beat below 0, as here, goes back further than the quarter of a second there is for it, and its note plays a quarter of a second late, which is said |
 | `rubyvm/vm_test.go:TestControlEvents` | `control`, with a slide, twice on one note, and `kill`. Each comes 5 ms after the one before, as in Sonic Pi | yes |
-| `rubyvm/vm_test.go:TestSampleOptionsEvents` | `beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm` | yes |
+| `rubyvm/vm_test.go:TestSampleOptionsEvents` | `beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm`. The fades of a sample are in seconds at any tempo, as in Sonic Pi | yes |
 | `rubyvm/vm_test.go:TestModEffects` | an effect in another, `control` of an effect, `:record` that does nothing and is said | yes |
-| `rubyvm/vm_test.go:TestSonicPiChordsAndScales` | chords and scales by Sonic Pi's names, 88 and 160 of them | yes |
+| `rubyvm/vm_test.go:TestSonicPiChordsAndScales` | chords and scales by Sonic Pi's names, 85 and 157 of them: the three more that the older program lists are its own | yes |
 | `rubyvm/vm_test.go:TestSynthOptionsAndPlayers` | options of `:dsaw`, `:fm`, `:mod_saw`; `:mono_player` plays a sample; `:level`; `on` | yes |
 | `rubyvm/vm_test.go:TestMIDICalls` | `midi`, `midi_cc` and the others send | **no**: MIDI is not sent; it is said, at its line, once |
 | `rubyvm/vm_test.go:TestStdlibStandIns` | `Set`, `json`, `stringio`, `csv`, `securerandom`, `ostruct`; `socket` is not there | yes |
@@ -48,10 +48,10 @@ begins at; the language here begins at 120, as Sonic Pi does now.
 | `rubyvm/review_test.go:TestBadRunCodeRunsOnce` | `run_code` with a mistake in it: said once, and what was before it plays once | yes |
 | `rubyvm/review_test.go:TestUnarmedRunCodeIsGuarded` | a loop without end in `run_code` that is hidden from the reader stops itself alone | yes |
 | `rubyvm/snapshot_test.go:TestMemoryHogStopsOnlyItself` | a loop that takes all the memory stops, and the other plays on | yes |
-| `live/swap_test.go:TestSwapIsHeardInPlace` | a loop that is changed goes on where it was, in its new version. The test's second half is not asked: there the old round is played to its end first, a setting that the older program had and a language in susynth has not | yes |
-| `live/swap_test.go:TestFailingChangeKeepsTheOldVersion` | a change with a mistake in it gives way to the version that played, at once or where it goes wrong. Its last part is of the same setting, and is not asked | yes |
+| `live/swap_test.go:TestSwapIsHeardInPlace` | a loop that is changed. The test has two ways: at once, in the middle of its round, and as in Sonic Pi, from the next round on. The second is asked; there is no other here | yes |
+| `live/swap_test.go:TestFailingChangeKeepsTheOldVersion` | a change with a mistake in it gives way to the version that played: for that very round where nothing of the new has sounded, and from the next where something has | yes |
 | `live/swap_test.go:TestSwapKeepsTicksAndSyncs` | a loop that is changed keeps its `tick`, and what it waits for | yes |
-| `live/swap_test.go:TestQuickChangesInARow` | three changes at one moment: the last one plays | yes |
+| `live/swap_test.go:TestQuickChangesInARow` | three changes at one moment: the last one plays, from the next round on | yes |
 | `live/live_test.go:TestRubyPassesFilterAndEffectSettings` | `res:` of a note, and the options of `:rlpf`, `:rhpf`, `:reverb`, `:ping_pong` and `:echo` | yes |
 | `live/live_test.go:TestRubyScalesPortedSynthTimeByTempo` | an envelope of `:tb303` goes by the tempo | yes |
 | `live/live_test.go:TestRubyPassesEnvelopes` | the levels of an envelope, and the filter's envelope of `:tb303` | yes |
