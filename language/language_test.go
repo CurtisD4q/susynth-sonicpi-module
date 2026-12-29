@@ -849,11 +849,23 @@ func TestANameThatIsNobodysIsSilent(t *testing.T) {
 // folder, and one that is not there is said.
 func TestASampleByItsPath(t *testing.T) {
 	r := open(t)
-	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\break.FLAC\", 2\n2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nplay 61"
+	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\break.FLAC\", 2\n2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nsample \"/x/samples\", \"kick\"\nplay 61"
 	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break"}, Lengths: []float64{2.5}})
 	const why = ": a set reads no files. Put it in susynth's samples folder, and it plays by its name, here too; it is skipped"
 	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main break 60",
-		`0 main said: sample "~/loops/nosuch.wav"` + why, `0 main said: sample "~/loops/"` + why, "0 main beep 61"})
+		`0 main said: sample "~/loops/nosuch.wav"` + why, `0 main said: sample "~/loops/"` + why, `0 main said: sample "/x/samples"` + why, "0 main beep 61"})
+	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/break.wav'\nsample :break\nsample '/x', 'kick'"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range h.Mistakes {
+		got = append(got, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+	}
+	same(t, "foreseen", got, []string{
+		`1 true sample "/x/break.wav": a set reads no files. This plays the one named break in susynth's samples folder, and is skipped where there is none`,
+		`3 true sample "/x": a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play`,
+	})
 }
 
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.
@@ -862,6 +874,27 @@ func TestAsSonicPiDoes(t *testing.T) {
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
 	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808",
 		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
+}
+
+// A list in brackets with its name first is one however it is written: with its bracket right behind a
+// word, its line ending anywhere, and texts in it.
+func TestAListInBrackets(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `play(ring
+  60, 64, 67).tick, release: 0.1
+play_chord(chord
+  :c4, :minor)
+play(
+  ring 72, 74).tick
+x = [1, 2].zip(ring # two
+  3, 4)
+puts x, (ring "a", "b, (ring c", 'd'), (knit "x", 2, "y", 1), (ring "one"), ( ring 5 ), "(ring 1, 2)"
+sample (ring "bd_tek", "elec_blip").tick
+(
+  ring 80, 81).each { |n| play n }`, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	same(t, "lists", plays(t, r, 1), []string{"0 tempo 60", "0 main beep 60", "0 main beep 60", "0 main beep 63", "0 main beep 67", "0 main beep 74",
+		`0 main said: [[1, 3], [2, 4]] (ring "a", "b, (ring c", "d") (ring "x", "x", "y") (ring "one") (ring 5) (ring 1, 2)`,
+		"0 main bd_tek 60", "0 main beep 80", "0 main beep 81"})
 }
 
 // Ruby's converters whose tables state no licence are not there, nor are the
