@@ -933,7 +933,7 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  live_audio: "live_audio is not played yet",
+  live_audio: LIVE_IN, **TRACKS.to_h { |w| [w, __needs_app(w)] },
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
   midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
   midi_cc: "midi is not sent yet", midi_pc: "midi is not sent yet", midi_pitch_bend: "midi is not sent yet",
@@ -949,6 +949,7 @@ def __not_done(word, args)
   of = __literal(args[0])
   case word
   when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
+  when :synth, :use_synth, :with_synth then LIVE_IN if SOUND_IN.include?(of.to_s)
   when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
   when :sample, :use_sample_bpm, :with_sample_bpm, :sample_duration
     if of.is_a?(String) && __sample_path?(of) then __no_file(of)
@@ -959,21 +960,25 @@ end
 
 # __out_of_range are the options of a set that its text shows to be so. Which synth a play has is not always to be seen
 # there: it is told where it is wrong for any that has the option.
-PLAYS = %i[play play_chord play_pattern play_pattern_timed].freeze
+PLAYS = %i[play play_chord play_pattern play_pattern_timed use_synth_defaults use_merged_synth_defaults with_synth_defaults with_merged_synth_defaults].freeze
+SAMPLE_DEFAULTS = %i[use_sample_defaults use_merged_sample_defaults with_sample_defaults].freeze
 def __out_of_range(word, args, line)
   h = args.last
   return [] unless h.is_a?(SusynthNode_) && h.type == :HASH && h.children[0].is_a?(SusynthNode_)
   of = __literal(args[0])
+  o = h.children[0].children.each_slice(2).filter_map { |k, v| (k = __literal(k)) && [k.to_sym, __literal(v)] }.to_h
   names, called = case word
                   when :synth then [[of.to_s], ":#{of}"]
-                  when :sample then [["stereo_player"], "a sample"]
+                  when :sample then [[__player_of(o)], "a sample"]
+                  when *SAMPLE_DEFAULTS then [["stereo_player"], "a sample"]
                   when :with_fx then [["fx_#{of}"], "the effect :#{of}"]
                   when *PLAYS then [$__ranges.keys.reject { |k| k.start_with?("fx_", "main_") || k.end_with?("_player") }, "a note"]
+                  when :control then [$__ranges.keys, "a sound"]
                   end
   return [] unless names
-  o = h.children[0].children.each_slice(2).filter_map { |k, v| (k = __literal(k)) && (v = __literal(v)).is_a?(Numeric) && [k.to_sym, v] }.to_h
+  o = o.select { |_, v| v.is_a?(Numeric) }
   o.filter_map do |k, v|
-    have = names.select { |n| $__ranges.dig(n, k) }
+    have = names.select { |n| __rules(n, k) || __fault(n, k, v, o) }
     faults = have.map { |n| __fault(n, k, v, o) }
     next if have.empty? || !faults.all?
     { "Line" => line, "Text" => "#{__faulty(k, v, called, faults.first)}. #{PLAYS_ON}", "Warning" => true }
