@@ -113,6 +113,9 @@ straight, 2 by equal parts, 3 a sine, 4 welch, 5 by `_slide_curve`, 6 squared, 7
 
 **Measured:** 178 changes, each option of each synth among them, by `go run ./against slides`. From the change on what differs is 26 dB or more under the sound, for most 60 or more, and no tenth of
 a second is more than 0.2 dB louder or softer (1.5 for `wave:` of `tb303`); `testdata/sonicpi-slides.tsv` holds the tests to it. Synths with chance in them are compared by the mean of 30 notes, and are within 3 dB.
+Each of the 249 options that Sonic Pi lets `control` change on these synths is heard to change where it is on Sonic Pi's compiled design (`go run ./against options`;
+`testdata/sonicpi-control.tsv` holds the tests to it). `testdata/sonicpi-options.txt` is the list of them, written by `options.rb` from Sonic Pi's
+`app/server/ruby/lib/sonicpi/synths/synthinfo.rb` at `68a38d0`, which is under the MIT License.
 
 Some designs do it their own way, and ours follow them:
 
