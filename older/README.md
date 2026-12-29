@@ -105,7 +105,7 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them in as the helper puts in a person's own
 ([`language/`](../language/README.md#random-numbers)). The reader is the one that is given out.
 
-**24 of the 34 have the same notes**, by a checksum of what both say. Among them are three of the six whose set names
+**21 of the 34 have the same notes**, by a checksum of what both say. Among them is one of the six whose set names
 something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
 and `blockgame`. A name that is left out is still in the notes.
 
@@ -119,6 +119,9 @@ and `blockgame`. A name that is left out is still in the notes.
 | `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
 | `magician/acid` | 223 notes of `:prophet` (line 36, from 8.1 s) | an attack of 0.01 beats where the set names none | the language |
 | `magician/ambient` | all 81 samples (line 16) | another sample; when, pan, cutoff and rate are the same | the language |
+| `algomancer/cloud_beat` | 50 samples (line 36), and one note (line 97) | a release of as many seconds as the set says; an attack, by its fifth decimal place | the language |
+| `algomancer/blockgame` | 26 notes (line 87) | a pan, by its fifth decimal place | the language |
+| `wizard/time_machine` | 9 notes (line 4) | a cutoff out of four, not of three | the language |
 
 Who is right was read in Sonic Pi's source, at the commit above:
 
@@ -136,6 +139,11 @@ Who is right was read in Sonic Pi's source, at the commit above:
   program leaves them out, and says nothing.
 - **`acid`** plays `:prophet`, whose design has an attack of 0.01 (`retro.clj`, `synthinfo.rb`). The older program's own list
   of what a synth has by default is without it.
+- **`cloud_beat`** gives a sample `sustain:` and `release:`. In Sonic Pi a sample's are seconds at any tempo (`synthinfo.rb` has them
+  not in its list of what goes by it, which `language/tempo.rb` reads); in the older program they were beats.
+- **`time_machine`** has `(range 90, 60, -10)`. Sonic Pi rounds each number to 14 places, which makes of 60 a little more than 60, and so
+  has it in the ring too (`range` in `lang/core.rb`).
+- **`blockgame`** pans by a `line` of 64 steps, which Sonic Pi works out in another order.
 - **`ambient`** asks for the names of one group of samples, `ambi`. Sonic Pi gives the group's names in the order of the
   alphabet (`sample_names` in `lang/sound.rb`), as the language does; the older program does not look at the group. The 81 picks
   were also worked out apart from both programs, from Sonic Pi's `rand-stream.wav` and its rules, and are the language's.
