@@ -102,7 +102,7 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them in as the helper puts in a person's own
 ([`language/`](../language/README.md#random-numbers)). The reader is the one that is given out.
 
-**25 of the 34 have the same notes**, by a checksum of what both say. Among them are five of the six whose set names
+**25 of the 34 have the same notes**, by a checksum of what both say. Among them are three of the six whose set names
 something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
 and `blockgame`. A name that is left out is still in the notes.
 
