@@ -60,8 +60,10 @@ func plays(t *testing.T, r reader, to float64) []string {
 	}
 }
 
+// run runs a set at a beat a second, which these tests count in, but for what the set itself says.
 func run(t *testing.T, r reader, x lang.Run) []lang.Mistake {
 	t.Helper()
+	x.Code = "use_bpm 60; " + x.Code
 	m, err := r.Run(x)
 	if err != nil {
 		t.Fatalf("%v, of\n%s", err, x.Code)
@@ -79,15 +81,15 @@ func same(t *testing.T, what string, got, want []string) {
 func TestASetIsRead(t *testing.T) {
 	r := open(t)
 	for _, c := range []struct{ code, parts, comments, more string }{
-		{"play 60", "main 1-1", "", "tempo 60"},
+		{"play 60", "main 1-1", "", "tempo 120"},
 		{"use_bpm 120\nuse_synth :saw\n", "", "", "tempo 120"},
-		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 60, bd_haus"},
-		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 60"},
-		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 60"},
-		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 60"},
-		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 60"},
-		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 60"},
-		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 60"},
+		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 120, bd_haus"},
+		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 120"},
+		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 120"},
+		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 120"},
+		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 120"},
+		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 120"},
+		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 120"},
 		// as it is typed: what Ruby cannot read still has its loops
 		{"use_bpm 90\nlive_loop :a do\n  play 60,\n  sleep 1\n\nlive_loop :b do\n  sleep 1\nend\n", "a 2-4, b 6-7", "", "tempo 90, 4 wrong"},
 	} {
@@ -654,6 +656,83 @@ func TestASoundsOptions(t *testing.T) {
 	if o := of(soft); soft.Level != 0.001 || o["amp"] != 0 {
 		t.Errorf("a silent note: %+v", soft)
 	}
+}
+
+// A set that gives no tempo is at 120, as in Sonic Pi from 5.1 on, and so is all that goes by the
+// tempo: a thread, a loop, an effect, a sample that is fitted to beats.
+func TestTheTempo(t *testing.T) {
+	r := open(t)
+	const set = `in_thread { sleep 1; play 61, release: 1 }
+live_loop(:a) { sample :break, beat_stretch: 4; sleep 2; stop }
+puts current_bpm, rt(1), bt(1), sample_duration(:break), current_beat_duration, current_bpm_mode
+sleep 3
+puts beat, vt`
+	if _, err := r.Run(lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break"}, Lengths: []float64{4}}); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for upTo := 0.0; upTo < 3; {
+		g, err := r.Until(3, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			line := fmt.Sprint(e.At, " ", e.Kind, " ", e.Voice, e.Text, " ", e.Tempo)
+			for _, o := range e.Options {
+				if o.Name == "release" || o.Name == "rate" {
+					line += fmt.Sprint(" ", o.Name, " ", o.Value)
+				}
+			}
+			got = append(got, line)
+		}
+	}
+	same(t, "none given", got, []string{"0 tempo  120", "0 said 120.0 2.0 0.5 8.0 0.5 120.0 0", "0 note break 0 rate 2", "0.5 note beep 0 release 0.5", "1.5 said 3.0 1.5 0"})
+}
+
+// What is set within a density, or after use_bpm_mul, is what it says: the tempo that
+// comes back is not multiplied again. Both go for the times of a sound as well.
+func TestTheTempoWithinADensity(t *testing.T) {
+	for _, c := range []struct {
+		code string
+		want []string
+	}{
+		{"density 2 do |i|\n  with_bpm(60) { play 60 + i; sleep 1 }\n  puts current_bpm\n  sleep 1\nend\nputs current_bpm, beat", []string{"0 main beep 60", "0.5 main said: 120.0", "1 main beep 61", "1.5 main said: 120.0", "2 main said: 60.0 2.0"}},
+		{"use_bpm_mul 2\nwith_bpm(30) { play 60; sleep 1 }\nplay 61\nsleep 1\nuse_bpm 30\nplay 62\nsleep 1\nputs current_bpm", []string{"0 main beep 60", "1 main beep 61", "1.5 tempo 60", "1.5 main beep 62", "2.5 main said: 60.0"}},
+		{"with_bpm_mul 0.5 do\n  sync :go\n  play 60\n  sleep 1\n  puts current_bpm\nend\nputs current_bpm", []string{"1 main beep 60", "3 main said: 30.0", "3 main said: 60.0"}},
+		{"density 2 do\n  in_thread { sleep 1; play 70; puts current_bpm }\nend", []string{"0.5 main beep 70", "0.5 main said: 120.0", "0.5 main beep 70", "0.5 main said: 120.0"}},
+		{"[1, 2].each { |i| density(2) { sleep 1; break } }\nputs current_bpm", []string{"1 main said: 60.0"}},
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: "in_thread { sleep 1; cue :go }\n" + c.code})
+		same(t, c.code, plays(t, r, 4)[1:], c.want)
+	}
+}
+
+// sync_bpm takes the tempo of what gave the cue; one from outside has the set's own.
+func TestTheTempoOfACue(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `use_bpm 90
+in_thread { use_bpm 40; sync_bpm :fast; puts current_bpm, beat; sleep 2; play 60 }
+in_thread(sync_bpm: :fast) { puts current_bpm }
+live_loop(:l, sync_bpm: :fast) { puts current_bpm; stop }
+in_thread { use_bpm 40; sync :fast; puts current_bpm, beat }
+in_thread { use_bpm 40; sync_bpm "/go"; puts current_bpm }
+in_thread { use_bpm 240; sleep 4; cue :fast }`})
+	if err := r.Came(lang.Came{At: 2, Kind: lang.CameCue, Name: "/go"}); err != nil {
+		t.Fatal(err)
+	}
+	same(t, "cues", plays(t, r, 3)[1:], []string{"1 main said: 240.0 4.0", "1 main said: 240.0", "1 l said: 240.0", "1 main said: 40.0 4.0", "1.5 main beep 60", "2 main said: 90.0"})
+}
+
+// A block of three, and what is read at the end of a ring; tuplets in the time of a beat.
+func TestWhatSonicPiMended(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `time_warp([0, 0.5], [7, 8]) { |d, x, i| puts d, x, i }
+puts (ring 1, 2, 3, 4, 5)[2..3], (ring 1, 2, 3).take_last(3), (ring 1, 2, 3).take_last(9), (ring 1, 2, 3).take_last(2), (ring 1, 2, 3).take(-2), (ring 1, 2, 3).drop_last
+tuplets([60, [61, 62], [63, 64, 65]], swing: 0.1) { |n| play n }`})
+	same(t, "words", plays(t, r, 4)[1:], []string{"0 main said: 0 7 0", "0 main said: (ring 3, 4) (ring 1, 2, 3) (ring 1, 2, 3) (ring 2, 3) (ring 3, 2) (ring 1, 2)",
+		"0 main beep 60", "0.5 main said: 0.5 8 1", "1 main beep 61", "1.6 main beep 62", "2 main beep 63", "2.333 main beep 64", "2.667 main beep 65"})
 }
 
 // A set can go back in time, and what it plays then is at that time, however it

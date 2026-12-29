@@ -53,8 +53,8 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 25 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other nine is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. Of Sonic Pi's 34 examples 24 have the same notes, for two minutes, as the older program with the same tables;
+what differs in the other ten is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
 
 ## The same file every time
 
@@ -109,6 +109,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 ## What a set may do
 
+- **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
+  minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
+- **`:link`** and a cue from outside have the set's own tempo, which is the one susynth goes by.
 - **A mistake as it plays** ends its loop, or gives way to the version of the loop that worked, and is said
   with its line.
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)

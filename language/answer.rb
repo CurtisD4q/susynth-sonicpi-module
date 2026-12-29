@@ -190,7 +190,7 @@ MINUS = %i[INTEGER FLOAT RATIONAL LIT OPCALL CALL].to_h { |t| [t, true] }.freeze
 # those words with a minus in what it is given (sleep -t). 0 for one that says nothing of it. Where
 # it gives the number of beats, that says whether it is far.
 def __goes_back(calls, tempo)
-  far = BACK * (tempo.positive? ? tempo : 60) / 60.0 # in beats
+  far = BACK * (tempo.positive? ? tempo : BPM) / 60.0 # in beats
   calls.map do |word, args, _|
     next 0.0 unless GOES_BACK.include?(word)
     found = 0.0
@@ -262,7 +262,7 @@ end
 
 def __tempo(bpm)
   at = $__cur.time
-  # two at once (a set's own, over the 60 it starts at) are one
+  # two at once (a set's own, over the one it starts at) are one
   $__queue.pop if (q = $__queue.last) && q[2][:kind] == "tempo" && q[0] == at
   __push(at, { kind: "tempo", tempo: bpm.to_f })
 end
@@ -457,7 +457,7 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
     code = __arm_spins(code)
   end
   th = __spawn(:run, :main, nil, $__now) do
-    __tempo(60.0) # until the code's own use_bpm: Sonic Pi's tempo
+    __tempo(BPM) # until the code's own use_bpm: Sonic Pi's tempo
     b = TOPLEVEL_BINDING.dup
     __eval_armed(armed, code, "buffer", 1, id, b)
   end
@@ -858,7 +858,7 @@ def __reading(code, source, tree)
       end
       inside
     end)
-    got[:tempo] = 60.0 if got[:tempo].zero? # a set of Sonic Pi's that says none is at 60
+    got[:tempo] = BPM if got[:tempo].zero? # a set of Sonic Pi's that says none
   else
     lines.each_with_index do |l, i|
       if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
