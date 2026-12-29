@@ -107,7 +107,7 @@ clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them
 
 **14 of the 34 have the same notes**, by a checksum of what both say. The language follows Sonic Pi itself since 29 December 2026, where the older program did not: its notes were
 compared with those of Sonic Pi's own code at `68a38d0` ([`language/`](../language/README.md#held-to-sonic-pis-own-code)), for these 34 sets as that commit has them, and are the same but for the
-first sound of `lorezzed`. So this comparison finds what has changed, and no longer says who is right by itself. A name that is left out is still in the notes.
+first sound of `lorezzed` and how long a sample fades with a `release:`. So this comparison finds what has changed, and no longer says who is right by itself. A name that is left out is still in the notes.
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |

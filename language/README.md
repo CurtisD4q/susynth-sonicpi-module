@@ -159,7 +159,8 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
 its documentation and the 34 sets that come with it, for a minute each, with the same tables of random numbers, and what they asked to be sounded was compared: every note, its time, its options and the
-effects it goes through. All 34 have the same sounds, but for the first of `lorezzed`, which asks for one before the set begins.
+effects it goes through. The 34 have the same sounds at the same times, but for the first of `lorezzed`, which asks for one before the set begins, and for how long a sample
+fades where a set gives it a `release:` (four of them): Sonic Pi has that in seconds, and it is in beats here still.
 
 ## Notes, as susynth gets them
 
