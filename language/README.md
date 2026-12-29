@@ -21,6 +21,7 @@ susynth modules check sonicpi song.rb
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
 | `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
+| `ranges.txt` | what Sonic Pi lets each option of a synth, a sample and an effect be, written by `ranges.rb` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's**; `put.go` finds a person's own, and checks them: see "Random numbers" |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
@@ -53,8 +54,7 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 24 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other ten is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. So are the chances in [its 34 examples](#held-to-sonic-pis-own-code).
 
 ## The same file every time
 
@@ -131,6 +131,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 ## Not yet, or not as Sonic Pi
 
+- **An option that is out of its range** (`pan: 2`, `amp: -1`) ends the loop in Sonic Pi. Here the loop plays on with it, and the set is told, once and with its line: which
+  option, what it may be, and that Sonic Pi would stop there. `check` says it too, of what the text shows. `use_arg_checks true` has it as in Sonic Pi, and with `use_arg_checks false`
+  nobody is told.
 - **An effect of `with_fx` is each loop's own.** In Sonic Pi loops that play into one `with_fx` go through one effect together. susynth
   has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
   sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,
@@ -158,8 +161,17 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   (`sleep x`, with `x` below 0).
 - **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
   state no licence (`THIRD-PARTY.md`).
-- What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:
-  a set's comment lines do that in susynth.
+- **Left out on purpose,** and each said as the set plays, most of them by `check` too: `onset:` and `onset_slices` (the whole sample plays); live sound
+  (`live_audio`, `:sound_in`); `use_bpm :midi` (the set's own tempo goes on) and what comes from a gamepad; what reads a file (`run_file`, `load_example`,
+  `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `with_send`, `tracks`, `use_plugin`), which a set's
+  comment lines do in susynth.
+
+## Held to Sonic Pi's own code
+
+On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
+its documentation and the 34 sets that come with it, for a minute each, with the same tables of random numbers, and what they asked to be sounded was compared: every note, its time, its options and the
+effects it goes through. The 34 have the same sounds at the same times, but for the first of `lorezzed`, which asks for one before the set begins, and for how long a sample
+fades where a set gives it a `release:` (four of them): Sonic Pi has that in seconds, and it is in beats here still.
 
 ## Notes, as susynth gets them
 
