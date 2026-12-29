@@ -61,7 +61,7 @@ func TestTheNotesOfASetAreSounded(t *testing.T) {
 	}
 
 	c := start(t).open(t, 10*time.Second)
-	const set = `
+	const set = `use_bpm 60
 live_loop(:synth) { synth :prophet, note: :c3, release: 0.4; sleep 0.5 }
 live_loop(:sample) { sample :bd_tek; sleep 0.5 }
 live_loop(:changed) { sample :ambi_choir, rate: 0.5, start: 0.1, attack: 0.1, lpf: 90, pan: 1; sleep 1 }

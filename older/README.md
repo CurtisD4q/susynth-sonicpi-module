@@ -98,17 +98,22 @@ go run ./older language -work /tmp/l    # keeps notes/, language/ and difference
 go run ./older language -write          # writes language.tsv anew, after a change that is meant
 ```
 
-The tables of random numbers are not in this module. The command takes them from the older program's
-clone (`internal/rubyvm/randstream`) and builds a reader with them, in the folder it works in. The reader
-that is given out has other numbers, and makes other choices.
+The examples of that commit name no tempo and are from before Sonic Pi 5.1, when a set began at 60 beats a minute, as the older program does. The language begins at
+120, as Sonic Pi does now, so the command puts `use_bpm 60` before each.
 
-**28 of the 34 have the same notes**, by a checksum of what both say. Among them are five of the six whose set names
+The tables of random numbers are not in this module. The command takes them from the older program's
+clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them in as the helper puts in a person's own
+([`language/`](../language/README.md#random-numbers)). The reader is the one that is given out.
+
+**24 of the 34 have the same notes**, by a checksum of what both say. Among them are three of the six whose set names
 something that is left out here for want of a licence: `filtered_dnb`, `jungle`, `idm_breakbeat`, `cloud_beat`, `dark_neon`
 and `blockgame`. A name that is left out is still in the notes.
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |
+| `illusionist/filtered_dnb`, `magician/idm_breakbeat`, `magician/compus_beats` | all, from the second round on | by 0.09 ms at the most in two minutes | the language |
 | `incubation/dark_neon` | 30 samples (line 14) | `window_size:` and `time_dis:` of the sample are told | the language |
+| `sorcerer/square_skit` | 480 notes of `:square` (line 18) | an attack half as long: it is in `density 2` | the language |
 | `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
 | `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
 | `algomancer/sonic_dreams` | 140 notes (lines 43, 47, 57, 60, 63, 66, 237, 238 and 243, from 57.5 s), 16 samples (line 48, from 97.3 s) and 19 printed lines | only the language has them; the older program has two mistakes instead (lines 77 and 191) | the language |
@@ -123,6 +128,10 @@ Who is right was read in Sonic Pi's source, at the commit above:
 - **`sonic_dreams`** shuffles the letters of a word, given as a string and as a symbol. Sonic Pi can (`shuffle`
   of `String` and `Symbol` in its `core.rb`); the older program says `undefined method 'to_a'`, and two of its loops
   stop. Its first 57 seconds are the same in both.
+- **`filtered_dnb`, `idm_breakbeat` and `compus_beats`** take their tempo from the length of a sample (`use_sample_bpm`). The older
+  program knows a length to five places, and the language as the file has it, as Sonic Pi does.
+- **`square_skit`** plays in `density 2`. In Sonic Pi that is twice the tempo, for the times of a sound as for a `sleep` (`__get_spider_sleep_mul` in
+  `runtime.rb`); in the older program only a `sleep` was shorter.
 - **`dark_neon`** gives a sample `window_size:` and `time_dis:`, which Sonic Pi's players have (`synthinfo.rb`). The older
   program leaves them out, and says nothing.
 - **`acid`** plays `:prophet`, whose design has an attack of 0.01 (`retro.clj`, `synthinfo.rb`). The older program's own list

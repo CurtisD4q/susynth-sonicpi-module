@@ -226,3 +226,49 @@ func flac() []byte {
 	}
 	return append(b, 0, 0)
 }
+
+// A sample of the person's own is played as Sonic Pi plays one of its own, with its options, at the
+// rate its file has.
+func TestTheirOwnSampleIsPlayedAsSonicPisAre(t *testing.T) {
+	v := play.New(nil).Open(rate).(voicehelp.Sampler)
+	x := make([]float32, 22050/10)
+	for i := range x {
+		x[i] = float32(0.5 * math.Sin(2*math.Pi*441*float64(i)/22050))
+	}
+	hear := func(options ...any) (out []float32) {
+		ev := note("mine", options...)
+		ev.Drum = "mine"
+		n, err := v.Sample(ev, &voicehelp.Sound{Rate: 22050, Left: x})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for more := true; more && len(out) < 4*rate; {
+			b := make([]float32, 960)
+			more = n.Make(b)
+			out = append(out, b...)
+		}
+		return out
+	}
+	loud := func(x []float32) (last int, peak float32) {
+		for i, v := range x {
+			if v > 1e-3 || v < -1e-3 {
+				last = i / 2
+			}
+			peak = max(peak, v, -v)
+		}
+		return last, peak
+	}
+	last, peak := loud(hear())
+	if math.Abs(float64(last)-0.1*rate) > 200 || peak < 0.3 || peak > 0.51 {
+		t.Errorf("it ends at frame %d, and its peak is %v", last, peak)
+	}
+	if slow, _ := loud(hear("rate", 0.5)); math.Abs(float64(slow)-0.2*rate) > 200 {
+		t.Errorf("at rate: 0.5 it ends at frame %d", slow)
+	}
+	if _, half := loud(hear("amp", 0.5)); math.Abs(float64(half/peak)-0.5) > 0.01 {
+		t.Errorf("at amp: 0.5 its peak is %v, and was %v", half, peak)
+	}
+	if _, shut := loud(hear("lpf", 40.0)); shut > peak/3 {
+		t.Errorf("with lpf: 40 its peak is %v, and was %v", shut, peak)
+	}
+}

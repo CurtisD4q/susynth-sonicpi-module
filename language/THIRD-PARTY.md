@@ -31,7 +31,7 @@ not here, and is in the list "Left out" below. Nothing is included on a reading 
 | those for Shift_JIS and EUC-JP (`enc/trans/JIS`, `enc/trans/CP`) | "For terms of use, see http://www.unicode.org/terms_of_use.html", or only that they are made from Unicode's data | the same |
 | those for GB2312 and GB12345 (`enc/trans/GB`) | made "as explicitly permitted in the file's copyright notice", which is not there to read | the same |
 | the rest of that kind: GBK, GB18030, Korean, the emoji of Japanese telephones, ISO-2022-JP, EBCDIC, CESU-8, UTF8-MAC | these state no licence of their own, and `LEGAL`'s words for the whole cover them. They are left out with the others because no set needs one | the same |
-| Sonic Pi's tables of random numbers (`etc/buffers/rand-stream*.wav`) | its `LICENSE.md` puts Sonic Pi as a whole under the AGPL, lists the parts that are under something else, and does not name these. Nor does the `README.md` beside them say | the five tables `chance/` makes. So a set that leaves something to chance plays other notes than in Sonic Pi |
+| Sonic Pi's tables of random numbers (`etc/buffers/rand-stream*.wav`) | its `LICENSE.md` puts Sonic Pi as a whole under the AGPL, lists the parts that are under something else, and does not name these. Nor does the `README.md` beside them say | the five tables `chance/` makes. So a set that leaves something to chance plays other notes than in Sonic Pi, unless the person has a Sonic Pi: then the module reads the tables of that one (`chance/put.go`, which has their SHA-256 and nothing else of them) |
 | 79.5898, the note of `sc808_cowbell` in the older program | it is the number of a design after "SC-808", of which Sonic Pi's `LICENSE.md` says that "the original carries no formal licence text" | 79.59, which `synthinfo.rb` has, under the MIT License |
 
 ## Left out, for no set needs them
@@ -56,8 +56,7 @@ of them nobody has looked at. A test asks for them. npm's file still has them, a
 Ruby's old benchmarks, of which `LEGAL` says "legal situation of these files are unclear", are not in
 npm's file: they are Ruby programs, and none is there.
 
-The build can read tables of random numbers from a folder (`-tables`), for a test on one's own
-computer. What it builds so is not to be given out.
+The build has no way to take other tables of random numbers in: `reader.wasm` always has this module's own.
 
 ## Used to build and to test, and not in reader.wasm
 

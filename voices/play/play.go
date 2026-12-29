@@ -24,7 +24,7 @@ func New(samples *Samples) *Source { return &Source{samples} }
 // Names are the synths and samples there are. What is left out for want of a licence is
 // not among them, and nothing plays in its place.
 func (s *Source) Names() voicehelp.Names {
-	return voicehelp.Names{Voices: voices.Names(), Samples: s.samples.Names()}
+	return voicehelp.Names{Voices: voices.Names(), Samples: s.samples.Names(), Own: true}
 }
 
 // Open gives the voices of a set that plays.
@@ -43,14 +43,28 @@ func (p *player) Prepare(ev lang.Event) {
 }
 
 func (p *player) Start(ev lang.Event) (voicehelp.Voice, error) {
+	if ev.Drum == "" {
+		return p.synth(ev, optionsOf(ev))
+	}
+	s, err := p.samples.Get(ev.Drum)
+	if err != nil {
+		return nil, err
+	}
+	return p.sample(ev, s)
+}
+
+// Sample plays a sample of the person's own as Sonic Pi plays one, whatever sample of Sonic Pi's has
+// its name (voicehelp.Sampler).
+func (p *player) Sample(ev lang.Event, s *voicehelp.Sound) (voicehelp.Voice, error) {
+	return p.sample(ev, &voices.Sample{Rate: s.Rate, Left: s.Left, Right: s.Right})
+}
+
+func optionsOf(ev lang.Event) map[string]float64 {
 	opt := make(map[string]float64, len(ev.Options))
 	for _, o := range ev.Options {
 		opt[o.Name] = o.Value
 	}
-	if ev.Drum != "" {
-		return p.sample(ev, opt)
-	}
-	return p.synth(ev, opt)
+	return opt
 }
 
 // get is an option the set gave, or d.
@@ -85,13 +99,10 @@ func (p *player) synth(ev lang.Event, opt map[string]float64) (voicehelp.Voice, 
 // notPlayers are what the language says of a sample and its player has no such option for.
 var notPlayers = []string{"index", "stretch", "stretch_mode", "res"}
 
-func (p *player) sample(ev lang.Event, opt map[string]float64) (voicehelp.Voice, error) {
+func (p *player) sample(ev lang.Event, s *voices.Sample) (voicehelp.Voice, error) {
+	opt := optionsOf(ev)
 	if opt["stretch"] > 0 { // the language gives it with the speed left as it was
 		return nil, fmt.Errorf("the sample :%s with stretch_mode: is not played yet", ev.Drum)
-	}
-	s, err := p.samples.Get(ev.Drum)
-	if err != nil {
-		return nil, err
 	}
 	for _, name := range notPlayers {
 		delete(opt, name)

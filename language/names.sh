@@ -112,7 +112,15 @@ func main() {
 		all[i] = name + "|" + note + "|" + strings.Join(own, ";")
 	}
 	fmt.Println(strings.Join(all, ",") + "~" + rest)
-	fmt.Println(strings.Join(synth.SampleTable(), ","))
+	var samples []string
+	for _, name := range synth.SampleNames() {
+		// all of its digits: what is stretched to so many beats goes by them
+		if s, ok := synth.SampleSeconds(name); ok {
+			name += "=" + strconv.FormatFloat(s, 'f', -1, 64)
+		}
+		samples = append(samples, name)
+	}
+	fmt.Println(strings.Join(samples, ","))
 }
 GO
 (cd "$tmp/older" && GOFLAGS=-mod=vendor go run ./cmd/names "$tmp/sonicpi/$designs") >"$tmp/lines"

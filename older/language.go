@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -16,6 +17,7 @@ import (
 	"github.com/CurtisD4q/susynth/kit/lang"
 	"github.com/CurtisD4q/susynth/kit/modwire"
 
+	"github.com/CurtisD4q/susynth-sonicpi-module/language/chance"
 	"github.com/CurtisD4q/susynth-sonicpi-module/language/shut"
 )
 
@@ -190,7 +192,7 @@ func sharedSum(lines []line) string {
 
 // ---- the language's notes -----------------------------------------------------------
 
-// A sayer is the language, built with Sonic Pi's own tables of random numbers.
+// A sayer is the language, with Sonic Pi's own tables of random numbers put in.
 type sayer struct {
 	open func(context.Context, string) (asked, error)
 }
@@ -200,20 +202,35 @@ type asked interface {
 	Close()
 }
 
-// sayerOf builds the reader from this tree, with the tables that the older
-// program has, in work: it is not the one that is given out, and is not kept.
+// sayerOf builds the reader from this tree, as it is given out, and gives it the tables that the
+// older program has, which are Sonic Pi's: as the module's helper gives it a person's own.
 func sayerOf(s stage, work string) (sayer, error) {
-	file := filepath.Join(work, "reader-with-sonic-pis-tables.wasm")
-	fmt.Println("building the language, with Sonic Pi's tables of random numbers")
-	if err := run(nil, "go", "run", "./language/build", "-tables", filepath.Join(s.src, "internal", "rubyvm", "randstream"), "-o", file); err != nil {
+	file := filepath.Join(work, "reader.wasm")
+	fmt.Println("building the language")
+	if err := run(nil, "go", "run", "./language/build", "-o", file); err != nil {
 		return sayer{}, err
+	}
+	numbers := map[string][]byte{}
+	for _, name := range chance.Names {
+		b, err := os.ReadFile(filepath.Join(s.src, "internal", "rubyvm", "randstream", name+".s16"))
+		if err != nil {
+			return sayer{}, err
+		}
+		numbers[name] = b
+	}
+	tables, err := chance.Of(numbers)
+	if err != nil {
+		return sayer{}, err
+	}
+	if tables.Whose != chance.SonicPis {
+		return sayer{}, errors.New("the older program's tables of random numbers are not Sonic Pi's")
 	}
 	b, err := os.ReadFile(file)
 	if err != nil {
 		return sayer{}, err
 	}
 	// in the sandbox the module's helper runs it in
-	open := shut.Open(func() (string, error) { return file, nil }, sumOf(b))
+	open := shut.Open(func() (string, error) { return file, nil }, sumOf(b), tables)
 	return sayer{func(ctx context.Context, cache string) (asked, error) { return open(ctx, cache) }}, nil
 }
 
@@ -224,6 +241,8 @@ func (s sayer) notes(set string) (list []byte, loops map[string]bool, err error)
 	if err != nil {
 		return nil, nil, err
 	}
+	// The older program, and Sonic Pi before 5.1, begin at 60. On the first line, so that every line keeps its number
+	code = append([]byte("use_bpm 60; "), code...)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	c, err := s.open(ctx, "")
@@ -340,7 +359,7 @@ func when(at float64) string {
 
 // own says whether the language says a thing of itself, and not for the set.
 func own(text string) bool {
-	return strings.Contains(text, " is not heard yet: ") || strings.Contains(text, " is not heard with susynth's own voice: ") || strings.HasPrefix(text, "sidechain: is not heard here: ") || strings.HasPrefix(text, "a sound is asked for ") && strings.Contains(text, " before the time that has been played ")
+	return strings.HasPrefix(text, "what is left to chance ") || strings.Contains(text, " is not heard yet: ") || strings.Contains(text, " is not heard with susynth's own voice: ") || strings.HasPrefix(text, "sidechain: is not heard here: ") || strings.HasPrefix(text, "a sound is asked for ") && strings.Contains(text, " before the time that has been played ")
 }
 
 func shortName(long string) string {

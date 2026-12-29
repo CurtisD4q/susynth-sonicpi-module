@@ -9,11 +9,19 @@
 # ---- JSON ----------------------------------------------------------------------
 
 module SusynthJSON
-  STRING = /\G"((?:[^"\\]|\\.)*)"/m
+  STRING = /\G"((?:[^"\\]++|\\.)*+)"/m
   NUMBER = /\G-?\d+(\.\d+)?([eE][-+]?\d+)?/
   SPACE = /\G[ \t\r\n]*/
-  ESCAPE = /\\(?:u([dD][89abAB]\h\h)\\u([dD][c-fC-F]\h\h)|u(\h{4})|(.))/m
-  LETTER = { "n" => "\n", "t" => "\t", "r" => "\r", "b" => "\b", "f" => "\f" }.freeze
+  ESCAPE = /\\(?:u[dD][89abAB]\h\h\\u[dD][c-fC-F]\h\h|u\h{4}|.)/m
+  # what each stands for: a set is one long text with one at every end of a line, and a
+  # look at a table is quicker for each than Ruby of ours
+  LETTER = Hash.new do |_, e|
+    if e.size == 12 then (0x10000 + ((e[2, 4].hex & 0x3ff) << 10) + (e[8, 4].hex & 0x3ff)).chr("UTF-8")
+    elsif e.size == 6 then (n = e[2, 4].hex).between?(0xd800, 0xdfff) ? "\ufffd" : n.chr("UTF-8")
+    else e[1..]
+    end
+  end
+  LETTER.merge!("\\n" => "\n", "\\t" => "\t", "\\r" => "\r", "\\b" => "\b", "\\f" => "\f", "\\\"" => "\"", "\\\\" => "\\", "\\/" => "/")
 
   def self.read(text)
     @s, @i = text, 0
@@ -68,12 +76,7 @@ module SusynthJSON
     m = match(STRING) or raise "a question that is not JSON"
     t = m[1]
     return t unless t.include?("\\")
-    t.gsub(ESCAPE) do
-      if $1 then (0x10000 + (($1.hex & 0x3ff) << 10) + ($2.hex & 0x3ff)).chr("UTF-8")
-      elsif $3 then (n = $3.hex).between?(0xd800, 0xdfff) ? "\ufffd" : n.chr("UTF-8")
-      else LETTER[$4] || $4
-      end
-    end
+    t.gsub(ESCAPE, LETTER)
   end
 
   def self.object
@@ -175,23 +178,32 @@ MOST_THREADS = 300
 # set that is run, a cue) then happens that much later, as the set has been worked
 # out up to there; not so a stop, or a set run afresh, which take away what was
 # worked out. For any other set nothing is held back.
+#
+# Most go back by a few hundredths. A set that goes further has the room Sonic Pi
+# gives: it works half a second ahead, and leaves out what is further back.
 BACK = 0.25
+FAR_BACK = 0.5
 GOES_BACK = %i[sleep wait time_warp with_swing].freeze
+MINUS = %i[INTEGER FLOAT RATIONAL LIT OPCALL CALL].to_h { |t| [t, true] }.freeze # what has a minus
 
-# __goes_back? is whether a set says in so many words that it goes back: one of
-# those words with a minus in what it is given (sleep -t).
-def __goes_back?(calls)
-  calls.any? do |word, args, _|
-    next unless GOES_BACK.include?(word)
-    found = false
+# __goes_back is the room a set needs that says in so many words that it goes back: one of
+# those words with a minus in what it is given (sleep -t). 0 for one that says nothing of it. Where
+# it gives the number of beats, that says whether it is far.
+def __goes_back(calls, tempo)
+  far = BACK * (tempo.positive? ? tempo : BPM) / 60.0 # in beats
+  calls.map do |word, args, _|
+    next 0.0 unless GOES_BACK.include?(word)
+    found = 0.0
     args.each do |a|
-      __walk(a) do |node, _|
-        v = __literal(node)
-        found ||= node.children.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
-      end
+      next unless a.is_a?(SusynthNode_)
+      __walk(a, nil, MINUS, lambda do |node, _, _, kids|
+        v = kids.nil? && __literal(node)
+        found = [found, BACK].max if kids&.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
+        found = FAR_BACK if v.is_a?(Numeric) && v < -far
+      end)
     end
     found
-  end
+  end.max || 0.0
 end
 
 # __settle is the time before which no more events can come. It only goes on.
@@ -250,7 +262,7 @@ end
 
 def __tempo(bpm)
   at = $__cur.time
-  # two at once (a set's own, over the 60 it starts at) are one
+  # two at once (a set's own, over the one it starts at) are one
   $__queue.pop if (q = $__queue.last) && q[2][:kind] == "tempo" && q[0] == at
   __push(at, { kind: "tempo", tempo: bpm.to_f })
 end
@@ -321,7 +333,8 @@ def __event(kind, name, o, th, line, delay = 0.0)
     end
     if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
-      $__back = BACK # the set goes back, though it does not say so in its text: from here on there is room
+      # the set goes back, or further than its text says: from here on there is room
+      $__back = late + $__back > BACK + 0.001 ? FAR_BACK : BACK
     end
     __push(th.time + delay, e)
   when "c"
@@ -329,13 +342,22 @@ def __event(kind, name, o, th, line, delay = 0.0)
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
     opts = __options(o, th.ctx[:bpm])
     opts["note"] = o[:n] if o[:n]
-    __push(th.time, { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
+    __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
   when "osc" then __undone("osc", "osc is not sent yet")
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
   nil
+end
+
+# __change_at is when a change of a sound is heard: as in Sonic Pi 5 ms after it is asked for, and each
+# further one of the same sound, before the thread sleeps, 5 ms after the one before. So
+# one that jumps and then one that slides are two.
+CONTROL_DELTA = 0.005
+def __change_at(th, id)
+  n = (th.deltas ||= {})[id] = (th.deltas[id] || 0) + 1
+  th.time + n * CONTROL_DELTA
 end
 
 # __fx_give tells susynth of an effect that something is to play into, and of those
@@ -386,7 +408,7 @@ def __fx_change(fx, num, bpm)
   opts = __fx_opts(fx.name, num, bpm)
   fx.opts.merge!(opts.except("kill"))
   return if opts.empty? || !fx.given
-  __push($__cur.time, { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
+  __push(__change_at($__cur, fx.id), { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
 end
 
 # ---- run, until, came, stop --------------------------------------------------------
@@ -412,6 +434,7 @@ def __forget
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
+  $__tables_said = false
 end
 
 # __take has a set play from now on, in place of what plays. A loop that is in
@@ -434,7 +457,7 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
     code = __arm_spins(code)
   end
   th = __spawn(:run, :main, nil, $__now) do
-    __tempo(60.0) # until the code's own use_bpm: Sonic Pi's tempo
+    __tempo(BPM) # until the code's own use_bpm: Sonic Pi's tempo
     b = TOPLEVEL_BINDING.dup
     __eval_armed(armed, code, "buffer", 1, id, b)
   end
@@ -645,32 +668,33 @@ def __written(at, e)
 end
 
 def __run_set(code, run)
-  source = __preparse(code)
-  begin
+  source, tree, got, armed = __unswept(code) do
+    source = __preparse(code)
     tree = __parse(source)
+    got = __reading(code, source, tree)
+    [source, tree, got, __arm(source, got[:plants])]
   rescue SyntaxError => e
     return [{ "Line" => __syntax_line(e), "Text" => __syntax_msg(e) }]
   end
-  got = __reading(code, source, tree)
-  armed = __arm(source, tree, 1, nil)
   parts = got[:parts].to_h { |p| [p["Name"], true] }
   own = $__names[:samples].keys
   samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
   $__silent = __silences(run)
   $__voices = (run["voices"] || []).to_h { |n| [n, true] }
   unheard = __unheard(got)
-  back = __goes_back?(got[:calls]) ? BACK : 0.0
+  back = __goes_back(got[:calls], got[:tempo])
   # what is said now, at its line, is not said again as it plays
   warned = unheard.to_h { |kind, n, _| ["silent #{kind} #{n}", true] }
   got[:synths].each { |n, _| warned["synth #{n}"] = true }
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
+    $__own_sdur = (run["lengths"] || []).each_with_index.to_h { |d, i| [(run["samples"] || [])[i].to_s, d.to_f] }
     __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end
   $__taken = true
   __unknown(got, run["samples"] || [], run["voices"] || []) +
-    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true } }
+    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true, "Absent" => true } }
 end
 
 # __silences are Sonic Pi's synths and samples that are not among what susynth
@@ -730,12 +754,6 @@ end
 # A set is read from Ruby's own syntax tree of it.
 SusynthNode_ = RubyVM::AbstractSyntaxTree::Node
 
-def __walk(node, inside = nil, &blk)
-  return unless node.is_a?(SusynthNode_)
-  inside = blk.call(node, inside)
-  node.children.each { |c| c.is_a?(Array) ? c.each { |x| __walk(x, inside, &blk) } : __walk(c, inside, &blk) }
-end
-
 # __literal is what a node says in so many words: a symbol, a text or a number.
 def __literal(node)
   return nil unless node.is_a?(SusynthNode_)
@@ -745,14 +763,14 @@ def __literal(node)
 end
 
 # __call_of is the name and the arguments of a call of a word (play 60).
-def __call_of(node)
-  return nil unless node.is_a?(SusynthNode_)
-  case node.type
+def __call_of(node, type = node.type, kids = node.children)
+  case type
   when :FCALL
-    args = node.children[1]
-    args = args.children.find { |c| c.is_a?(SusynthNode_) && c.type == :LIST } if args.is_a?(SusynthNode_) && %i[BLOCK_PASS ARGSPUSH ARGSCAT].include?(args.type)
-    [node.children[0], args.is_a?(SusynthNode_) && args.type == :LIST ? args.children.compact : []]
-  when :VCALL then [node.children[0], []]
+    args = kids[1]
+    of = args.is_a?(SusynthNode_) && args.type
+    args = args.children.find { |c| c.is_a?(SusynthNode_) && c.type == :LIST } if %i[BLOCK_PASS ARGSPUSH ARGSCAT].include?(of)
+    [kids[0], args.is_a?(SusynthNode_) && (of == :LIST || args.type == :LIST) ? args.children.compact : []]
+  when :VCALL then [kids[0], []]
   end
 end
 
@@ -789,21 +807,32 @@ def __inside_texts(lines)
   text
 end
 
+# READ are the nodes that __reading looks at.
+READ = PLANTED.merge(%i[STR DSTR XSTR DXSTR DREGX FCALL VCALL].to_h { |t| [t, true] }).freeze
+
 # __reading is what a set's text says. source is code as Ruby reads it, and tree
 # its syntax tree; none, for a set Ruby cannot read.
 def __reading(code, source, tree)
-  got = { parts: [], comments: [], samples: [], synths: [], calls: [], tempo: 0.0, input: false }
+  got = { parts: [], comments: [], samples: [], synths: [], calls: [], plants: [], tempo: 0.0, input: false }
   lines = code.split("\n", -1)
   lines = [""] if lines.empty?
   text = __inside_texts(lines) # the lines that go on with a text begun on another: no comment starts there
   loops = [] # [name, first, last], as they stand
   main = []
   if tree
-    __walk(tree) do |node, inside|
-      if %i[STR DSTR XSTR DXSTR DREGX].include?(node.type) && node.last_lineno > node.first_lineno
-        (node.first_lineno + 1..node.last_lineno).each { |n| text[n] = true }
+    __walk(tree, nil, READ, lambda do |node, inside, type, kids|
+      case type
+      when :STR, :DSTR, :XSTR, :DXSTR, :DREGX
+        first, last = node.first_lineno, node.last_lineno
+        (first + 1..last).each { |n| text[n] = true } if last > first
+        next inside
+      when :ITER, :FCALL, :VCALL then nil
+      else
+        got[:plants] << [node, type, kids]
+        next inside
       end
-      name, args = node.type == :ITER ? __call_of(node.children[0]) : nil
+      got[:plants] << [node, type, kids] if type == :ITER
+      name, args = type == :ITER && kids[0].is_a?(SusynthNode_) ? __call_of(kids[0]) : nil
       if name == :live_loop && (n = __literal(args[0])).to_s != ""
         loops << [n.to_s, node.first_lineno, node.last_lineno]
         inside = n.to_s
@@ -811,7 +840,7 @@ def __reading(code, source, tree)
         loops << [n.to_s, node.first_lineno, node.last_lineno]
         inside = n.to_s
       end
-      word, args = __call_of(node)
+      word, args = __call_of(node, type, kids) unless type == :ITER
       if word
         got[:calls] << [word, args, node.first_lineno]
         case word
@@ -828,8 +857,8 @@ def __reading(code, source, tree)
         main << node.first_lineno if inside.nil? && !QUIET.include?(word) && !(%i[live_loop in_thread].include?(word) && loops.any? { |l| l[1] == node.first_lineno })
       end
       inside
-    end
-    got[:tempo] = 60.0 if got[:tempo].zero? # a set of Sonic Pi's that says none is at 60
+    end)
+    got[:tempo] = BPM if got[:tempo].zero? # a set of Sonic Pi's that says none
   else
     lines.each_with_index do |l, i|
       if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
@@ -903,7 +932,41 @@ NOT_DONE = {
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
 
+# __not_done is what a call asks for that is not here, by its word or by what it is given.
+def __not_done(word, args)
+  return NOT_DONE[word] if NOT_DONE.key?(word)
+  of = %i[sample use_sample_bpm with_sample_bpm sample_duration].include?(word) && __literal(args[0])
+  return unless of.is_a?(String) && __sample_path?(of)
+  name = __file_name(of)
+  return "sample #{of.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless of.match?(SAMPLE_EXT)
+  "sample #{of.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is silent where there is none"
+end
+
+# __read_set reads a set. susynth asks several things of one text, one after
+# another (read, hints, mistakes): it is read once for all of them.
+$__read_last = nil
 def __read_set(code)
+  return $__read_last[1] if $__read_last && $__read_last[0] == code
+  $__read_last = nil # not both at once in memory
+  $__read_last = [code, __read_anew(code)]
+  $__read_last[1]
+end
+
+# __unswept has a text read without looking for what can be let go meanwhile: that is a quarter of the time,
+# and there is little to find. A long text would fill the memory so.
+UNSWEPT = 300_000
+def __unswept(code)
+  return yield if code.bytesize > UNSWEPT || GC.disable
+  begin
+    yield
+  ensure
+    GC.enable
+  end
+end
+
+def __read_anew(code) = __unswept(code) { __read_text(code) }
+
+def __read_text(code)
   source = __preparse(code)
   tree = __parse(source)
   [__reading(code, source, tree), []]
@@ -921,7 +984,7 @@ end
 def __hints(code)
   got, wrong = __read_set(code)
   return [] unless wrong.empty?
-  got[:calls].filter_map { |w, _, line| NOT_DONE[w] && { "Line" => line, "Text" => NOT_DONE[w], "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
+  got[:calls].filter_map { |w, args, line| (why = __not_done(w, args)) && { "Line" => line, "Text" => why, "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
 end
 
 MIN_TEMPO = 10
@@ -964,7 +1027,8 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] +
+                ($__tables == "sonic-pi" ? [] : ["choose by chance as Sonic Pi does without Sonic Pi's tables of random numbers, which it finds where Sonic Pi is installed, or in the folder sonicpi-tables"]) }
 end
 
 # The effects of this module, by which a set's comments can put a part, or a bus,
@@ -979,7 +1043,34 @@ EFFECTS = %w[
 
 # ---- the answer ----------------------------------------------------------------------
 
+# A person's own tables of random numbers (chance/put.go): the helper puts them in the
+# place of this module's in a new copy's memory (shut/shut.go), and says here whose they
+# are, before anything else is asked: tables, a tab, and one of these.
+$__tables = nil # whose they are; nil: this module's
+TABLES_SAY = {
+  nil => "what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's",
+  "sonic-pi" => "what is left to chance is as in Sonic Pi: its own tables of random numbers play",
+  "others" => "what is left to chance is by the tables of random numbers in the folder sonicpi-tables, which are not Sonic Pi's",
+  "faulty" => "the folder sonicpi-tables has no tables of random numbers that can be read: this module's own play, and other notes than in Sonic Pi"
+}.freeze
+
+def __take_tables(question)
+  raise "a set has been run" if $__taken
+  whose = question.chomp.delete_prefix("tables\t")
+  raise "tables of nobody" unless TABLES_SAY.key?(whose)
+  $__tables = whose
+  "{}"
+end
+
+# __say_tables says once which tables play, as a set first leaves something to chance.
+def __say_tables
+  return unless $__cur
+  $__tables_said = true
+  __said(TABLES_SAY[$__tables])
+end
+
 def __ask(question)
+  return __take_tables(question) if question.start_with?("tables\t")
   q = SusynthJSON.read(question)
   play = q["play"] || {}
   code = (q["code"] || "").dup

@@ -230,8 +230,8 @@ func TestALoudVoiceIsNotCut(t *testing.T) {
 	}
 }
 
-// rodeo has its compressor off, and its chorus with it, unless a set turns it on: Sonic Pi
-// sends a synth what the set names and no more, and its compiled design has it off.
+// rodeo has its compressor off unless a set turns it on: Sonic Pi sends a synth what the
+// set names and no more, and its compiled design has it off. Its chorus is on.
 func TestRodeoIsPlain(t *testing.T) {
 	plain, off, on := held(t, "rodeo", 60, nil), held(t, "rodeo", 60, map[string]float64{"use_compressor": 0}), held(t, "rodeo", 60, map[string]float64{"use_compressor": 1})
 	if !slices.Equal(plain, off) {

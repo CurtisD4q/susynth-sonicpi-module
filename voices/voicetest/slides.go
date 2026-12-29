@@ -205,5 +205,12 @@ var SlideSettings = func() (out []SlideSetting) {
 		SlideSetting{Synth: "saw", Option: "note", From: 52, To: 60, Slide: 0.5, Shape: 1, Then: map[string]float64{"note_slide": 0.1}},
 		SlideSetting{Synth: "saw", Option: "note", From: 52, To: 60, Slide: 0.5, Shape: 1, Then: map[string]float64{"note_slide_shape": 3}},
 		SlideSetting{Synth: "saw", Option: "note", From: 52, To: 60, Slide: 0.5, Shape: 3, Then: map[string]float64{"note": 48}},
-		SlideSetting{Synth: "saw", Option: "note", From: 52, To: 60, Slide: 0.5, Shape: 1, Then: map[string]float64{"cutoff": 70, "cutoff_slide": 0.3}})
+		SlideSetting{Synth: "saw", Option: "note", From: 52, To: 60, Slide: 0.5, Shape: 1, Then: map[string]float64{"cutoff": 70, "cutoff_slide": 0.3}},
+		SlideSetting{Synth: "saw", Option: "pan", From: 0, To: -1, Slide: 0.5, Shape: 6},
+		SlideSetting{Synth: "saw", Option: "pan", From: 0, To: -1, Slide: 0.5, Shape: 7},
+		SlideSetting{Synth: "saw", Option: "pan", From: -1, To: 1, Slide: 0.5, Shape: 6},
+		SlideSetting{Synth: "saw", Option: "pan", From: -1, To: 1, Slide: 0.5, Shape: 7},
+		SlideSetting{Synth: "saw", Option: "pan", From: -0.1, To: -1, Slide: 0.5, Shape: 2},
+		SlideSetting{Synth: "saw", Option: "amp", From: 0, To: 1, Slide: 0.5, Shape: 2},
+		SlideSetting{Synth: "saw", Option: "amp", From: 1, To: 0, Slide: 0.5, Shape: 2})
 }()

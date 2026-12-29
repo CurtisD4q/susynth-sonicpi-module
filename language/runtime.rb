@@ -21,6 +21,7 @@ $__samples = []
 $__sampleset = {} # $__samples, to look up
 $__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
 $__sdur = {}
+$__own_sdur = {} # and the person's own samples, as they are now
 $__warned = {}
 $__store = {}
 $__caps = []
@@ -61,10 +62,12 @@ class SusynthThread
   # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
   # by, the thread of its part that started it; stopped, for having done too much
   attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
+  # how often it has changed each sound since it last slept (__change_at)
+  attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
   attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
-                :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
+                :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start, :beat, :cue_bpm, :pass_beat,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
                 :good_block, :good_ctx, :good_run, :pass_start, :pass_ticks, :pass_rng,
                 :pass_iter, :iteration
@@ -151,7 +154,7 @@ end
 
 # __arm_spins plants them, and nothing else, in code that is to be traced.
 def __arm_spins(code)
-  __planted(code, __parse(code), 1, nil, false)
+  __planted(code, __plants(__parse(code)), false)
 rescue SyntaxError
   code
 end
@@ -163,48 +166,57 @@ end
 # and the run is traced instead; if Ruby will not take what it returns,
 # __eval_armed falls back to tracing too.
 #
-# code is lines first..last of the buffer whose syntax tree is ast (from
-# __parse, which __run has already made), or the whole of what ast is of
-# when first is 1 and last is nil: one tree, walked once, for both kinds of
-# tick.
-def __arm(code, ast = nil, first = 1, last = nil)
+# plants are the nodes of its syntax tree that a tick goes in, where the tree has been walked
+# already (__reading).
+def __arm(code, plants = nil)
   return nil if __trace?(code)
-  __planted(code, ast || RubyVM::AbstractSyntaxTree.parse(code), first, last, true)
+  __planted(code, plants || __plants(RubyVM::AbstractSyntaxTree.parse(code)), true)
 rescue SyntaxError, ArgumentError, NoMethodError, TypeError
   nil
 end
 
-# __planted is code with its ticks: __btick only when bodies says so.
-def __planted(code, ast, first, last, bodies)
-  last ||= first + code.count("\n")
-  starts = [0]
-  code.each_line { |l| starts << starts.last + l.bytesize }
-  # offsets are counted from the start of code; lines from the buffer's
-  # first line, so starts is indexed by line - first
-  at = ->(line, col) { starts[line - first] + col }
-  src = code.b
-  ins = []
-  __walk_arm(ast, src, at, first, last, ins, bodies)
-  out = src.dup
-  # from the end, so each offset is still right when it is used
-  ins.each_with_index.sort_by { |(o, _), i| [-o, -i] }.each { |(o, t), _| out.insert(o, t) }
-  out.force_encoding(code.encoding)
-  raise ArgumentError, "a tick in the middle of a letter" unless out.valid_encoding?
-  out
+# What a tree has nothing in to look at: most of a set's nodes are these, and to ask one
+# for its children takes as long as to go on to the next.
+AST_LEAVES = %i[INTEGER FLOAT RATIONAL IMAGINARY LIT SYM STR XSTR REGX LVAR DVAR IVAR GVAR CVAR CONST NIL TRUE FALSE SELF
+                ZLIST].to_h { |t| [t, true] }.freeze
+
+# __walk goes through a syntax tree once, and tells of each node of the types that are asked for: itself, what was given
+# for the one it is in, its type, and its children (nil: it is a leaf).
+def __walk(node, inside, types, tell, type = node.type)
+  return (tell.call(node, inside, type, nil) if types.key?(type)) if AST_LEAVES.key?(type)
+  kids = node.children
+  inside = tell.call(node, inside, type, kids) if types.key?(type)
+  kids.each do |c|
+    case c
+    when RubyVM::AbstractSyntaxTree::Node
+      of = c.type
+      __walk(c, inside, types, tell, of) if !AST_LEAVES.key?(of) || types.key?(of)
+    when Array then c.each { |x| __walk(x, inside, types, tell) if x.is_a?(RubyVM::AbstractSyntaxTree::Node) }
+    end
+  end
 end
 
-# __walk_arm finds, in the nodes wholly on lines first..last, where to plant
-# __btick and, in while, until and for, __tick (ins: [offset, text]).
-def __walk_arm(node, src, at, first, last, ins, bodies)
-  return unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
-  return if node.last_lineno < first || node.first_lineno > last
-  inside = node.first_lineno >= first && node.last_lineno <= last
-  if inside
-    case node.type
+# The nodes that a tick is planted in, each with its type and its children.
+PLANTED = %i[WHILE UNTIL FOR ITER LAMBDA DEFN DEFS].to_h { |t| [t, true] }.freeze
+def __plants(ast)
+  found = []
+  __walk(ast, nil, PLANTED, ->(node, _, type, kids) { found << [node, type, kids] })
+  found
+end
+
+# __planted is code with its ticks: __btick only when bodies says so.
+def __planted(code, plants, bodies)
+  starts = [0]
+  code.each_line { |l| starts << starts.last + l.bytesize }
+  at = ->(line, col) { starts[line - 1] + col }
+  src = code.b
+  ins = [] # [offset, text]
+  plants.each do |node, type, kids|
+    case type
     when :WHILE, :UNTIL
       # in what the loop asks before each pass, wherever it is written: before
       # the loop's lines, or after them (x += 1 while y)
-      ask = node.children[0]
+      ask = kids[0]
       if ask.is_a?(RubyVM::AbstractSyntaxTree::Node)
         ins << [at.(ask.first_lineno, ask.first_column), "(__tick; "]
         ins << [at.(ask.last_lineno, ask.last_column), ")"]
@@ -213,20 +225,20 @@ def __walk_arm(node, src, at, first, last, ins, bodies)
       # before its end, so that an empty one is counted too
       e = at.(node.last_lineno, node.last_column) - 3
       ins << [e, "; __tick; "] if e >= 0 && src.byteslice(e, 3) == "end"
-    when :ITER, :LAMBDA
-      scope = node.children.last
-      __plant(node, scope, src, at, ins, false) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
-    when :DEFN, :DEFS
-      scope = node.children.last
-      __plant(node, scope, src, at, ins, true) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
+    else
+      scope = kids.last
+      __plant(node, scope, src, at, ins, type != :ITER && type != :LAMBDA) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
     end
   end
-  node.children.each do |c|
-    case c
-    when RubyVM::AbstractSyntaxTree::Node then __walk_arm(c, src, at, first, last, ins, bodies)
-    when Array then c.each { |x| __walk_arm(x, src, at, first, last, ins, bodies) }
-    end
+  out, from = "".b, 0
+  ins.each_with_index.sort_by { |(o, _), i| [o, i] }.each do |(o, t), _|
+    out << src.byteslice(from, o - from) << t
+    from = o
   end
+  out << src.byteslice(from, src.bytesize - from)
+  out.force_encoding(code.encoding)
+  raise ArgumentError, "a tick in the middle of a letter" unless out.valid_encoding?
+  out
 end
 
 # __plant arms one body: "__btick; " before its first statement, or before
@@ -246,8 +258,8 @@ def __plant(node, scope, src, at, ins, method)
     return
   end
   b = at.(body.first_lineno, body.first_column)
-  before = src.byteslice([b - 64, 0].max, [b, 64].min).rstrip
-  if method && before.end_with?("=") && !before.end_with?("==")
+  before = method ? src.byteslice([b - 64, 0].max, [b, 64].min).rstrip : ""
+  if before.end_with?("=") && !before.end_with?("==")
     ins << [b, "(__btick; "]
     ins << [at.(body.last_lineno, body.last_column), ")"]
   else
@@ -295,7 +307,8 @@ end
 # SPRng is Sonic Pi's random stream (SonicPi::Core::SPRand): every random
 # number is read from a fixed table of 441000 values, at seed + index, so the
 # same code makes the same choices each time. The tables are this module's own
-# (chance/); with Sonic Pi's the choices are Sonic Pi's. Each thread has its own;
+# (chance/), or those of a person's own Sonic Pi (__take_tables, answer.rb): then
+# the choices are Sonic Pi's. Each thread has its own;
 # nidx counts the threads it has started, which seeds them.
 $__rstreams = {}
 class SPRng
@@ -314,6 +327,7 @@ class SPRng
   end
 
   def rand!(max = 1)
+    __say_tables unless $__tables_said
     i = @idx
     @idx += 1
     peek(max, i)
@@ -345,8 +359,13 @@ class SPRng
   end
 end
 
+# The tempo of a set that gives none, as in Sonic Pi from 5.1 on. Before, it was 60.
+BPM = 120.0
+
+# bpm is the tempo as it is heard: what was set (base), times density. That is the one that sleeps,
+# and every time of a sound, go by.
 def __default_ctx
-  { bpm: 60.0, synth: :beep, sdef: {}, smpdef: {}, transpose: 0, octave: 0,
+  { bpm: BPM, base: BPM, synth: :beep, sdef: {}, smpdef: {}, transpose: 0, octave: 0,
     rng: SPRng.new, ticks: {}, density: 1.0 }
 end
 
@@ -357,8 +376,8 @@ def __ctx
 end
 
 def __inherit(c, rng)
-  { bpm: c[:bpm], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], bus: c[:bus], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
-    transpose: c[:transpose], octave: c[:octave], rng: rng || SPRng.new, ticks: {}, density: 1.0,
+  { bpm: c[:bpm], base: c[:base], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], bus: c[:bus], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
+    transpose: c[:transpose], octave: c[:octave], rng: rng || SPRng.new, ticks: {}, density: c[:density],
     osc: c[:osc] }
 end
 
@@ -387,7 +406,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th = SusynthThread.new
   th.name, th.kind, th.alive = name, kind, true
   th.time = at
-  th.start = at
+  th.start, th.beat = parent ? [parent.start, parent.beat] : [at, 0.0]
   th.seq = ($__seq += 1)
   th.deck = parent ? parent.deck : $__deck
   th.run_id = parent&.run_id
@@ -548,8 +567,10 @@ def sleep(beats)
     # in step with the shared grid: so many of its beats on from here
     __grid_move(th, __grid_pos(th) + b / th.ctx[:density])
   else
-    th.time += b * 60.0 / th.ctx[:bpm] / th.ctx[:density]
+    th.time += b * 60.0 / th.ctx[:bpm]
+    th.beat += b / th.ctx[:density]
   end
+  th.deltas = nil unless b.zero?
   # Sonic Pi lets time go backwards (a negative sleep) and a sleep inside
   # time_warp only moves that block's time: neither hands control back.
   return nil if b.negative? || th.ctx[:warp]
@@ -562,35 +583,36 @@ def wait(beats) = sleep(beats)
 
 $__last_cue = {}
 
-def sync(*names, **_opts)
+# A cue is [its time, its value, the beat and the tempo of what gave it]. One from outside has
+# the set's own (:link).
+def sync(*names, bpm_sync: false, **_opts)
   th = __need_thread("sync")
   th.slept = true
+  th.deltas = nil
   name = names.first.to_s.sub(/\A:/, "").to_sym
   key = [th.deck, name]
-  if __pattern?(name)
-    Fiber.yield([:sync, key])
-    th.wait_for = [key, th.time]
-    return th.cue_val
+  unless __pattern?(name)
+    # a cue at exactly this moment counts, whichever thread the scheduler ran first
+    c = $__last_cue[key]
+    c = nil unless c && (c[0] - th.time).abs < 1e-9 && th.wait_for != [key, c[0]]
+    # A version catching up starts in the past: the cues it would have waited
+    # for have already happened, so it takes them from the history.
+    c ||= $__cue_hist[key].find { |ct, _| ct >= th.time - 1e-9 && th.wait_for != [key, ct] } if __silent?(th)
+    __woken(th, c) if c
   end
-  # a cue at exactly this moment counts, whichever thread the scheduler ran first
-  if (c = $__last_cue[key]) && (c[0] - th.time).abs < 1e-9 && th.wait_for != [key, c[0]]
-    th.wait_for = [key, c[0]]
-    th.cue_val = c[1]
-    return th.cue_val
-  end
-  # A version catching up starts in the past: the cues it would have waited
-  # for have already happened, so it takes them from the history.
-  if __silent?(th) && (c = $__cue_hist[key].find { |ct, _| ct >= th.time - 1e-9 && th.wait_for != [key, ct] })
-    th.time = c[0]
-    th.wait_for = [key, c[0]]
-    th.cue_val = c[1]
-    return th.cue_val
-  end
-  Fiber.yield([:sync, key])
+  Fiber.yield([:sync, key]) unless c
   th.wait_for = [key, th.time]
+  __bpm_of_cue(th.ctx, th.cue_bpm) if bpm_sync
   th.cue_val
 end
-alias sync_bpm sync
+
+def sync_bpm(*names, **o) = sync(*names, **o, bpm_sync: true)
+
+def __woken(th, cue) = (th.time, th.cue_val, th.beat, th.cue_bpm = cue)
+
+def __bpm_of_cue(c, bpm)
+  __bpm(c, bpm == :link ? __grid_bpm($__cur.time) : bpm, link: bpm == :link)
+end
 
 def __cue(name, val, log)
   th = $__cur
@@ -599,16 +621,15 @@ def __cue(name, val, log)
   name = name.to_s.sub(/\A:/, "").to_sym
   deck = th ? th.deck : $__deck
   key = [deck, name]
-  $__last_cue[key] = [t, val]
+  got = $__last_cue[key] = [t, val, th ? th.beat : __grid_beat(t), th && !th.ctx[:link] ? th.ctx[:bpm] : :link]
   hist = $__cue_hist[key]
-  hist << [t, val]
+  hist << got
   hist.shift while hist.size > 256 || (hist.size > 1 && hist.first[0] < t - 120)
   list = $__waiting.delete(key) || []
   keep = []
   list.each do |w|
     if t >= w.wait_from && w.alive
-      w.time = t
-      w.cue_val = val
+      __woken(w, got)
       $__run << w
     else
       keep << w
@@ -673,6 +694,7 @@ def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until:
     th.ctx[:ticks] = prev.pass_ticks.dup if prev.pass_ticks
     th.ctx[:rng] = prev.pass_rng.dup if prev.pass_rng
     th.iteration = prev.pass_iter || 0
+    th.start, th.beat = prev.start, prev.pass_beat || prev.beat
     # what prev was playing until now is what to go back to if this fails
     th.good_block, th.good_ctx, th.good_run = prev.block, prev.block_ctx, prev.run_id
   end
@@ -689,8 +711,15 @@ def __loop_thread(name, parent, at, ctx, opts)
   __spawn(:loop, name, parent, at, ctx: ctx) { |me| __loop_body(me, opts) }
 end
 
+# sync_bpm: takes the place of sync:, as in Sonic Pi
+def __first_sync(sync, bpm)
+  if bpm then sync_bpm(bpm)
+  elsif sync then sync(sync)
+  end
+end
+
 def __loop_body(me, opts)
-  sync(opts[:sync]) if opts[:sync]
+  __first_sync(opts[:sync], opts[:sync_bpm])
   sleep(opts[:delay]) if opts[:delay]
   loop do
     if me.next_block
@@ -704,7 +733,7 @@ def __loop_body(me, opts)
       __fx_drop(was)
       me.next_block = nil
     end
-    me.pass_start = me.time
+    me.pass_start, me.pass_beat = me.time, me.beat
     me.pass_ticks = me.ctx[:ticks].dup
     me.pass_rng = me.ctx[:rng].dup
     me.pass_iter = me.iteration
@@ -749,6 +778,7 @@ def __loop_fallback(me)
   fb = __loop_thread(me.name, me, at, __inherit(me.good_ctx, nil), {})
   fb.block, fb.block_ctx, fb.run_id = gb, me.good_ctx, me.good_run
   fb.mute_until = me.time
+  fb.start, fb.beat = me.start, me.pass_beat
   fb.ctx[:ticks] = me.pass_ticks.dup
   fb.ctx[:rng] = me.pass_rng.dup
   fb.iteration = me.pass_iter
@@ -873,7 +903,7 @@ def song(name: :song, repeat: false, &blk)
   nil
 end
 
-def in_thread(name: nil, delay: 0, sync: nil, seed: nil, **_opts, &blk)
+def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts, &blk)
   parent = __need_thread("in_thread")
   n = name ? name.to_sym : :thread
   rng = parent.ctx[:rng].child(seed) # before the name check, as in Sonic Pi
@@ -883,7 +913,7 @@ def in_thread(name: nil, delay: 0, sync: nil, seed: nil, **_opts, &blk)
     __finish(cur) # the set before's: the new one takes its place
   end
   th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
-    sync(sync) if sync
+    __first_sync(sync, sync_bpm)
     sleep(delay) if delay.to_f > 0
     blk.call
   end
@@ -909,14 +939,28 @@ end
 def density(d, &blk)
   raise ArgumentError, "density needs a do ... end block" unless blk
   raise ArgumentError, "density must be above 0" unless d.is_a?(Numeric) && d.positive?
+  reps = d < 1 ? 1 : d.to_i
+  __denser(d) { reps.times { |i| blk.arity.zero? ? blk.call : blk.call(i) } }
+  nil
+end
+
+# __denser runs its block at so many times the tempo, whatever tempo is set in it.
+def __denser(d)
   c = __ctx
   old = c[:density]
-  c[:density] = old * d.to_f
-  reps = d < 1 ? 1 : d.to_i
-  reps.times { |i| blk.arity.zero? ? blk.call : blk.call(i) }
-  nil
+  __density(c, old * d.to_f)
+  yield
 ensure
-  c[:density] = old if c
+  __density(c, old)
+end
+
+def __density(c, d)
+  c[:density] = d
+  __bpm(c, c[:base])
+end
+
+def __bpm(c, base, link: c[:link])
+  c[:base], c[:bpm], c[:link] = base, base * c[:density], link
 end
 
 # The grid is susynth-sonicpi's beat grid as Go keeps it: which beat falls at which
@@ -939,7 +983,7 @@ def __grid_at(t)
     break if g[0] > t
     seg = g
   end
-  seg || [0.0, 0.0, $__main_ctx[:bpm].is_a?(Numeric) ? $__main_ctx[:bpm] : 60.0]
+  seg || [0.0, 0.0, $__main_ctx[:base]]
 end
 
 def __grid_beat(t)
@@ -978,13 +1022,14 @@ end
 def __grid_move(th, beat)
   th.time = __grid_time(beat, th.time)
   th.ctx[:lpos] = [th.time, beat]
-  th.ctx[:bpm] = __grid_bpm(th.time)
+  __bpm(th.ctx, __grid_bpm(th.time))
+  th.beat = beat
 end
 
 def __link_on(c)
   __warn_once("nolink", "Link is off in Settings, so use_bpm :link keeps to susynth's own tempo") unless __cap?(:link)
-  c[:link] = true
-  c[:bpm] = __grid_bpm($__cur ? $__cur.time : 0.0)
+  __bpm(c, __grid_bpm($__cur ? $__cur.time : 0.0), link: true)
+  $__cur.beat = __grid_beat($__cur.time) if $__cur
 end
 
 # link waits for the session's next bar line (quantum beats long), as in
@@ -1019,7 +1064,6 @@ def use_bpm(b, &blk)
     __link_on(c)
     if $__cur && $__cur.kind == :run
       $__main_ctx[:link] = true
-      $__main_ctx[:bpm] = c[:bpm]
     end
     return nil
   end
@@ -1028,29 +1072,31 @@ def use_bpm(b, &blk)
     __warn_once("bpm#{b.inspect}", "use_bpm #{b.inspect} isn't a tempo here; keeping #{__ctx[:bpm].round(2)} bpm")
     return nil
   end
-  b = b.to_f
-  __top_set(:link, false)
-  __top_set(:bpm, b)
-  __tempo(b) if $__cur&.kind == :run
+  c = __ctx
+  __bpm(c, b.to_f, link: false)
+  if $__cur&.kind == :run
+    __bpm($__main_ctx, b.to_f, link: false)
+    __tempo(c[:bpm])
+  end
   nil
 end
 
 def with_bpm(b, &blk)
   c = __ctx
-  old, was = c[:bpm], c[:link]
+  old, was = c[:base], c[:link]
   if b.to_s == "link"
     __link_on(c)
   elsif b.is_a?(Numeric) && b.positive?
-    c[:bpm], c[:link] = b.to_f, false
+    __bpm(c, b.to_f, link: false)
   end
   blk.call
 ensure
-  c[:bpm], c[:link] = old, was if c
+  __bpm(c, old, link: was) if c
 end
 
 def current_bpm = __ctx[:bpm]
 def vt = $__cur ? $__cur.time - $__cur.start : 0.0
-def beat = vt * current_bpm / 60.0
+def beat = $__cur ? $__cur.beat : 0.0
 def rt(t) = t.to_f * current_bpm / 60.0
 def bt(t) = t.to_f * 60.0 / current_bpm
 
@@ -1312,7 +1358,9 @@ class Ring
   def reflect = Ring.new(@a + @a.reverse.drop(1))
   def repeat(n = 2) = Ring.new(@a * n.to_i)
   def stretch(n) = Ring.new(@a.flat_map { |x| [x] * n.to_i })
-  def take(n) = Ring.new(Array.new(n.to_i) { |i| self[i] })
+  def take(n) = n.negative? ? reverse.take(-n) : Ring.new(Array.new(n.to_i) { |i| self[i] })
+  def take_last(n = 1) = Ring.new(@a.last(n))
+  def drop_last(n = 1) = Ring.new(@a[0...-n] || [])
   def drop(n) = Ring.new(@a.drop(n))
   def butlast = Ring.new(@a[0...-1])
   def butfirst = Ring.new(@a.drop(1))
@@ -1496,9 +1544,8 @@ $__sfz = {}
 def __sfz_use(file)
   raise ArgumentError, "use_synth :sfz needs its instrument: use_synth :sfz, file: \"~/sounds/piano.sfz\"" unless file.is_a?(String) && !file.strip.empty?
   path = file.strip
-  id = ($__sfz[path] ||= $__sfz.size + 1)
-  __emit("zl", path, { id: id })
-  id
+  __undone("sfz", "synth :sfz is silent here: an instrument is given to a loop in a comment, as # NAME plays sfz #{File.basename(path, ".*")}")
+  $__sfz[path] ||= $__sfz.size + 1
 end
 
 def use_synth(s, file: nil, &blk)
@@ -1934,6 +1981,18 @@ SAMPLE_EXT = /\.(wav|wave|aif|aiff|flac|ogg|oga|mp3)\z/i
 # than filtering the built-in sample names.
 def __sample_path?(s) = s.include?("/") || s.include?("\\") || s.start_with?("~") || s.match?(SAMPLE_EXT)
 
+# __file_name is the name susynth gives a file in the samples folder: My Loop.wav is my_loop.
+def __file_name(path) = path.tr("\\", "/").split("/").last.to_s.downcase.sub(SAMPLE_EXT, "").gsub(" ", "_").gsub("#", "_sharp_")
+
+# __sample_file is the sample a file's path means: the person's own of its name, as a set has no files
+# of its own. nil, and it is said, for one there is not: a sample of Sonic Pi's by that name is another sound.
+def __sample_file(path)
+  n = __file_name(path)
+  return n if $__own_sdur.key?(n) || ($__sampleset.key?(n) && !$__names[:samples].key?(n))
+  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files. Put it in susynth's samples folder, and it plays, by this path or as :#{n}; it is silent")
+  nil
+end
+
 # __sample_filter picks a built-in sample the way Sonic Pi's filters do:
 # every string or symbol must be part of the name, a number picks the nth
 # match and a proc (or lambda) narrows the list.
@@ -1969,10 +2028,10 @@ def sample(name = nil, *rest, **opts, &_blk)
       return nil
     end
   when String
-    if __sample_path?(name) && rest.none? { |a| a.is_a?(String) || a.is_a?(Proc) || a.is_a?(Symbol) }
-      n = name
+    if __sample_path?(name) # a folder, and what to look for in it, too
+      n = __sample_file(name) or return nil
     else
-      args = (__sample_path?(name) ? [] : [name]) + rest
+      args = [name] + rest
       n = __sample_filter(args)
       idx = nil
       unless n
@@ -2086,14 +2145,19 @@ def __sample_seconds(name)
   if name.start_with?("@rec") && (b = $__buffers.values.find { |x| x.sample_name == name })
     return b.seconds
   end
-  $__sdur[name]
+  # the person's own is the one that is meant; 0 is one whose length nobody knows
+  d = $__own_sdur.fetch(name) { return $__sdur[name] }
+  return d if d.positive?
+  __warn_once("len#{name}", "how long the sample :#{name} is, its file does not say: what goes by its length (beat_stretch:, pitch_stretch:) does nothing, and sample_duration is 1")
+  nil
 end
 
 # sample_duration is how many beats a sample plays for at the current bpm,
 # with the same options sample takes.
 def sample_duration(name = nil, *rest, **opts)
   opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
-  n = name.is_a?(String) && !__sample_path?(name) ? __sample_filter([name] + rest) : name
+  n = name
+  n = __sample_path?(name) ? __sample_file(name) : __sample_filter([name] + rest) if name.is_a?(String)
   d = __sample_seconds(n.to_s) or return 1.0
   bpm = current_bpm
   o = __ctx[:smpdef].merge(opts)
@@ -2309,17 +2373,16 @@ def __ext_cue(path, t, val)
   $__store.delete(path)
   $__store[path] = val
   key = [$__deck, path.to_sym]
-  $__last_cue[key] = [t, val]
+  got = $__last_cue[key] = [t, val, __grid_beat(t), :link]
   hist = $__cue_hist[key]
-  hist << [t, val]
+  hist << got
   hist.shift while hist.size > 256 || (hist.size > 1 && hist.first[0] < t - 120)
   $__waiting.keys.each do |k|
     next unless k[0] == $__deck && __pattern_match?(k[1], path)
     keep = []
     $__waiting[k].each do |w|
       if t >= w.wait_from && w.alive
-        w.time = t
-        w.cue_val = val
+        __woken(w, got)
         $__run << w
       else
         keep << w
@@ -2469,7 +2532,26 @@ def ratio_to_pitch(r) = 12 * Math.log2(r.to_f)
 def rdist(width, centre = 0, **_o) = centre + rrand(-width, width)
 def rand_back(n = 1) = (__ctx[:rng].idx -= n) && __ctx[:rng].peek
 def rand_i_look(*a) = (r = rand_i(*a)) && rand_back && r
-def tuplets(list, **_o) = Ring.new(list.to_a)
+# tuplets plays each of a list, one a beat (duration:), and a list in it in the time of one beat for each of its own.
+def tuplets(list, duration: 1, swing: 0, swing_pulse: 2, swing_offset: 0, **_o, &blk)
+  raise ArgumentError, "tuplets needs a do ... end block" unless blk
+  list.to_a.each do |el|
+    if el.is_a?(Array) || el.is_a?(Ring)
+      els = el.to_a
+      __denser(els.size) do
+        els.each_with_index do |x, i|
+          swung = (els.size % swing_pulse).zero? && ((i + swing_offset + 1) % swing_pulse).zero?
+          time_warp(swung ? swing * els.size : 0) { blk.call(x) }
+          sleep duration
+        end
+      end
+    else
+      time_warp { blk.call(el) }
+      sleep duration
+    end
+  end
+  nil
+end
 
 # time_warp plays its block a little earlier or later (in beats) without
 # moving the thread's own time.
@@ -2480,21 +2562,23 @@ def time_warp(times = 0, params = nil, &blk)
   times = [times] if times.is_a?(Numeric)
   params ||= times
   ps = params.to_a
-  base, old = th.time, th.ctx[:warp]
+  base, beat, old, deltas = th.time, th.beat, th.ctx[:warp], th.deltas
   th.ctx[:warp] = true
   times.to_a.each_with_index do |d, i|
-    th.time = base + d.to_f * 60.0 / th.ctx[:bpm] / th.ctx[:density]
+    th.time = base + d.to_f * 60.0 / th.ctx[:bpm]
+    th.beat = beat + d.to_f / th.ctx[:density]
     case blk.arity
     when 0 then blk.call
     when 1 then blk.call(ps[i % ps.size])
+    when 3 then blk.call(d, ps[i % ps.size], i)
     else blk.call(d, had ? ps[i % ps.size] : i)
     end
-    th.time = base
+    th.time, th.beat = base, beat
   end
   nil
 ensure
   if th
-    th.time = base
+    th.time, th.beat, th.deltas = base, beat, deltas
     th.ctx[:warp] = old
   end
 end
@@ -2508,9 +2592,28 @@ def with_swing(shift = 0.1, pulse = 4, tick: :swing, offset: 0, **_o, &blk)
   end
 end
 
-def use_bpm_mul(m) = use_bpm(__ctx[:bpm] * m.to_f)
-def with_bpm_mul(m, &blk) = with_bpm(__ctx[:bpm] * m.to_f, &blk)
-def __sample_bpm(name, beats) = (d = __sample_seconds(name)) ? beats.to_f * 60.0 / d : current_bpm
+# These go on top of the tempo, whatever it is set to then, as density does.
+def use_bpm_mul(m)
+  __above_0("use_bpm_mul", m)
+  __density(c = __ctx, c[:density] * m)
+  __tempo(c[:bpm]) if $__cur&.kind == :run
+  nil
+end
+
+def with_bpm_mul(m, &blk)
+  __above_0("with_bpm_mul", m)
+  raise ArgumentError, "with_bpm_mul needs a do ... end block" unless blk
+  __denser(m, &blk)
+end
+
+def __above_0(word, m)
+  raise ArgumentError, "#{word} needs a number above 0" unless m.is_a?(Numeric) && m.positive?
+end
+
+def __sample_bpm(name, beats)
+  name = __sample_file(name) if name.is_a?(String) && __sample_path?(name)
+  (d = name && __sample_seconds(name)) ? beats.to_f * 60.0 / d : current_bpm
+end
 def use_sample_bpm(name, num_beats: 1, **_o) = use_bpm(__sample_bpm(name, num_beats))
 def with_sample_bpm(name, num_beats: 1, **_o, &blk) = with_bpm(__sample_bpm(name, num_beats), &blk)
 def with_merged_sample_defaults(**o, &blk) = __with(:smpdef, __ctx[:smpdef].merge(o), &blk)
@@ -2518,7 +2621,7 @@ def current_octave = __ctx[:octave]
 def current_synth_defaults = __ctx[:sdef]
 def current_sample_defaults = __ctx[:smpdef]
 def current_beat_duration = 60.0 / current_bpm
-def current_bpm_mode = __ctx[:link] ? :link : :normal
+def current_bpm_mode = __ctx[:link] ? :link : current_bpm
 def current_random_seed = __ctx[:rng].idx + __ctx[:rng].seed
 def current_random_source = __ctx[:rng].src
 def current_sched_ahead_time = 0.5
@@ -2713,25 +2816,10 @@ def bus(name, fx = nil, plugin: nil, preset: nil, sidechain: nil, **opts)
     raise ArgumentError, "bus :#{key} needs an effect the first time: bus :#{key}, :reverb or bus :#{key}, plugin: \"name\""
   end
   if b && b[:fx] != fxname # another effect under the same name: the old one goes
-    __fx_emit("c", b[:fx], { id: b[:id], fx: 1, kill: 1 })
     b = nil
   end
   b ||= $__buses[key] = { id: __node_id, fx: fxname }
-  num = {}
-  opts.each do |k, v|
-    v = v ? 1 : 0 if v == true || v == false
-    raise ArgumentError, "bus :#{key}'s #{k}: is a number, not #{v.inspect}" unless v.is_a?(Numeric)
-    num[plugin && !PLUGIN_FX_OPTS.include?(k.to_sym) ? :"q_#{__plugin_key(k)}" : k.to_sym] = v.to_f
-  end
-  sent = fxname
-  if sidechain
-    if fxname == "compressor" || plugin
-      sent = "#{fxname}\x1f#{__sidechain_name(sidechain)}"
-    else
-      __warn_once("scb#{fxname}", "sidechain: is for a :compressor bus or a plug-in with a sidechain input; :#{fxname} takes no notice of it")
-    end
-  end
-  __fx_emit("fb", sent, { id: b[:id], bpm: __ctx[:bpm].to_f }.merge(num))
+  __undone("bus", "bus and send do nothing here: a bus is made in a comment, as # bus #{key} #{fxname}, and # NAME sends 0.3 to #{key} sends a loop to it")
   key.to_sym
 end
 
@@ -3164,20 +3252,26 @@ VEC_FNS = %w[bools chord chord_degree chord_invert doubles halves knit line midi
              ramp range ring sample_names sample_paths scale spread stretch tracks vector].freeze
 STRING_OR_COMMENT = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|#[^\n]*/m
 
+VEC_CALL = /\((\s*)(#{VEC_FNS.join("|")})([,\s]+)/n
+
 def __preparse(code)
-  rb = String.new(code)
-  masked = rb.gsub(STRING_OR_COMMENT) { |m| m.gsub(/[^\n]/, " ") }
-  VEC_FNS.each do |fn|
-    re = /\((\s*)#{fn}([,[:space:]]+)/
-    pos = 0
-    while (m = masked.match(re, pos))
-      rep = " " + m[1] + fn + "(" + (" " * (m[2].size - 1))
-      rb[m.begin(0)...m.end(0)] = rep
-      masked[m.begin(0)...m.end(0)] = rep
-      pos = m.end(0)
-    end
+  # what is in a text or a comment is not looked at. All of it is by the byte: a place in a long text
+  # with letters of more than one is slow to find
+  # a comment is as blank as a space, and a text is not: it may be what a ring begins with
+  masked = code.gsub(STRING_OR_COMMENT) { |m| m.b.gsub(/[^\n]/n, m.start_with?("#") ? " " : "\x01") }.b
+  src, out, from = code.b, "".b, 0
+  masked.scan(VEC_CALL) do
+    m = $~
+    gap = m[3].gsub(/[^\n]/n, " ")
+    out << src.byteslice(from, m.begin(0) - from)
+    # the bracket goes behind the name, and a line that ends there still does. A space stands where it
+    # was, or what is before it and the name would be one word: play(ring
+    # A line that ends at the bracket ends behind the name too, or what is before it would end there
+    before, after = m[1].include?("\n") ? ["", m[1] + gap] : [m[1], gap.start_with?("\n") ? gap : gap[1..]]
+    out << " #{before}#{m[2]}(#{after}"
+    from = m.end(0)
   end
-  rb
+  (out << src.byteslice(from, src.bytesize - from)).force_encoding(code.encoding)
 end
 
 def __syntax_line(e)
