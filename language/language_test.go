@@ -675,19 +675,30 @@ func TestASleepBelowZero(t *testing.T) {
 }
 
 // Where nothing in its text says that a set goes back, the first sound that does
-// is late, which is said, and there is room for the rest. Further back than there
-// is room for, a sound is late each time.
+// is late, which is said, and there is room for the rest. There is room for half
+// a second, as in Sonic Pi; further back than that a sound is late each time.
 func TestASleepBelowZeroThatIsNotSeen(t *testing.T) {
 	r := open(t)
 	run(t, r, lang.Run{Code: "back = 0 - 0.1\n3.times do\n  sleep 1\n  sleep back\n  play 60\nend"})
 	same(t, "not seen", plays(t, r, 4), []string{"0 tempo 60",
 		"1 main said: a sound is asked for 100 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
 		"1 main beep 60", "1.8 main beep 60", "2.7 main beep 60"})
+	// twice as far as there was room for: the second time there is more
 	r = open(t)
-	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.4\nplay 60\nsleep 0.5\nplay 61"})
+	run(t, r, lang.Run{Code: "back = 0 - 0.4\n3.times do\n  sleep 1\n  sleep back\n  play 60\nend"})
+	same(t, "far, and not seen", plays(t, r, 4), []string{"0 tempo 60",
+		"1 main said: a sound is asked for 400 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"1 main beep 60", "1.2 main beep 60", "1.8 main beep 60"})
+	for _, code := range []string{"sleep 1\nsleep -0.5\nplay 60\nsleep 0.6\nplay 61", "use_bpm 120\nsleep 2\nsleep -1\nplay 60\nsleep 1.2\nplay 61"} {
+		r = open(t)
+		run(t, r, lang.Run{Code: code})
+		same(t, "half a second", plays(t, r, 3)[1:], []string{"0.5 main beep 60", "1.1 main beep 61"})
+	}
+	r = open(t)
+	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.7\nplay 60\nsleep 0.5\nplay 61"})
 	same(t, "too far", plays(t, r, 3), []string{"0 tempo 60",
-		"0.75 main said: a sound is asked for 150 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
-		"0.75 main beep 60", "1.1 main beep 61"})
+		"0.5 main said: a sound is asked for 200 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"0.5 main beep 60", "0.8 main beep 61"})
 }
 
 // What is told of a set that goes back takes hold a quarter of a second after
