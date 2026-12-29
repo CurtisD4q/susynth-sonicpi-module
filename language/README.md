@@ -133,7 +133,11 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A
   loop that plays an instrument by a comment plays without the effects round it.
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
-- MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
+- **MIDI and OSC** go out by susynth, and the sandbox reaches nothing. MIDI goes to the output chosen in its Settings, whatever `port:` says, and
+  `use_midi_ports` does nothing. `midi_sysex` is not sent, as it can change what an instrument has stored, and `midi_raw` sends one whole message to a
+  channel, or clock, start, continue or stop. OSC goes to this computer, or to the one address allowed in Settings. To Sonic Pi's own port,
+  4560 on this computer, which is where `osc` goes unless a set says, it comes back as the cue `/osc:127.0.0.1:4560/...`, and nothing is sent.
+  From a set's first MIDI message on, its `play`s are not sent to the MIDI output as well.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are

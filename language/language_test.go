@@ -173,12 +173,12 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		}
 		return strings.Join(out, "\n")
 	}
-	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nmidi 60"
+	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nlive_audio :mic"
 	// which samples of the person's own there are it is not told here
 	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "7 true live_audio is not played yet" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {

@@ -335,8 +335,11 @@ def __event(kind, name, o, th, line, delay = 0.0)
     opts = __options(o, th.ctx[:bpm])
     opts["note"] = o[:n] if o[:n]
     __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
-  when "m" then __undone("midi", "midi is not sent yet")
-  when "osc" then __undone("osc", "osc is not sent yet")
+  when "m", "osc" # susynth sends it, or says why not
+    $__work += NOTE_WORK
+    e = { kind: kind == "m" ? "midi" : "osc", part: th.part, line: line, **o }
+    e[:text] = name if kind == "osc"
+    __push(th.time + delay, e)
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
@@ -651,7 +654,8 @@ def __written(at, e)
     when :options
       next if v.empty?
       s << ",\"options\":[" << v.map { |n, x| "{\"name\":#{SusynthJSON.text(n)},\"value\":#{x.finite? ? x : 0}}" }.join(",") << "]"
-    when :fx then next
+    when :pair then v[0] = true
+    when :fx, :off then next
     when :line then s << ",\"line\":#{v}" unless v.zero?
     else s << ",\"#{k}\":#{SusynthJSON.write(v)}" unless v == ""
     end
@@ -733,6 +737,7 @@ def __stop_part(at, part)
     $__queue.reject! do |at, _, e|
       next false unless at >= $__settled && (part.empty? || e[:part] == part)
       next !e[:fx].given if e[:kind] == "effect-end" # one that was told of is to end
+      next !e[:pair][0] if e[:off] # nor is a note that was given left to sound
       e[:fx].given = false if e[:kind] == "effect"
       true
     end
@@ -917,9 +922,7 @@ end
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
   live_audio: "live_audio is not played yet",
-  osc: "osc is not sent yet", osc_send: "osc is not sent yet",
-  midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
-  midi_cc: "midi is not sent yet", midi_pc: "midi is not sent yet", midi_pitch_bend: "midi is not sent yet",
+  midi_sysex: "midi_sysex is not sent: it can change what an instrument has stored",
   run_file: "run_file cannot read a file from here", eval_file: "eval_file cannot read a file from here",
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
@@ -1009,7 +1012,7 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] +
+    "Cannot" => ["read a file of yours: susynth finds the samples"] +
                 ($__tables == "sonic-pi" ? [] : ["choose by chance as Sonic Pi does without Sonic Pi's tables of random numbers, which it finds where Sonic Pi is installed, or in the folder sonicpi-tables"]) }
 end
 
