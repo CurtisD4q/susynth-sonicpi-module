@@ -210,5 +210,32 @@ end
 		Change: "live_loop :lead do\n  with_fx :slicer do\n    s = play 50\n    sleep 0.3\n    kill s\n  end\nend",
 		Wrong:  "with_fx :reverb do\n",
 	},
+	{
+		Name: "what it sends",
+		Code: `use_bpm 100
+use_midi_defaults channel: 2, port: "synth"
+live_loop :keys do
+  midi 60 + tick, 90, sustain: 0.7
+  midi_cc 7, rrand(0, 127)
+  play 40
+  sleep 0.5
+end
+live_loop :clock do
+  midi_clock_beat
+  sleep 1
+end
+live_loop :osc do
+  osc_send "localhost", 9000, "/step", tick, 0.5, "go", true
+  osc "/own", 70
+  sleep 0.75
+end
+live_loop :back do
+  n, = sync "/osc*/own"
+  play n
+end
+`,
+		Change: "use_bpm 100\nlive_loop :keys do\n  midi_note_on 50\n  sleep 0.3\n  midi_note_off 50\n  play 41\n  sleep 0.2\nend",
+		Wrong:  "midi 60 do\n",
+	},
 	{Name: "a great many", Seconds: 1, Code: "use_bpm 60\nlive_loop :flood do\n  play rrand(50, 90)\n  sleep 0.004\nend\n"},
 }

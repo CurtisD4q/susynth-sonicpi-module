@@ -14,7 +14,9 @@ that leaves something to chance plays the same each time. With Sonic Pi on the c
 [How to have them](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md#random-numbers) where they are not found.
 `with_fx`, one in another too, `control` and options that slide sound as in Sonic Pi, but that each loop has an effect of its own:
 two loops in one `:distortion` do not grate against each other. A sample of your own is played as one of Sonic Pi's is.
-What is not here yet is said at the line that asks for it: MIDI and `live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
+`midi`, `osc` and their kin send as in Sonic Pi, but only where you let them: MIDI to the output you choose in susynth's Settings, whatever
+port the set names, and OSC, which is off until you turn it on there, to programs on your computer, or to one more address that you allow. `midi_sysex` is not sent.
+What is not here yet is said at the line that asks for it, such as `live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 
 **A set's effects hold 256 MB of memory together, at the most.** The busiest of Sonic Pi's examples comes nowhere near that. An effect for which there is no
 room is left out, and that is said with its line: the longest `echo` (`max_phase: 60`) takes 64 MB, and most take well under 1.

@@ -220,7 +220,9 @@ func TestEffectsOpenedForHoursHoldSteady(t *testing.T) {
 		if h := held(); h != most {
 			t.Errorf("%s: 16 are counted as %d KB, and hold %d", name, h>>10, most>>10)
 		}
-		if got := int64(peak) - int64(was.HeapAlloc); got > 2*most+16<<20 {
+		// Go lets all there is double before it collects, what was there already too
+		if got := int64(peak) - int64(was.HeapAlloc); got > 2*most+int64(was.HeapAlloc)+16<<20 {
+			t.Logf("%d MB were there before", was.HeapAlloc>>20)
 			t.Errorf("%s: 16 at once hold up to %d MB, and %d are theirs", name, got>>20, most>>20)
 		}
 		for _, f := range live {
