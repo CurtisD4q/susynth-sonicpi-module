@@ -112,6 +112,8 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 - **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
   minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
+  A line of susynth's own, `# bpm 90`, gives such a set its tempo too. Where the code has a `use_bpm`, that is what counts, for its loops and for susynth's bars. A section of a song
+  (`# chorus tempo 140`) has no tempo of its own yet.
 - **Which options go by the tempo** is Sonic Pi's own list, for each synth and effect by itself. All others are in seconds at any tempo.
   A sample's `attack:`, `decay:`, `sustain:` and `release:` are seconds, and so are the slides of its filters, pitch and rate. `slide:` is in
   seconds as a sound starts and in beats in `control`, as there.

@@ -469,7 +469,7 @@ end
 # __take has a set play from now on, in place of what plays. A loop, or a thread with a name, that is in
 # both goes on (live_loop, in_thread); what is not in the new set, and what plays outside of them, ends once the new
 # set has had its first moment.
-def __take(code, tree, armed, parts, samples, afresh, warned)
+def __take(code, tree, armed, parts, samples, afresh, warned, tempo)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
   id = $__taken_runs
@@ -480,20 +480,23 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__parts = parts
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
-  $__main_ctx = __default_ctx
+  $__main_ctx = __default_ctx.merge(bpm: tempo, base: tempo)
   __threads.each { |th| th.old = true }
   if armed.nil?
     $__traced_runs[id] = true
     code = __arm_spins(code)
   end
   th = __spawn(:run, :main, nil, $__now) do
-    __tempo(BPM) # until the code's own use_bpm: Sonic Pi's tempo
+    __tempo(tempo) # until the code's own use_bpm
     b = TOPLEVEL_BINDING.dup
     __eval_armed(armed, code, "buffer", 1, id, b)
   end
   th.run_id = id
   th.old = :first # its first moment is to come
 end
+
+# __tempo_of is the tempo a set goes by that names none: the program's, which has it from a line of its own (# bpm 90), or Sonic Pi's.
+def __tempo_of(run) = (t = run["tempo"].to_f).between?(MIN_TEMPO, MAX_TEMPO) ? t : BPM
 
 # __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
 def __cull
@@ -740,7 +743,7 @@ def __run_set(code, run)
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
     $__own_sdur = (run["lengths"] || []).each_with_index.to_h { |d, i| [(run["samples"] || [])[i].to_s, d.to_f] }
-    __take(source, tree, armed, parts, samples, run["afresh"], warned)
+    __take(source, tree, armed, parts, samples, run["afresh"], warned, __tempo_of(run))
     $__back = back
   end
   $__taken = true
@@ -910,7 +913,6 @@ def __reading(code, source, tree)
       end
       inside
     end)
-    got[:tempo] = BPM if got[:tempo].zero? # a set of Sonic Pi's that says none
   else
     lines.each_with_index do |l, i|
       if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
@@ -1118,7 +1120,7 @@ def __description
   end
   { "Name" => "sonicpi", "Title" => "Sonic Pi", "Kind" => "notes", "Version" => "0.2.0", "Versions" => [],
     "Extensions" => [".rb"], "CommentMark" => "#", "PartWord" => "loop", "NotesWord" => "play",
-    "MinTempo" => MIN_TEMPO, "MaxTempo" => MAX_TEMPO,
+    "MinTempo" => MIN_TEMPO, "MaxTempo" => MAX_TEMPO, "start_tempo" => BPM,
     "Groups" => [{ "Name" => "play", "About" => "what makes a sound" }, { "Name" => "time", "About" => "when it is made" },
                  { "Name" => "notes", "About" => "notes, scales and lists" }, { "Name" => "chance", "About" => "by chance, the same each time" }],
     "Words" => words.("play", {

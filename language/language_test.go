@@ -82,15 +82,15 @@ func same(t *testing.T, what string, got, want []string) {
 func TestASetIsRead(t *testing.T) {
 	r := open(t)
 	for _, c := range []struct{ code, parts, comments, more string }{
-		{"play 60", "main 1-1", "", "tempo 120"},
+		{"play 60", "main 1-1", "", "tempo 0"},
 		{"use_bpm 120\nuse_synth :saw\n", "", "", "tempo 120"},
-		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 120, bd_haus"},
-		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 120"},
-		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 120"},
-		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 120"},
-		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 120"},
-		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 120"},
-		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 120"},
+		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 0, bd_haus"},
+		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 0"},
+		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 0"},
+		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 0"},
+		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 0"},
+		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 0"},
+		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 0"},
 		// as it is typed: what Ruby cannot read still has its loops
 		{"use_bpm 90\nlive_loop :a do\n  play 60,\n  sleep 1\n\nlive_loop :b do\n  sleep 1\nend\n", "a 2-4, b 6-7", "", "tempo 90, 4 wrong"},
 	} {
@@ -751,6 +751,44 @@ puts beat, vt`
 		}
 	}
 	same(t, "none given", got, []string{"0 tempo  120", "0 said 120.0 2.0 0.5 8.0 0.5 :link 0", "0 note break 0 rate 2", "0.5 note beep 0 release 0.5", "1.5 said 3.0 1.5 0"})
+}
+
+// A set that names no tempo goes by the program's, which a line of its own gives it (# bpm 90), or else starts at 120. What the code
+// names comes before that, there and in its loops.
+func TestTheProgramsTempo(t *testing.T) {
+	const none = "live_loop :a do\n  play 60\n  sleep 1\nend\nlive_loop :b do\n  use_bpm 60\n  play 70\n  sleep 1\nend\nwith_bpm(240) { sleep 1 }\nsleep 1\nplay 80, attack: 1"
+	for _, c := range []struct {
+		what, code string
+		tempo      float64
+		then       []lang.Run
+		to         float64
+		want       []string
+	}{
+		{"at 90", none, 90, nil, 2, []string{"0 tempo 90", "0 a beep 60", "0 b beep 70", "0.667 a beep 60", "0.917 main beep 80", "1 b beep 70", "1.333 a beep 60"}},
+		{"not said", none, 0, nil, 1, []string{"0 tempo 120", "0 a beep 60", "0 b beep 70", "0.5 a beep 60", "0.75 main beep 80"}},
+		{"the code's own", "use_bpm 60\n" + none, 90, nil, 1.5, []string{"0 tempo 60", "0 a beep 60", "0 b beep 70", "1 a beep 60", "1 b beep 70", "1.25 main beep 80"}},
+		{"another as it plays", none, 60, []lang.Run{{At: 1.5, Code: none + "\n", Tempo: 120}}, 3.5, []string{"0 tempo 60", "0 a beep 60", "0 b beep 70", "1 a beep 60", "1 b beep 70", "1.25 main beep 80", "1.5 tempo 120", "2 a beep 60", "2 b beep 70", "2.25 main beep 80", "2.5 a beep 60", "3 a beep 60", "3 b beep 70"}},
+	} {
+		r := open(t)
+		ask := func(x lang.Run) {
+			if m, err := r.Run(x); err != nil || len(m) > 0 {
+				t.Fatalf("%s: %v, %v", c.what, m, err)
+			}
+		}
+		ask(lang.Run{Code: c.code, Tempo: c.tempo})
+		for _, x := range c.then {
+			ask(x)
+		}
+		same(t, c.what, plays(t, r, c.to), c.want)
+	}
+	if d := open(t).Describe(); d.MinTempo != 10 {
+		t.Errorf("%+v", d)
+	}
+	for code, want := range map[string]float64{none: 0, "use_bpm 90\nplay 60": 90, "# bpm 90\nplay 60": 0} {
+		if got := open(t).Read(code).Tempo; got != want {
+			t.Errorf("the tempo is read as %v, of\n%s", got, code)
+		}
+	}
 }
 
 // What is set within a density, or after use_bpm_mul, is what it says: the tempo that
