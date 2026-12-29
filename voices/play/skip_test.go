@@ -69,6 +69,11 @@ func TestWhatIsTakenOnIsWhereItWouldBe(t *testing.T) {
 		if !on.(voicehelp.Skipper).Skip(gap) {
 			t.Fatalf("%s is over as it is begun part-way", synth)
 		}
+		// its filter and what smooths its level begin with it: that takes it a tenth of a second at most, and no click
+		l, _ := loud(next(all)(4800))
+		if m, _ := loud(next(on)(4800)); m > 1.05*l || m < 0.6*l {
+			t.Errorf("%s begun part-way is %.3f loud at first, and should be near %.3f", synth, m, l)
+		}
 		compare(synth+" begun part-way", next(all), next(on))
 		if on := begin(); on.(voicehelp.Skipper).Skip(3 * gap) {
 			t.Errorf("%s sounds yet when it is over", synth)
