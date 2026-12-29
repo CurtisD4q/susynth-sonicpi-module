@@ -180,6 +180,7 @@ MOST_THREADS = 300
 # worked out. For any other set nothing is held back.
 BACK = 0.25
 GOES_BACK = %i[sleep wait time_warp with_swing].freeze
+MINUS = %i[INTEGER FLOAT RATIONAL LIT OPCALL CALL].to_h { |t| [t, true] }.freeze # what has a minus
 
 # __goes_back? is whether a set says in so many words that it goes back: one of
 # those words with a minus in what it is given (sleep -t).
@@ -189,7 +190,7 @@ def __goes_back?(calls)
     found = false
     args.each do |a|
       next unless a.is_a?(SusynthNode_)
-      __walk(a, nil, lambda do |node, _, type, kids|
+      __walk(a, nil, MINUS, lambda do |node, _, _, kids|
         v = kids.nil? && __literal(node)
         found ||= kids&.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
       end)
@@ -798,6 +799,9 @@ def __inside_texts(lines)
   text
 end
 
+# READ are the nodes that __reading looks at.
+READ = PLANTED.merge(%i[STR DSTR XSTR DXSTR DREGX FCALL VCALL].to_h { |t| [t, true] }).freeze
+
 # __reading is what a set's text says. source is code as Ruby reads it, and tree
 # its syntax tree; none, for a set Ruby cannot read.
 def __reading(code, source, tree)
@@ -808,7 +812,7 @@ def __reading(code, source, tree)
   loops = [] # [name, first, last], as they stand
   main = []
   if tree
-    __walk(tree, nil, lambda do |node, inside, type, kids|
+    __walk(tree, nil, READ, lambda do |node, inside, type, kids|
       case type
       when :STR, :DSTR, :XSTR, :DXSTR, :DREGX
         first, last = node.first_lineno, node.last_lineno
@@ -816,7 +820,7 @@ def __reading(code, source, tree)
         next inside
       when :ITER, :FCALL, :VCALL then nil
       else
-        got[:plants] << [node, type, kids] if PLANTED.key?(type)
+        got[:plants] << [node, type, kids]
         next inside
       end
       got[:plants] << [node, type, kids] if type == :ITER

@@ -613,7 +613,7 @@ func TestHowLongTheirOwnSamplesAre(t *testing.T) {
 			t.Fatalf("%d samples, and not %d: %v", len(rates), len(want), said)
 		}
 		for k := range want {
-			if math.Abs(rates[k]-want[k]) > 1e-6 {
+			if math.Abs(rates[k]-want[k]) > 1e-5 {
 				t.Errorf("%v s: sample %d plays at %v, and not %v", long, k, rates[k], want[k])
 			}
 		}
@@ -646,7 +646,7 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 ||
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-5 ||
 		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}

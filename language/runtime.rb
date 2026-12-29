@@ -180,17 +180,18 @@ end
 AST_LEAVES = %i[INTEGER FLOAT RATIONAL IMAGINARY LIT SYM STR XSTR REGX LVAR DVAR IVAR GVAR CVAR CONST NIL TRUE FALSE SELF
                 ZLIST].to_h { |t| [t, true] }.freeze
 
-# __walk goes through a syntax tree once, and tells of each node: itself, what was given for the one
-# it is in, its type, and its children (nil: it is a leaf).
-def __walk(node, inside, tell)
-  type = node.type
-  return tell.call(node, inside, type, nil) if AST_LEAVES.key?(type)
+# __walk goes through a syntax tree once, and tells of each node of the types that are asked for: itself, what was given
+# for the one it is in, its type, and its children (nil: it is a leaf).
+def __walk(node, inside, types, tell, type = node.type)
+  return (tell.call(node, inside, type, nil) if types.key?(type)) if AST_LEAVES.key?(type)
   kids = node.children
-  inside = tell.call(node, inside, type, kids)
+  inside = tell.call(node, inside, type, kids) if types.key?(type)
   kids.each do |c|
     case c
-    when RubyVM::AbstractSyntaxTree::Node then __walk(c, inside, tell)
-    when Array then c.each { |x| __walk(x, inside, tell) if x.is_a?(RubyVM::AbstractSyntaxTree::Node) }
+    when RubyVM::AbstractSyntaxTree::Node
+      of = c.type
+      __walk(c, inside, types, tell, of) if !AST_LEAVES.key?(of) || types.key?(of)
+    when Array then c.each { |x| __walk(x, inside, types, tell) if x.is_a?(RubyVM::AbstractSyntaxTree::Node) }
     end
   end
 end
@@ -199,7 +200,7 @@ end
 PLANTED = %i[WHILE UNTIL FOR ITER LAMBDA DEFN DEFS].to_h { |t| [t, true] }.freeze
 def __plants(ast)
   found = []
-  __walk(ast, nil, ->(node, _, type, kids) { found << [node, type, kids] if PLANTED.key?(type) })
+  __walk(ast, nil, PLANTED, ->(node, _, type, kids) { found << [node, type, kids] })
   found
 end
 
