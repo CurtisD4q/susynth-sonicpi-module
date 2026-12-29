@@ -44,8 +44,8 @@ room is left out, and that is said with its line: the longest `echo` (`max_phase
 **42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
 licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.
 
-**26 of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
-laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is new as well. A set of yours that uses one of these
+**27 of the 40 effects do not sound as they did** in module 0.1.1, or in susynth 1.5.2, which had the same. 26 are now made as Sonic Pi's are:
+each was laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is written again. A set of yours that uses one of these
 can sound different:
 
 | Effect | What you hear |
@@ -85,7 +85,7 @@ susynth modules add sonicpi
 If you have an older one of this module, the last line is `susynth modules add -replace sonicpi`.
 
 The download is 63 MB, most of it Ruby and the samples, and takes 90 MB once it is added. susynth then compiles the
-language for your computer, once, which took 11 to 17 seconds where it was tried, and keeps that in another 79 MB. Go is not needed. The folder and
+language for your computer, once, which takes from ten seconds to under a minute, and keeps that in another 79 MB. Go is not needed. The folder and
 the download can be deleted afterwards.
 
 ## What it is
@@ -100,7 +100,7 @@ as words and numbers, or makes a bus that chains share:
 ```
 
 `susynth modules check sonicpi` lists all 40, and susynth's Sounds page has an example of each.
-They were inside susynth up to 1.5.2. Eighteen of them sounded otherwise there: see above.
+They were inside susynth up to 1.5.2, and sounded there as in module 0.1.1. Which of them are different now is said above.
 
 The language, the synths and the samples are new, and above.
 
