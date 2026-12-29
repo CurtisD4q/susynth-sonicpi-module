@@ -177,7 +177,7 @@ Four things are otherwise here, on purpose:
 - **What plays outside a loop**, and in a thread with no name, begins again, and what the run before had of it ends. In Sonic Pi both play at once.
 - **A `use_bpm` that is changed above the loops** is taken by each at its next round: susynth counts its bars by it. A synth, defaults or effects that are changed there are not heard by a loop that plays, as in Sonic Pi, and it is said
   which: stop the loop or play from the start to hear them.
-- **A new version that goes wrong** gives way to the one that worked, which is back where its next round would begin, and what is wrong is said. In Sonic Pi the loop ends.
+- **A new version that goes wrong** gives way to the one that worked, which plays that very round where nothing of the new had sounded or slept, and is back where the next would begin where something had, and what is wrong is said. In Sonic Pi the loop ends.
 
 ## Held to Sonic Pi's own code
 
