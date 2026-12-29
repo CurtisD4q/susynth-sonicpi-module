@@ -105,7 +105,7 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them in as the helper puts in a person's own
 ([`language/`](../language/README.md#random-numbers)). The reader is the one that is given out.
 
-**14 of the 34 have the same notes**, by a checksum of what both say. The language follows Sonic Pi itself since 29 December 2026, where the older program did not: its notes were
+**13 of the 34 have the same notes**, by a checksum of what both say. The language follows Sonic Pi itself since 29 December 2026, where the older program did not: its notes were
 compared with those of Sonic Pi's own code at `68a38d0` ([`language/`](../language/README.md#held-to-sonic-pis-own-code)), for these 34 sets as that commit has them, and are the same but for the
 first sound of `lorezzed` and how long a sample fades with a `release:`. So this comparison finds what has changed, and no longer says who is right by itself. A name that is left out is still in the notes.
 
@@ -116,6 +116,7 @@ first sound of `lorezzed` and how long a sample fades with a `release:`. So this
 | `algomancer/blockgame`, `incubation/syncer`, `incubation/mod_303_phade` | many | half a second or a round later or earlier: which cue a `sync` hears of those at one time | the language |
 | `illusionist/chord_inversions`, `sorcerer/bach`, `sorcerer/lorezzed`, `wizard/blip_rhythm` | chords, and `play_pattern_timed` | the notes of a chord share its `amp:`, a turned chord is in order, and a pattern's notes are held up to the next | the language |
 | `orchard_improv`, `monday_blues`, `blimp_zones`, `shufflit`, `sonic_dreams` | what is printed | a text in quotes, as in Sonic Pi | the language |
+| `wizard/time_machine` | 9 notes (line 4) | another `cutoff:`: a `line` begins and goes on as in Sonic Pi | the language |
 | `sorcerer/square_skit` | 480 notes of `:square` (line 18) | an attack half as long: it is in `density 2` | the language |
 | `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
 | `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
