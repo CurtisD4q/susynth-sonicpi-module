@@ -5,6 +5,8 @@ import (
 	"sync"
 
 	"github.com/CurtisD4q/susynth/kit/lang"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // The high-quality pitch shifter: pitch_shift with quality: 1. Sonic Pi has no such option:
@@ -78,11 +80,11 @@ func newPVShift(sr float64, o map[string]float64) *pvShift {
 		slow: math.Exp(-1 / (0.3 * sr)), glide: math.Exp(-1 / (0.05 * sr))}
 	for c := range s.ch {
 		s.ch[c] = &pvChannel{
-			in: make([]float64, pvN), out: make([]float64, pvHop), acc: make([]float64, 2*pvN),
-			lastPhase: make([]float64, pvBins), sumPhase: make([]float64, pvBins),
-			re: make([]float64, pvN), im: make([]float64, pvN),
-			mag: make([]float64, pvBins), freq: make([]float64, pvBins),
-			smag: make([]float64, pvBins), sfreq: make([]float64, pvBins),
+			in: ugens.Line(pvN), out: ugens.Line(pvHop), acc: ugens.Line(2 * pvN),
+			lastPhase: ugens.Line(pvBins), sumPhase: ugens.Line(pvBins),
+			re: ugens.Line(pvN), im: ugens.Line(pvN),
+			mag: ugens.Line(pvBins), freq: ugens.Line(pvBins),
+			smag: ugens.Line(pvBins), sfreq: ugens.Line(pvBins),
 			kept: 1, gain: 1,
 		}
 	}
@@ -98,6 +100,15 @@ func (s *pvShift) Set(o map[string]float64) {
 
 func (s *pvShift) Change(options []lang.Option) {
 	s.change("pitch_shift", s.sr, options, func(k string) (float64, bool) { x, ok := s.o[k]; return x, ok }, s.Set)
+}
+
+func (s *pvShift) free() {
+	for _, c := range s.ch {
+		for _, x := range [...][]float64{c.in, c.out, c.acc, c.lastPhase, c.sumPhase, c.re, c.im, c.mag, c.freq, c.smag, c.sfreq} {
+			ugens.Free(x)
+		}
+	}
+	s.ch = [2]*pvChannel{}
 }
 
 func (s *pvShift) KillDelay() float64 { return s.kill }
@@ -337,3 +348,6 @@ func (t *fftTables) run(re, im []float64, inverse bool) {
 		}
 	}
 }
+
+// pvHolds is how many bytes one holds.
+const pvHolds = 2 * 8 * (pvN + pvHop + 2*pvN + 6*pvBins + 2*pvN)

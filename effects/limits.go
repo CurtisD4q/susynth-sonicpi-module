@@ -16,12 +16,16 @@ import (
 // is many times what any set has been seen to use.
 
 // MostMemory is the most bytes all effects hold together.
-const MostMemory = 1 << 30
+const MostMemory = 256 << 20
 
-// eachHolds is what an effect is counted as holding before its own delay
-// lines: the sound it shares with susynth, its thread, and what little
-// the rest keep. It holds their number too: a thousand or so.
-const eachHolds = 1 << 20
+// What an effect is counted as holding before its own delay lines. In susynth's effects helper
+// it has a piece of memory it shares with susynth, and a thread: eachHolds is those, and holds their
+// number too, to a thousand or so. In a set of Sonic Pi's there is what the effect keeps
+// of its sound and its options, and nothing else (eachPlays): the most measured is 29 KB, a filter's.
+const (
+	eachHolds = 256 << 10
+	eachPlays = 32 << 10
+)
 
 // budget is the memory the effects hold.
 type budget struct {
@@ -37,8 +41,9 @@ var together = budget{most: MostMemory}
 
 // share is one effect's part of a budget.
 type share struct {
-	b *budget
-	n int64
+	b    *budget
+	each int64 // what it is counted as before its delay lines
+	n    int64
 }
 
 // Tell gives the effects a way to say something to the person playing
@@ -49,22 +54,23 @@ func (Effects) Tell(say func(string)) {
 	together.mu.Unlock()
 }
 
-// take is a share of n bytes for the effect called name, or nil when there
-// is no room for it.
+// take is a share of n bytes, and what each has, for the effect called name, or
+// nil when there is no room for it.
 func (b *budget) take(name string, n int64) *share {
-	s := &share{b: b}
+	s := &share{b: b, each: eachHolds}
 	if !s.resize(name, n) {
 		return nil
 	}
 	return s
 }
 
-// resize makes the share n bytes. It says false, and leaves it as it was,
+// resize makes the share n bytes, and what each has. It says false, and leaves it as it was,
 // when there is no room for that.
 func (s *share) resize(name string, n int64) bool {
 	b := s.b
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	n += s.each
 	more := n - s.n
 	if b.held+more > b.most && more > 0 {
 		b.collect(more)
@@ -108,48 +114,58 @@ func (b *budget) collect(more int64) {
 	b.mu.Unlock()
 }
 
-// giveBack is that the effect is let go.
+// giveBack is that the effect is let go. It may be said more than once.
 func (s *share) giveBack() {
 	s.b.mu.Lock()
+	defer s.b.mu.Unlock()
 	s.b.held -= s.n
-	s.b.mu.Unlock()
 	s.n = 0
 }
 
-// holds is how many bytes the effect called name holds, made with the
+// holds is how many bytes the delay lines of the effect called name hold, made with the
 // options o.
 func holds(name string, sr float64, o map[string]float64) int64 {
-	n := int64(eachHolds)
 	switch name {
 	case "echo":
 		phase, most := 0.25, 2.0
 		upd(o, "phase", &phase)
 		upd(o, "max_phase", &most)
-		n += 2 * 8 * int64(combLen(delaySeconds(most, phase), sr))
+		return 2 * 8 * int64(combLen(delaySeconds(most, phase), sr))
 	case "ping_pong":
 		phase, most := 0.25, 1.0
 		upd(o, "phase", &phase)
 		upd(o, "max_phase", &most)
-		n += 2 * 4 * int64(sr*delaySeconds(most, phase))
+		return 2 * 4 * int64(sr*delaySeconds(most, phase))
+	case "reverb":
+		return 204 << 10
+	case "flanger":
+		return 2*8*int64(delayLen(0.2, sr)) + int64(sr/2)
 	case "autotuner":
-		n += 2 << 20 // what it looks for the note in
+		return int64(256 << 10 * max(1, sr/48000)) // what it looks for the note in, and the grains
 	case "gverb":
 		size := 10.0
 		upd(o, "room", &size)
-		n = gverbHolds(sr, size)
+		return gverbHolds(sr, size)
 	case "whammy":
 		most := 1.0
 		upd(o, "max_delay_time", &most)
-		n = whammyHolds(sr, most)
+		return whammyHolds(sr, most)
 	case "pitch_shift":
+		if best(o) {
+			return pvHolds
+		}
 		window := 0.2
 		upd(o, "window_size", &window)
-		n += 2 * ugens.PitchShiftHolds(sr, window)
+		return 2 * ugens.PitchShiftHolds(sr, window)
 	}
-	return n
+	return 0
+}
+
+// Holds is how many bytes the effect called name is counted as holding in a set of Sonic Pi's, with
+// the options o. One that is changed is asked about again.
+func Holds(name string, sr float64, o map[string]float64) int64 {
+	return eachPlays + holds(name, sr, o)
 }
 
 // gverbHolds is holds of a gverb in a room of that size.
-func gverbHolds(sr, size float64) int64 {
-	return eachHolds + 2*ugens.GVerbHolds(sr, clamp(size, 1, gvRoom))
-}
+func gverbHolds(sr, size float64) int64 { return 2 * ugens.GVerbHolds(sr, clamp(size, 1, gvRoom)) }
