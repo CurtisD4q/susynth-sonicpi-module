@@ -1,6 +1,10 @@
 package effects
 
-import "math"
+import (
+	"math"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
+)
 
 // Octaver, flanger, whammy, ixi_techno.
 
@@ -13,7 +17,16 @@ type delayC struct {
 }
 
 func newDelayC(maxSec, sr float64) *delayC {
-	return &delayC{buf: make([]float64, delayLen(maxSec, sr))}
+	return &delayC{buf: ugens.Line(delayLen(maxSec, sr))}
+}
+
+func freeLines(d [2]*delayC) {
+	for _, l := range d {
+		if l != nil {
+			ugens.Free(l.buf)
+			l.buf = nil
+		}
+	}
 }
 
 // delayLen is how many samples a delayC of maxSec seconds keeps.
@@ -75,7 +88,7 @@ func whammyLen(sr, most float64) int {
 	return n
 }
 
-func whammyHolds(sr, most float64) int64 { return eachHolds + 2*8*int64(whammyLen(sr, most)) }
+func whammyHolds(sr, most float64) int64 { return 2 * 8 * int64(whammyLen(sr, most)) }
 
 // lowThatEnds is SuperCollider's LPF at a cutoff that stands still, to its end: at each control block what is under a million
 // millionth of a thousandth in it is made nothing. The octaver counts how often its sound goes up through 0, and which of two
@@ -163,19 +176,10 @@ func init() {
 			}
 		})
 
-	type flanger struct {
-		w       *ctlWave
-		d       [2]*delayC
-		lim     [2]*normalizer
-		local   [2][krBlock]float64 // LocalIn: what the effect made a control block ago
-		samples [2]ramp             // the delay
-		back    [2]ramp             // and the feedback
-		n       int
-	}
 	defFX("flanger", 1, map[string]float64{"phase": 4, "phase_offset": 0, "wave": 4, "invert_wave": 0, "stereo_invert_wave": 0,
 		"pulse_width": 0.5, "delay": 5, "max_delay": 20, "depth": 5, "feedback": 0, "decay": 2, "invert_flange": 0},
 		func(sr float64) any {
-			s := &flanger{w: newCtlWave(sr)}
+			s := &flangerLines{w: newCtlWave(sr)}
 			for i := 0; i < 2; i++ {
 				s.d[i] = newDelayC(0.2, sr) // room for max_delay
 				s.lim[i] = newNormalizer(1, 0.01, sr)
@@ -184,7 +188,7 @@ func init() {
 			return s
 		},
 		func(f *simpleFX, out, in []float32) {
-			s := f.st.(*flanger)
+			s := f.st.(*flangerLines)
 			fb := clamp(f.g("feedback"), 0, 1)
 			for i := 0; i+1 < len(in); i += 2 {
 				if s.n%krBlock == 0 {
@@ -233,23 +237,17 @@ func init() {
 			}
 		})
 
-	type whammy struct {
-		most   float64 // the max_delay_time it was made for
-		d      [2]*delayC
-		dc     [2]leakDC
-		p1, p2 float64
-	}
 	defFX("whammy", 1, map[string]float64{"transpose": 12, "deltime": 0.05, "max_delay_time": 1, "grainsize": 0.075, "pre_amp": 1},
 		func(sr float64) any {
-			return &whammy{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
+			return &whammyLines{dc: [2]leakDC{{coef: 0.995}, {coef: 0.995}}}
 		},
 		func(f *simpleFX, out, in []float32) {
-			s := f.st.(*whammy)
+			s := f.st.(*whammyLines)
 			// the delay is as long as max_delay_time asks for as Sonic Pi's starts; a set here can change it, and it begins anew
 			if m := f.g("max_delay_time"); s.d[0] == nil || m != s.most && f.mem.resize("whammy", whammyHolds(f.sr, m)) {
 				s.most = m
 				for i := range s.d {
-					s.d[i] = &delayC{buf: make([]float64, whammyLen(f.sr, m))}
+					s.d[i] = &delayC{buf: ugens.Line(whammyLen(f.sr, m))}
 				}
 			}
 			gs := math.Max(f.g("grainsize"), 0.001)
@@ -289,4 +287,33 @@ func init() {
 				s.p2 += 2 * math.Pi * gf / f.sr
 			}
 		})
+}
+
+// whammyLines is what a whammy keeps.
+type whammyLines struct {
+	most   float64 // the max_delay_time it was made for
+	d      [2]*delayC
+	dc     [2]leakDC
+	p1, p2 float64
+}
+
+// free lets its delay lines be used again.
+func (s *whammyLines) free() {
+	freeLines(s.d)
+}
+
+// flangerLines is what a flanger keeps.
+type flangerLines struct {
+	w       *ctlWave
+	d       [2]*delayC
+	lim     [2]*normalizer
+	local   [2][krBlock]float64 // LocalIn: what the effect made a control block ago
+	samples [2]ramp             // the delay
+	back    [2]ramp             // and the feedback
+	n       int
+}
+
+// free lets its delay lines be used again.
+func (s *flangerLines) free() {
+	freeLines(s.d)
 }
