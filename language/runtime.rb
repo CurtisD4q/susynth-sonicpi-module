@@ -58,8 +58,11 @@ $__nosleep_exc = SusynthNoSleep.new
 class SusynthThread
   # part is the part of the set it plays as; old, whether it is of a run before
   # the last; still and still_at, how often it has gone on with its time not
-  # moving (answer.rb)
-  attr_accessor :part, :old, :still, :still_at
+  # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
+  # by, the thread of its part that started it; stopped, for having done too much
+  attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
+  # the effect it began in, and that of the block it is to go on with
+  attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :wait_for, :seq, :cue_val, :start,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -354,7 +357,7 @@ def __ctx
 end
 
 def __inherit(c, rng)
-  { bpm: c[:bpm], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
+  { bpm: c[:bpm], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], bus: c[:bus], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
     transpose: c[:transpose], octave: c[:octave], rng: rng || SPRng.new, ticks: {}, density: 1.0,
     osc: c[:osc] }
 end
@@ -390,12 +393,15 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   th.run_id = parent&.run_id
   th.mute_until = parent&.mute_until
   th.iteration = 0
-  th.still, th.still_at = 0, at
+  th.still, th.still_at, th.doer = 0, at, SusynthDoer.new(th)
+  $__work += NOTE_WORK if parent
   th.part = __part_of(name, kind, parent)
+  th.by = parent if parent && parent.part == th.part
   # a run starts at seed 0, as each run does in Sonic Pi; threads seed theirs
   # from their parent's stream
   pc = parent ? parent.ctx : $__main_ctx
   th.ctx = ctx || __inherit(pc, kind == :run ? SPRng.new : pc[:rng].child)
+  th.ctx[:bus] = th.fx = __fx_hold(th.ctx[:bus])
   th.fiber = Fiber.new do
     begin
       body.call(th)
@@ -417,12 +423,16 @@ end
 
 def __finish(th)
   return unless th.alive
+  __ended(th)
   th.alive = false
   $__run.delete(th)
   $__waiting.each_value { |list| list.delete(th) }
   key = [th.deck, th.name]
   $__loops.delete(key) if th.kind == :loop && $__loops[key].equal?(th)
   __end_fiber(th)
+  fx, nxt, th.fx, th.next_fx = th.fx, th.next_fx, nil, nil
+  __fx_drop(fx)
+  __fx_drop(nxt)
 end
 
 # __end_fiber ends a finished thread's fiber where it stopped (at a sleep or
@@ -639,6 +649,8 @@ def live_loop(name = nil, **opts, &blk)
       # Sonic Pi's way, and a loop still waiting for its first pass: the new
       # code starts on the next pass.
       cur.next_block, cur.next_ctx, cur.next_run = blk, parent.ctx, parent.run_id
+      was, cur.next_fx = cur.next_fx, __fx_hold(parent.ctx[:bus])
+      __fx_drop(was)
       return nil
     end
     # The new version starts where the old one's pass started and is heard
@@ -687,6 +699,9 @@ def __loop_body(me, opts)
       nc = __inherit(me.next_ctx, nil)
       nc[:rng], nc[:ticks] = me.ctx[:rng], me.ctx[:ticks]
       me.ctx = nc
+      was, me.fx, me.next_fx = me.fx, me.next_fx, nil
+      nc[:bus] = me.fx
+      __fx_drop(was)
       me.next_block = nil
     end
     me.pass_start = me.time
@@ -867,11 +882,12 @@ def in_thread(name: nil, delay: 0, sync: nil, seed: nil, **_opts, &blk)
     return nil unless cur.old # one of this name is playing
     __finish(cur) # the set before's: the new one takes its place
   end
-  __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
+  th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
     sync(sync) if sync
     sleep(delay) if delay.to_f > 0
     blk.call
   end
+  th.block = blk # where it is in the set, for what is said of it
   nil
 end
 
@@ -1532,7 +1548,7 @@ def __sfz_play(n, o, c)
   ev[:zr] = (id * 0.6180339887) % 1.0
   __emit("p", "sfz", ev)
   th = $__cur
-  SusynthNode.new(:synth, :sfz, th && th.time + held, [id])
+  SusynthNode.new(:synth, :sfz, th && th.time + held, __told(id))
 end
 
 def current_synth = __ctx[:synth]
@@ -1591,7 +1607,7 @@ def with_fx(name, reps: 1, **opts, &blk)
            name.to_s.sub(/\A:/, "").sub(/\Afx_/, "").to_sym
          end
   opts = opts.dup
-  return __with_fx_unit(name, reps, opts, &blk) if $__fxunitset.key?(name.name)
+  return __with_fx_unit(name, reps, opts, &blk) if $__fxunitset.key?(name.name) && EFFECTS.include?(name.name)
   node = SusynthNode.new(:fx, name, nil, [], opts)
   msg = FX_DRY.include?(name) ? "does nothing in susynth" : "isn't available in susynth"
   __warn_once("fx#{name}", "with_fx #{name.inspect} #{msg}; the block plays without it")
@@ -1622,44 +1638,28 @@ def __with_fx_unit(name, reps, opts, &blk)
       num[k] = 0
     end
   end
-  # sidechain: :kick has the effect listen to the loop :kick in place of
-  # its own input: a compressor then turns this block's sound down when
-  # the kick hits. The loop's name rides after the effect's.
+  # sidechain: :kick was to have the effect listen to the loop :kick: that is
+  # susynth's own, and a comment's to say (# bass ducks under kick)
   if (sc = opts[:sidechain])
     if name.to_s == "compressor" || name.to_s.start_with?("plugin:")
-      name = "#{name}\x1f#{__sidechain_name(sc)}"
+      __sidechain_name(sc)
+      __warn_once("sc#{name}", "sidechain: is not heard here: with_fx :#{name} listens to what is in it")
     else
       __warn_once("sc#{name}", "sidechain: is for with_fx :compressor and effect plug-ins that have a sidechain input; :#{name} takes no notice of it")
     end
   end
-  if name == :record || name == "record"
-    b = __buffer_of(opts[:buffer])
-    unless b
-      __warn_once("fxrecord", "with_fx :record does nothing in susynth without a buffer: (buffer(:name, seconds)); the block plays without it")
-      r = nil
-      reps.to_i.times { r = blk.call(SusynthNode.new(:fx, name, nil, [], opts)) }
-      return r
-    end
-    num[:buffer] = b.id.to_f
-    num[:seconds] = b.seconds
-  end
   th = $__cur
-  bpm = c[:bpm].to_f
-  # the effect's two lines (it starts, it closes) both come from the line
-  # that called with_fx: it is looked for once (as __fx_emit would)
-  line = nil
-  if th && !__silent?(th)
+  line = 0
+  if th
     line = __buffer_line(caller_locations(1, 3))
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
-  if th
-    kv = { id: id, parent: outer.to_i, bpm: bpm }
-    num.each { |k, v| kv[k] = v } # as merge: a key already there keeps its place
-    __fx_emit("f", name, kv, line)
-  end
+  num = FX_OWN[name.to_s].merge(num) if c[:bpm] != 60 && FX_OWN.key?(name.to_s)
+  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, c[:bpm]), outer, th ? th.part : "main", line, 0, false, false, nil)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
-  node.unit!
-  c[:bus] = id
+  node.unit!(fx)
+  c[:bus] = __fx_hold(fx)
+  __fx_give(fx, th) if th && !__silent?(th)
   r = nil
   begin
     if (n = reps.to_i) == 1
@@ -1669,21 +1669,57 @@ def __with_fx_unit(name, reps, opts, &blk)
     end
   ensure
     c[:bus] = outer
-    __fx_emit("fc", name, { id: id }, line) if $__cur
+    __fx_drop(fx)
   end
   r
 end
 
-# line is the line of the code the effect is for, if the caller has it.
-def __fx_emit(kind, name, kv, line = nil)
-  th = __need_thread("play")
-  return if __silent?(th)
-  unless line
-    # the code is nearly always within three frames (__with_fx_unit, with_fx)
-    line = __buffer_line(caller_locations(2, 3))
-    line = __buffer_line(caller_locations(2, 12)) if line.zero?
+# An effect of the code's, as with_fx opens it. holds is what plays into it, or may:
+# its block, the threads that began in it and those of an effect that lies in it. As
+# in Sonic Pi a loop that begins inside plays through it for as long as it goes on,
+# and the effect ends with the last. given is whether susynth has been told of it:
+# what a new version of a loop opens as it catches up is told with the first note
+# that is heard. again is the one that took its place, where a loop whose effect
+# has ended comes back. sounds is the part that has played into it, or true where that
+# has been said to be several.
+SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds)
+
+# The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
+FX_BEATS = %w[phase max_phase decay].freeze
+# and what each effect has of them where a set gives none, in beats too: at another
+# tempo than 60 they are told.
+FX_OWN = {
+  "echo" => { phase: 0.25, max_phase: 2, decay: 2 }, "ping_pong" => { phase: 0.25, max_phase: 1 },
+  "slicer" => { phase: 0.25 }, "panslicer" => { phase: 0.25 }, "wobble" => { phase: 0.5 },
+  "ixi_techno" => { phase: 4 }, "flanger" => { phase: 4 }, "tremolo" => { phase: 4 }
+}.freeze
+def __fx_opts(name, num, bpm)
+  num.to_h do |k, v|
+    k = k.to_s
+    beats = k.end_with?("_slide") || (FX_BEATS.include?(k) && !(k == "decay" && name == "flanger"))
+    [k, beats ? v.to_f * 60.0 / bpm : v.to_f]
   end
-  __event(kind, name, kv, th, line)
+end
+
+def __fx_live(fx)
+  return fx unless fx.ended
+  fx.again ||= SusynthFX.new(__node_id, fx.name, fx.opts.dup, fx.into, fx.part, fx.line, 0, false, false, nil)
+  __fx_live(fx.again)
+end
+
+def __fx_hold(fx)
+  return nil unless fx
+  fx = __fx_live(fx)
+  fx.into = __fx_hold(fx.into) if fx.holds.zero?
+  fx.holds += 1
+  fx
+end
+
+def __fx_drop(fx)
+  return if fx.nil? || (fx.holds -= 1).positive?
+  fx.ended = true
+  __fx_ended(fx) if fx.given
+  __fx_drop(fx.into)
 end
 
 def __beats(o, k, bpm) = o.key?(k) ? o[k].to_f * 60.0 / bpm : nil
@@ -1707,6 +1743,10 @@ def __emit(kind, name, o, delay = 0.0)
   __event(kind, name, o, th, line, delay)
 end
 
+# __told is a sound's number as its node has it: none where nobody was told of the
+# sound, as the loop catches up. Then there is nothing to change.
+def __told(id) = __silent?($__cur) ? [] : [id]
+
 # A node stands for a sound that has started (a note, a sample or an effect),
 # so code that keeps hold of one (s = play 60 ... control s, note: 65) runs.
 class SusynthNode
@@ -1714,8 +1754,9 @@ class SusynthNode
   def initialize(kind, name, t_end, ids = [], opts = nil)
     @kind, @name, @t_end, @ids, @opts = kind, name, t_end, ids, opts
   end
-  def unit! = (@unit = true)
-  def unit? = !!@unit
+  attr_reader :fx
+  def unit!(fx) = (@fx = fx)
+  def unit? = !@fx.nil?
   def control(**o) = Object.send(:control, self, **o)
   def kill(**_o) = Object.send(:kill, self)
   def pause(**_o) = nil
@@ -1809,7 +1850,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   __slides(o, ev, bpm)
   __emit("p", s, ev)
   th = $__cur
-  SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, [id])
+  SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id))
 end
 
 def synth(name, *rest, **opts, &blk)
@@ -1981,12 +2022,22 @@ def sample(name = nil, *rest, **opts, &_blk)
     __warn_once("stmode", "stretch_mode: goes with pitch_stretch: (the beats to fit the sample to); alone it does nothing")
   end
   __fx(ev, bpm, sample: true, pitch: pitch)
+  # the rest are the player's: how options slide, its filters' envelopes, norm:,
+  # compress: and so on. Of these Sonic Pi has only the slides in beats (__options)
+  o.each do |k, v|
+    v = v ? 1 : 0 if v == true || v == false
+    ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
+  end
   id = __node_id
   ev[:id] = id
   __slides(o, ev, bpm)
   __emit("s", n, ev)
-  SusynthNode.new(:sample, n, nil, [id])
+  SusynthNode.new(:sample, n, nil, __told(id))
 end
+
+# what sample has made its own of, or is only for it to read
+SAMPLE_DONE = %i[amp pre_amp pan cutoff lpf hpf res attack decay sustain release rate rpitch pitch start finish slice
+                 num_slices onset beat_stretch pitch_stretch stretch_mode slide on out_bus in_bus].to_h { |k| [k, true] }.freeze
 
 # __sample_region is the part of a sample to play, as fractions: start:,
 # finish:, and slice: of num_slices: (16 by default).
@@ -2089,10 +2140,10 @@ def control(node = nil, *rest, **opts)
   return node.to_a.each { |x| control(x, **opts) } && nil if node.is_a?(Array) || node.is_a?(Ring)
   return nil unless node.is_a?(SusynthNode)
   if node.kind == :fx && node.unit?
-    num = opts.select { |k, v| (v.is_a?(Numeric) || v == true || v == false) && !k.to_s.end_with?("_slide") }
+    num = opts.select { |_, v| v.is_a?(Numeric) || v == true || v == false }
     num = num.transform_values { |v| v == true ? 1 : (v == false ? 0 : v.to_f) }
     node.opts&.merge!(opts)
-    node.ids.each { |id| __emit("c", node.name, num.merge(id: id, fx: 1, bpm: __ctx[:bpm].to_f)) }
+    __fx_change(node.fx, num, __ctx[:bpm]) if $__cur && !__silent?($__cur)
     return nil
   end
   if node.kind == :fx
@@ -2110,6 +2161,7 @@ def control(node = nil, *rest, **opts)
     ev[:n] = (nn + th.ctx[:transpose] + th.ctx[:octave] * 12).to_f if nn
   end
   %i[amp pan cutoff rate].each { |k| ev[k] = opts[k].to_f if opts.key?(k) && opts[k].is_a?(Numeric) }
+  opts.each { |k, v| ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !%i[note slide amp pan cutoff rate].include?(k) }
   __slides(opts, ev, bpm)
   return nil if ev.empty?
   node.ids.each { |id| __emit("c", node.name, ev.merge(id: id)) }
@@ -2522,7 +2574,8 @@ end
 def kill(node = nil, **_o)
   return __kill_named(node) if node.is_a?(Symbol) || node.is_a?(String)
   return nil unless node.is_a?(SusynthNode) && $__cur
-  node.ids.each { |id| __emit("c", node.name, { id: id, kill: 1 }.merge(node.respond_to?(:unit?) && node.unit? ? { fx: 1 } : {})) }
+  return (__fx_change(node.fx, { kill: 1 }, 60.0) unless __silent?($__cur)) if node.kind == :fx && node.unit?
+  node.ids.each { |id| __emit("c", node.name, { id: id, o_kill: 1 }) }
   nil
 end
 
@@ -2848,7 +2901,7 @@ def __plugin_play(pl, n, o, c)
   ev[:id] = id
   __emit("g", pl, ev)
   th = $__cur
-  SusynthNode.new(:synth, pl, th && th.time + held, [id])
+  SusynthNode.new(:synth, pl, th && th.time + held, __told(id))
 end
 
 # live_audio :name plays live input until live_audio :name, :stop, as in

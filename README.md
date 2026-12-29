@@ -89,11 +89,16 @@ emulation (qemu), not on an arm64 machine.
 go test ./...
 ```
 
-`effects/testdata/sonicpi.tsv` has how loud seventeen of the effects are in Sonic Pi, each tenth of a second, with several
-settings of each, and the tests hold ours to it. `go run ./against effects` measures it again and says how far the sounds themselves are
-apart. The seventeen are `autotuner`, `compressor`, `distortion`, `eq`, `flanger`, `gverb`, `ixi_techno`, `krush`, `panslicer`, `pitch_shift`, `ring_mod`, `slicer`,
-`tanh`, `tremolo`, `vowel`, `whammy` and `wobble`: up to version 0.1.1 they were not as in Sonic Pi in some part, and now they are, but for what
-the next part names.
+`effects/testdata/sonicpi.tsv` has how loud each of the 39 effects of Sonic Pi's is there, each tenth of a second, with one to ten
+settings of each (148 in all), and the tests hold ours to it, to 0.3 dB, but for what the next part names. `go run ./against effects`
+measures it again and says how far the sounds themselves are apart.
+
+**An option that is changed as the effect sounds** (`Change`, for `control` in a `with_fx`) goes there as in Sonic Pi: over its `_slide`,
+by its `_slide_shape` and `_slide_curve`, a value for each control block of 64 frames. Which options slide is in `effects/slide.go`, and
+others are at once what they are changed to. `effects/testdata/sonicpi-slides.tsv` has how loud Sonic Pi's are on the way, 109 changes in
+36 of the effects, and `go run ./against slides` measures it again: what differs is 28 dB or more under the sound, and in a
+tenth of a second at most 0.8 dB. `bitcrusher` is not in it, as its sums are our own. A filter whose
+cutoff jumps lets out less than SuperCollider's.
 
 `effects/honest_test.go` measures effects against what they are to do: that whammy
 transposes and ring_mod modulates as Sonic Pi's do, and that our own pitch_shift (`quality: 1`) keeps its
@@ -104,7 +109,7 @@ measure with susynth's `kit/audiotest`.
 
 On 28 December 2026 each effect was read beside its design in Sonic Pi (commit `68a38d0`), and all but
 `filter` were also measured: the same six seconds went through ours and through Sonic Pi's own compiled effect, played by
-SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the sound, but for `reverb`, whose loops are one sample shorter. The others:
+SuperCollider 3.13.0. For 38 of the 40 what differs is 42 dB or more under the sound, but where a burst is held down (below). The others:
 
 | Effect | What is not as in Sonic Pi |
 | --- | --- |
@@ -125,7 +130,7 @@ SuperCollider 3.13.0. For 36 of the 40 what differs is 42 dB or more under the s
 A set can change `max_delay_time` of `whammy`, `room`, `release`, `ref_level` and `tail_level` of `gverb`, `window_size` of `pitch_shift`, and `min_freq` and `max_formant_ratio` of `autotuner`, as they play. In Sonic Pi these stay as they are
 when the effect starts.
 
-And for all of them: there are no `_slide` options (an option changes at once) and no `pre_mix`, and only `whammy` has
+And for all of them: in a comment an option changes at once, and there is no `pre_mix`, and only `whammy` has
 `pre_amp`. Chance (`probability`) has the same odds, but not the same pattern. `amp` counts once in `pan`, `mono`, `panslicer` and
 `gverb`, where Sonic Pi's designs use it twice.
 

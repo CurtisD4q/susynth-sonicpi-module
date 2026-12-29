@@ -102,6 +102,26 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence.
 | `mixer.go` | Sonic Pi's mixers: see "How loud they are" | the same, and MIT for the design |
 | `blit.go` | SuperCollider's **Saw and Pulse** (`OscUGens.cpp`), and the two tables they read (`common/Samp.cpp`), read at `0f84e2c` | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `voice.go`, `control.go`, `sweep.go`, `tables.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
+| `live.go`, `../ugens/slide.go` | how an option goes to another value: **`varlag`** in `overtone/sonic-pi/src/sonic_pi/core.clj` and, for which options have it and what is made of them before it, the compiled designs (`etc/synthdefs/compiled`), read at `68a38d0`; SuperCollider's **EnvGen** (`LFUGens.cpp`), read at `0f84e2c` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
+
+## How an option slides
+
+`control` changes any option that a synth's design in Sonic Pi reads as it sounds: over its `_slide` where the design has one for it, by its `_slide_shape` (0 at once, 1
+straight, 2 by equal parts, 3 a sine, 4 welch, 5 by `_slide_curve`, 6 squared, 7 cubed, 8 held until the end), and at once where it has none. `noise:` of `hollow` and
+`dark_ambience`, and what an envelope is made of, stay as the note began.
+
+**Measured:** 171 changes, each option of each synth among them, by `go run ./against slides`. From the change on what differs is 26 dB or more under the sound, for most 60 or more, and no tenth of
+a second is more than 0.2 dB louder or softer (1.5 for `wave:` of `tb303`); `testdata/sonicpi-slides.tsv` holds the tests to it. Synths with chance in them are compared by the mean of 30 notes, and are within 3 dB.
+
+Some designs do it their own way, and ours follow them:
+
+- `bass_foundation`, `bass_highend`, `organ_tonewheel`, `rodeo` and `winwood_lead` slide their note, and their cutoff, in Hz and not in semitones.
+- `mod_range:` of `mod_dsaw` goes straight, whatever shape is said. `amp:` of `chipnoise` changes at once unless a shape is said.
+- `sub_amp:` of `subpulse` changes at once. A shape or a curve for `dpulse_width:` of `dpulse` has it change at once too: the design takes the width for them.
+- `chiplead` and `chipbass` have `note_resolution:`, whose steps a note goes in. `chiplead`'s are 0.1 unless a set says: note 60.58 sounds as 60.5.
+
+Ours differs on purpose here: `fm`, `mod_fm` and `rodeo` do not burst. A cutoff that jumps from 30 to 100 has Sonic Pi's `fm` come out 44 times as loud as full; ours is held to 4. And another
+`wave:` for `tb303` begins with a cycle of its own, where Sonic Pi has all three run beside one another.
 
 ## How loud they are
 
@@ -118,8 +138,9 @@ SuperCollider's `Saw` and `Pulse` leak: a level that is held sinks, by 0.999 a s
 it is here now too (`leaky` in `parts.go`).
 
 **How near the sounds themselves are.** Each synth is measured plain (a second), with `release:` 0.1 and 0.05, with a filter that is all but shut (`cutoff: 30`) and with a narrow
-pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Those whose note moves (`mod_`), `prophet`, `growl` and `organ_tonewheel`
-are nearer in level than in shape, as they have chance in them or fall out of step by a control block now and then; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
+pulse. Laid over Sonic Pi's, frame for frame, most differ by 40 dB or more under the sound, plain notes by 45 to 135. `chipbass`, which is read from our own tables, differs by 26 to 32 up to C5. Plain notes of those whose note moves (`mod_`) differ by 43 or more: their waves go by
+SuperCollider's own 32-bit steps, and so turn in the same control block. `prophet`, `growl` and `organ_tonewheel` have chance in them: two of Sonic Pi's own `prophet` notes are as far from each
+other (13 to 30 dB) as ours is from them, and an organ with `rs_freq: 0`, which leaves the chance out, differs by 138; those with noise or chance in them cannot be laid over. `Saw` and `Pulse` are SuperCollider's own sums (`blit.go`), so how a
 wave begins is Sonic Pi's too: that is most of a short note.
 
 **Where ours differs on purpose:**

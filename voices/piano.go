@@ -10,7 +10,7 @@ import (
 // as long as the note lasts. A note is one key struck: a control of note: does nothing, as in Sonic Pi.
 func newPiano(v *Voice, o func(string, float64) float64) *native {
 	unit := func(name string, d float64) float32 { return float32(clamp(o(name, d), 0, 1)) }
-	p := newMdaPiano(v.sr, v.note, int32(unit("vel", 0.2)*127), float32(o("decay", 0)), unit("hard", 0.5)*6-3,
+	p := newMdaPiano(v.sr, v.note.now, int32(unit("vel", 0.2)*127), float32(o("decay", 0)), unit("hard", 0.5)*6-3,
 		float32(o("velcurve", 0.8)), float32(o("stereo_width", 0)))
 	return &native{lr: func() (l, r float64) {
 		x, y := p.next()

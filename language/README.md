@@ -81,6 +81,11 @@ A sample of the person's own is played by its name, by susynth.
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
   and a set that takes all the memory. The rest plays on. It goes by a count and never by a clock, so a slow
   computer plays the same notes.
+- **More than there is time to work out:** a loop with a very short sleep would have the whole set late, and so silent.
+  Where a set asks for the work of more than 20,000 sleeps in any two seconds of its own time, a note being the work of
+  four, the loops and threads that did the most are stopped, and said with their line, until the rest is within that. It
+  goes by what each did, and by a count, so that a set plays the same whenever and wherever it is run. Many notes at
+  one moment are only as many as they are. The busiest of Sonic Pi's examples asks for some 600.
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.
@@ -88,8 +93,14 @@ A sample of the person's own is played by its name, by susynth.
 
 ## Not yet, or not as Sonic Pi
 
-- `with_fx`, `control` and options that slide: the notes play, the effect and the change do not. MIDI and OSC are not
-  sent. Each is said once as the set plays, and by `check`.
+- **An effect of `with_fx` is each loop's own.** In Sonic Pi loops that play into one `with_fx` go through one effect together. susynth
+  has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
+  sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,
+  `:normaliser`, `:octaver`, `:tanh`): the set is told of those, once.
+- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A sample
+  of the person's own, or a loop that plays an instrument by a comment, plays without the effects round it. Each is said.
+- With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
+- MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are

@@ -147,6 +147,22 @@ MOST_STEPS = 500
 # How often a thread may go on with its time standing still (sleep 0, or two
 # loops that wake each other).
 MOST_STILL = 48
+# How much a set may ask to be worked out in any two seconds of its time, all its
+# loops together. It is counted in sleeps: a sleep or a wait is 1, a note or a thread
+# that starts 4, a line that is printed 1, as they cost. This computer (2.3 GHz) works
+# out some 24,000 in two seconds. With no bound one loop with a very short sleep takes
+# all the time there is, and the whole set is late, and so silent. What is counted is
+# what was done, and nothing is judged by how a loop began: a set that has much to do
+# at one moment and little after it is left alone. It goes by the set's own time and
+# never by a clock, so that a set plays the same on every computer. (The busiest of
+# Sonic Pi's examples comes to some 600.)
+MOST_WORK = 20_000
+WORK_OVER = 40    # those two seconds, in slots of a twentieth
+NOTE_WORK = 4
+$__work = 0       # what has been done, ever
+$__slots = []     # [slot, what each did in it], the oldest first
+$__done = 0       # the sum of them all
+
 # How many threads may play at once. Each holds a stack, and Ruby has a fixed
 # amount of memory: with no bound a set that starts one a millisecond and ends
 # none takes all of it, and the language with it.
@@ -221,6 +237,7 @@ def __part_of(name, kind, parent)
 end
 
 def __said(text)
+  $__work += 1
   th = $__cur
   line = th ? __buffer_line(caller_locations(2, 8)) : 0
   __push(th ? th.time : $__now, { kind: "said", part: th ? th.part : "", line: line, text: text })
@@ -279,6 +296,7 @@ SOFTEST = 0.001
 def __event(kind, name, o, th, line, delay = 0.0)
   case kind
   when "p", "s"
+    $__work += NOTE_WORK
     e = { kind: "note", part: th.part, line: line, voice: name.to_s }
     held = (o[:a] || 0) + (o[:d] || 0) + (o[:s] || 0) + (o[:r] || 0)
     if kind == "p"
@@ -295,19 +313,80 @@ def __event(kind, name, o, th, line, delay = 0.0)
       return __wrong(line, th, "a note with no pitch")
     end
     e[:options] = __options(o, th.ctx[:bpm])
+    e[:id] = o[:id] if o[:id]
+    if (fx = o[:bus])
+      __fx_give(fx, th)
+      e[:into] = fx.id
+      __fx_shared(fx, th.part) unless fx.sounds == th.part || fx.sounds == true
+    end
     if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
       $__back = BACK # the set goes back, though it does not say so in its text: from here on there is room
     end
     __push(th.time + delay, e)
-  when "f" then __undone("fx#{name}", "with_fx :#{name} is not heard yet: its block plays without it")
-  when "c" then __undone("control", "control is not heard yet: the sound plays on as it began")
+  when "c"
+    # susynth's own voices take no change of a note
+    __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
+    opts = __options(o, th.ctx[:bpm])
+    opts["note"] = o[:n] if o[:n]
+    __push(th.time, { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
   when "osc" then __undone("osc", "osc is not sent yet")
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
   nil
+end
+
+# __fx_give tells susynth of an effect that something is to play into, and of those
+# round it first, where it has not been told.
+def __fx_give(fx, th)
+  return if fx.nil? || fx.given
+  __fx_give(fx.into, th)
+  $__work += NOTE_WORK
+  __undone("fx#{fx.name}", "with_fx :#{fx.name} is not heard with susynth's own voice: its block plays without it") if $__voices.empty?
+  fx.given = true
+  e = { kind: "effect", part: fx.part, line: fx.line, voice: fx.name, id: fx.id, options: fx.opts.dup, fx: fx }
+  e[:into] = fx.into.id if fx.into
+  __push(th.time, e)
+end
+
+# The effects that go by how loud a sound is: two loops in one are not the two in one
+# each. In susynth each part has an effect of its own, as it has a track of its own.
+BY_LEVEL = %w[autotuner bitcrusher compressor distortion krush normaliser octaver tanh].to_h { |n| [n, true] }.freeze
+
+# __fx_shared says so, once in a run, where a second part plays into one of these.
+def __fx_shared(fx, part)
+  while fx
+    if fx.sounds.nil?
+      fx.sounds = part
+    elsif fx.sounds != true && fx.sounds != part
+      if BY_LEVEL.key?(fx.name)
+        text = "with_fx :#{fx.name} is each loop's own here: :#{fx.sounds} and :#{part} go through one each, and not through one together as in Sonic Pi"
+        key = "shared#{fx.name}#{fx.line}"
+        unless $__warned[key]
+          $__warned[key] = true
+          __push($__cur.time, { kind: "said", part: fx.part, line: fx.line, text: text })
+        end
+      end
+      fx.sounds = true
+    end
+    fx = fx.into
+  end
+end
+
+# __fx_ended is of an effect that nothing plays into any more: at the time of the
+# thread that runs, or the scheduler's where a thread is ended from outside.
+def __fx_ended(fx)
+  __push($__cur ? $__cur.time : $__now, { kind: "effect-end", part: fx.part, id: fx.id, fx: fx })
+end
+
+def __fx_change(fx, num, bpm)
+  fx = fx.again while fx.ended && fx.again
+  opts = __fx_opts(fx.name, num, bpm)
+  fx.opts.merge!(opts.except("kill"))
+  return if opts.empty? || !fx.given
+  __push($__cur.time, { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
 end
 
 # ---- run, until, came, stop --------------------------------------------------------
@@ -327,6 +406,9 @@ def __forget
   [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
+  $__slots.clear
+  $__done = 0
+  $__gone.clear
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
@@ -371,11 +453,124 @@ def __cull(run)
   end
 end
 
-def __next_thread = $__run.min_by { |t| [t.time, t.kind == :run ? 0 : 1, t.seq] }
+# __next_thread is the one furthest behind; of those at one time a run, and then the
+# one that began first. It is asked at every step, and there may be 300.
+def __next_thread
+  first = at = nil
+  $__run.each do |t|
+    time = t.time
+    next if first && (time > at || (time == at && (first.kind == :run) == (t.kind == :run) ? first.seq < t.seq : time == at && first.kind == :run))
+    first, at = t, time
+  end
+  first
+end
+
+# SusynthDoer is a thread as what it did is counted: what it did is still of the last
+# two seconds when it has ended, and is then of the one that started it, or of those of
+# its part that are gone. th is nil then, and to is whose it is; nobody's where a set
+# or a loop was taken away. ended is how many have ended into it.
+SusynthDoer = Struct.new(:th, :to, :ended, :part)
+$__gone = {} # by part, the threads that have ended with none left that started them
+
+def __doer(d)
+  d = d.to while d.to
+  d
+end
+
+# __count counts what a thread did in a step that began at a time.
+def __count(th, began, did)
+  if !th.mute_until.nil? && began < th.mute_until - 1e-9
+    # a new version that catches up with the old one: nothing waits for it, but it is
+    # not to have no end
+    th.quiet = [began, 0] if th.quiet.nil? || began > th.quiet[0] + 2.0
+    __too_much(th) if (th.quiet[1] += did) > MOST_WORK
+    return
+  end
+  slot = ($__now * WORK_OVER / 2).floor
+  if $__slots.empty? || $__slots.last[0] != slot
+    $__slots << [slot, {}.compare_by_identity]
+    $__done -= $__slots.shift[1].values.sum while $__slots.first[0] <= slot - WORK_OVER
+  end
+  h = $__slots.last[1]
+  h[th.doer] = (h[th.doer] || 0) + did
+  $__done += did
+  __relieve if $__done > MOST_WORK
+end
+
+# __relieve stops what did the most, and what did half as much as that, until the
+# rest is within the bound. A thread stands with the one that started it, for as long
+# as that plays: a loop that starts many short threads is what is stopped.
+def __relieve
+  loop do
+    did = Hash.new(0).compare_by_identity
+    $__slots.each { |_, h| h.each { |d, n| did[__doer(d)] += n } }
+    did.reject! { |d, _| d.th.nil? && d.ended.nil? } # taken away
+    $__done = did.values.sum
+    return if $__done <= MOST_WORK
+    kin = did.keys.group_by { |d| d.th ? __started_by(d.th).doer : d }
+    all = kin.map { |root, ds| [root, ds, ds.sum { |d| did[d] }] }
+    most = all.map(&:last).max
+    all.each do |root, ds, n|
+      next if n * 2 < most
+      d = root
+      d = ds.max_by { |x| did[x] } if root.th && did[root] * 2 < n
+      th = d.th
+      # threads that each start the next, and end: the last goes. What one that has
+      # ended did by itself is over, and stops nothing
+      th = __threads.select { |t| t.part == d.part }.max_by(&:seq) if th.nil? && d.ended > 20
+      if d.th.nil?
+        $__gone.delete($__gone.key(d))
+        d.ended = nil
+      end
+      __too_much(th) if th&.alive
+    end
+  end
+end
+
+# __started_by is the first thread there was, of those that play, on the way to one.
+def __started_by(th)
+  while th.by
+    th.by = th.by.by while th.by && !th.by.alive # what has ended is let go
+    break unless th.by
+    th = th.by
+  end
+  th
+end
+
+# __ended has what a thread did be of the one that started it, as it ends: or of
+# nobody, where it was stopped, or is of a set that another took the place of.
+def __ended(th)
+  d = th.doer
+  d.th = nil
+  return if th.old || th.retire_at || th.stopped
+  th.by = th.by.by while th.by && !th.by.alive
+  if th.by
+    d.to = th.by.doer
+  else
+    d.to = ($__gone[th.part] ||= SusynthDoer.new(nil, nil, 0, th.part))
+    d.to.ended += 1
+  end
+end
+
+def __too_much(th)
+  line = th.kind == :loop ? 0 : __buffer_line(th.fiber.backtrace_locations) # a thread's, where it sleeps
+  loc = th.block&.source_location
+  line = loc[1] if line.zero? && loc && loc[0] == "buffer"
+  what = th.kind == :loop ? "live_loop :#{th.name}: " : ""
+  text = "#{what}it plays and sleeps more often than there is time to work out, so it is stopped: make its sleeps longer"
+  unless $__warned[key = [:much, line, what]] # fifty threads of one line are said once
+    $__warned[key] = true
+    __push($__now, { kind: "mistake", part: th.part, line: line, text: text })
+  end
+  th.stopped = true # what it did is not the doing of what started it
+  __loop_fallback(th) if th.kind == :loop
+  __finish(th)
+end
 
 def __go_on(th)
-  before = th.time
+  before, work = th.time, $__work
   __step(th)
+  __count(th, before, 1 + $__work - work)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
     __cull(th)
@@ -441,6 +636,7 @@ def __written(at, e)
     when :options
       next if v.empty?
       s << ",\"options\":[" << v.map { |n, x| "{\"name\":#{SusynthJSON.text(n)},\"value\":#{x.finite? ? x : 0}}" }.join(",") << "]"
+    when :fx then next
     when :line then s << ",\"line\":#{v}" unless v.zero?
     else s << ",\"#{k}\":#{SusynthJSON.write(v)}" unless v == ""
     end
@@ -518,7 +714,12 @@ end
 def __stop_part(at, part)
   __tell(at) do
     $__stopped[part] = true
-    $__queue.reject! { |at, _, e| at >= $__settled && (part.empty? || e[:part] == part) }
+    $__queue.reject! do |at, _, e|
+      next false unless at >= $__settled && (part.empty? || e[:part] == part)
+      next !e[:fx].given if e[:kind] == "effect-end" # one that was told of is to end
+      e[:fx].given = false if e[:kind] == "effect"
+      true
+    end
     list = part.empty? ? __threads : __threads.select { |th| th.part == part }
     list.each { |th| __finish(th) }
   end
@@ -568,7 +769,9 @@ QUIET = %i[use_bpm use_synth use_synth_defaults use_sample_defaults use_merged_s
            use_random_seed use_random_source use_transpose use_octave use_debug use_cue_logging use_osc use_real_time
            use_sched_ahead_time use_arg_checks use_timing_guarantees use_midi_defaults use_bpm_mul use_sample_bpm
            load_sample load_samples set get define defonce ndefine comment puts print p require ring scale chord knit
-           range spread bools line note rand rand_i rrand rrand_i dice one_in choose shuffle set_volume! sleep wait sync cue].freeze
+           range spread bools line note rand rand_i rrand rrand_i dice one_in choose shuffle set_volume! sleep wait sync cue
+           with_fx with_bpm with_synth with_synth_defaults with_sample_defaults with_transpose with_octave with_random_seed
+           with_random_source control density].freeze
 
 # __inside_texts finds the lines of here-documents (<<~TEXT), which Ruby's tree
 # does not place.
@@ -692,8 +895,6 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  with_fx: "with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one",
-  control: "control is not heard yet: the sound plays on as it began",
   live_audio: "live_audio is not played yet",
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
   midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
@@ -763,8 +964,7 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["make sound of its own yet: its notes play susynth's voices", "play an effect round a block (with_fx) or change a sound as it plays (control) yet: a comment puts a loop through an effect",
-                 "send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
 end
 
 # The effects of this module, by which a set's comments can put a part, or a bus,

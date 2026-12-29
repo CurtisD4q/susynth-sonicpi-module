@@ -11,13 +11,14 @@ written in Sonic Pi's own words, in files that end in `.rb`. Up to 0.1.1 it held
 
 **The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
 that leaves something to chance plays the same each time, and other notes than in Sonic Pi.
-What is not here yet is said at the line that asks for it: `with_fx` (what is in it plays without the effect), `control` and options that slide, MIDI and
-`live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
+`with_fx`, one in another too, `control` and options that slide sound as in Sonic Pi, but that each loop has an effect of its own:
+two loops in one `:distortion` do not grate against each other.
+What is not here yet is said at the line that asks for it: MIDI and `live_audio`, and a sample of your own inside a `with_fx` plays without the effect. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 
 **42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
 licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.
 
-**Seventeen of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
+**26 of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
 laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is new as well. A set of yours that uses one of these
 can sound different:
 
@@ -33,10 +34,13 @@ can sound different:
 | `gverb` | another reverb: SuperCollider's own |
 | `autotuner` | Sonic Pi's own sum; it takes a quarter of the time |
 | `slicer`, `panslicer`, `tremolo`, `wobble`, `flanger`, `ixi_techno` | they open, close and turn at the moments Sonic Pi's do |
+| `reverb` | the same room, but its echoes come round one sample later, so it rings otherwise: in a tenth of a second up to 5 dB louder or softer, with `mix 1` |
+| `octaver` | after a silence it can be the other half of the wave that sounds an octave down, as in Sonic Pi |
+| `normaliser` and the filters with an `n` before their name | a sound that begins after a silence is up to 0.7 dB louder or softer for its first tenth of a second |
 | `bitcrusher` | written again, from the maths of the effect. It is not Sonic Pi's |
 
 **Better than Sonic Pi's, on purpose:** `compressor` and `wobble` have settings that let through a burst
-of noise in Sonic Pi. Here they do not. `gverb` and `autotuner` leave out a slip each. The
+of noise in Sonic Pi. Here they do not. Nor do the synths `fm`, `mod_fm` and `rodeo`, when a set's `cutoff:` jumps up. `gverb` and `autotuner` leave out a slip each. The
 [README](https://github.com/CurtisD4q/susynth-sonicpi-module#where-an-effect-is-not-as-in-sonic-pi) says which,
 and what else is not as in Sonic Pi.
 

@@ -286,6 +286,8 @@ func olderLine(e lang.Event) (string, error) {
 		return fmt.Sprintf("log\t%s\n", oneLine(e.Text)), nil
 	case lang.EventMistake:
 		return fmt.Sprintf("err\t%d\t%s\t%s\n", e.Line, e.Part, oneLine(e.Text)), nil
+	case lang.EventEffect, lang.EventEffectEnd, lang.EventChange:
+		return "", nil // the older lists say them in their own way, and are not held to it
 	case lang.EventNote:
 	default:
 		return "", fmt.Errorf("an event of a kind nobody has said anything of: %q", e.Kind)
@@ -338,7 +340,7 @@ func when(at float64) string {
 
 // own says whether the language says a thing of itself, and not for the set.
 func own(text string) bool {
-	return strings.Contains(text, " is not heard yet: ") || strings.HasPrefix(text, "a sound is asked for ") && strings.Contains(text, " before the time that has been played ")
+	return strings.Contains(text, " is not heard yet: ") || strings.Contains(text, " is not heard with susynth's own voice: ") || strings.HasPrefix(text, "sidechain: is not heard here: ") || strings.HasPrefix(text, "a sound is asked for ") && strings.Contains(text, " before the time that has been played ")
 }
 
 func shortName(long string) string {

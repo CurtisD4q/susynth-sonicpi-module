@@ -3,6 +3,8 @@ package language_test
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -85,7 +87,7 @@ func TestASetIsRead(t *testing.T) {
 		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 60"},
 		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 60"},
 		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 60"},
-		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4, main 1-1", "", "tempo 60"},
+		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 60"},
 		// as it is typed: what Ruby cannot read still has its loops
 		{"use_bpm 90\nlive_loop :a do\n  play 60,\n  sleep 1\n\nlive_loop :b do\n  sleep 1\nend\n", "a 2-4, b 6-7", "", "tempo 90, 4 wrong"},
 	} {
@@ -165,7 +167,7 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "3 true with_fx is not heard yet: its block plays without the effect. A comment such as # drums through reverb puts a whole loop through one\n7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "7 true midi is not sent yet" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {
@@ -292,19 +294,245 @@ func TestWhatRunsOnIsStopped(t *testing.T) {
 	}
 }
 
+// A loop that does more in a second than there is time to work out is stopped,
+// and said, with its line; the rest plays on in its time, and what is run after it
+// plays from its moment. It goes by what the set does: the same however it is asked.
+func TestALoopThatDoesTooMuchIsStopped(t *testing.T) {
+	const beside = "live_loop :beside do\n  play 9\n  sleep 0.25\nend\n"
+	const says = "it plays and sleeps more often than there is time to work out, so it is stopped: make its sleeps longer"
+	for what, c := range map[string]struct {
+		code, name string
+		line       int
+	}{
+		"a very short sleep":     {"live_loop :a do\n  play 60, release: 0.1\n  sleep 0.0001\nend", "live_loop :a: ", 5},
+		"many notes, no pause":   {"live_loop :a do\n  900.times { play 60 }\n  sleep 0.1\nend", "live_loop :a: ", 5},
+		"a thread each time":     {"live_loop :a do\n  in_thread { 60.times { play 60; sleep 0.0001 } }\n  sleep 0.01\nend", "live_loop :a: ", 5},
+		"not in a loop of its":   {"sleep 0.5\nloop do\n  play 60\n  sleep 0.0001\nend", "", 8},
+		"beside its own threads": {"in_thread do\n  loop do\n    play 60\n    sleep 0.0001\n  end\nend\n8.times { play 50; sleep 0.5 }", "", 8},
+		"threads that go on":     {"define :again do\n  play 60\n  in_thread { sleep 0.0005; again }\nend\nagain", "", 7},
+		"a version that does so": {"live_loop :a do\n  9000.times { play 60; sleep 0.0001 }\nend", "live_loop :a: ", 5},
+	} {
+		r, shut := opens(t)
+		if strings.Contains(what, "version") { // the one that worked comes back
+			run(t, r, lang.Run{Code: beside + "live_loop :a do\n  play 50\n  sleep 0.5\nend"})
+		}
+		run(t, r, lang.Run{Code: beside + c.code, At: 0.1})
+		wrong, on, back, most := 0, 0, 0, 0
+		for at := 0.0; at < 4; {
+			g, err := r.Until(4, 0)
+			if err != nil {
+				t.Fatal(what, err)
+			}
+			for _, e := range g.Events {
+				switch {
+				case e.Kind == lang.EventMistake && e.Text == c.name+says && e.Line == c.line:
+					wrong++
+				case e.Kind == lang.EventMistake:
+					t.Errorf("%s: line %d: %s", what, e.Line, e.Text)
+				case e.Kind == lang.EventNote && e.Part == "beside":
+					on++
+				case e.Kind == lang.EventNote && e.Pitch == 50 && e.At > 3:
+					back++
+				case e.Kind == lang.EventNote:
+					most++
+				}
+			}
+			at = g.UpTo
+		}
+		if wrong != 1 || on < 15 || most > 6000 || (back > 0) != (strings.Contains(what, "version") || strings.Contains(what, "beside")) {
+			t.Errorf("%s: %d times said, %d notes beside it, %d of its own, %d of the version before", what, wrong, on, most, back)
+		}
+		run(t, r, lang.Run{Code: beside, At: 4})
+		if got := plays(t, r, 5); len(got) != 5 {
+			t.Errorf("%s: and a good set plays %q", what, got)
+		}
+		shut()
+	}
+	// eight at once are stopped together, and so are fifty threads: the drums do not
+	// wait for each in turn
+	for what, code := range map[string]string{
+		"eight loops":   "8.times do |i|\n  live_loop \"a#{i}\" do\n    play 60\n    sleep 0.0001\n  end\nend",
+		"fifty threads": "50.times { in_thread { loop { play 60; sleep 0.0001 } } }",
+	} {
+		r, shut := opens(t)
+		run(t, r, lang.Run{Code: beside + code})
+		wrong, last, most := 0, 0.0, 0
+		for _, l := range plays(t, r, 4) {
+			at, _ := strconv.ParseFloat(strings.Fields(l)[0], 64)
+			if strings.Contains(l, says) {
+				wrong, last = wrong+1, max(last, at)
+			}
+			if strings.Contains(l, " beep 60") {
+				most++
+			}
+		}
+		if wrong != map[string]int{"eight loops": 8, "fifty threads": 1}[what] || last > 0.1 || most > 6000 {
+			t.Errorf("%s: %d are stopped, the last at %v, after %d notes", what, wrong, last, most)
+		}
+		shut()
+	}
+}
+
+// What there is time for is not stopped, though it is much, and it plays the same
+// whenever it is run: many bare sleeps, busy loops beside each other, many notes at
+// one moment, and a new version of a loop that catches up with a long past.
+func TestABusySetIsLeftAlone(t *testing.T) {
+	const ramp = "in_thread do\n  550.times { play 60, amp: 0.1; sleep 0.001 }\nend\n"
+	for what, code := range map[string]string{
+		"bare sleeps":           "use_bpm 120\nlive_loop :a do\n  set :x, tick\n  sleep 0.002\nend\nlive_loop :b do\n  play 60\n  sleep 1\nend",
+		"three loops":           "use_bpm 120\n3.times do |i|\n  live_loop \"a#{i}\" do\n    play 60 + i, release: 0.1\n    sleep 0.01\n  end\nend",
+		"two ramps":             ramp + ramp,
+		"900 notes at once":     "live_loop :a do\n  900.times { play 60 }\n  sleep 1\nend",
+		"short threads":         "live_loop :a do\n  30.times { |i| in_thread { sleep i * 0.01; play 60; sleep 0.0001; play 61 } }\n  sleep 1\nend",
+		"a pass of 2400 sleeps": "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend",
+		"woken by one another":  "live_loop :a do\n  cue :x\n  sleep 0.005\nend\n8.times { |i| live_loop(\"b#{i}\") { sync :x; play 60 } }",
+		"a hundred quiet loops": "100.times { |i| live_loop(\"a#{i}\") { play 60; sleep 0.25 } }",
+	} {
+		var first []string
+		for _, from := range []float64{0, 0.25, 0.5, 0.75} {
+			r, shut := opens(t)
+			run(t, r, lang.Run{Code: "live_loop :beside do\n  play 9\n  sleep 0.25\nend"}) // a set plays already
+			plays(t, r, 1)
+			run(t, r, lang.Run{Code: code, At: 1 + from})
+			notes := 0
+			var got []string
+			for _, l := range plays(t, r, 5+from) {
+				if strings.Contains(l, "stopped") || strings.Contains(l, "mistake") {
+					t.Errorf("%s, run at %v: %s", what, 1+from, l)
+				}
+				if at, rest, _ := strings.Cut(l, " "); strings.Contains(rest, " beep 6") {
+					notes++
+					x, _ := strconv.ParseFloat(at, 64)
+					got = append(got, fmt.Sprintf("%.2f %s", x-from, rest))
+				}
+			}
+			if notes == 0 {
+				t.Errorf("%s: no notes", what)
+			}
+			if first == nil {
+				first = got
+			} else if len(got) != len(first) {
+				t.Errorf("%s: %d notes run at %v, and %d run at 1", what, len(got), 1+from, len(first))
+			}
+			shut()
+		}
+	}
+	// many notes at one moment, with a short sleep after them: every note there is is
+	// told, run first, over itself, or over another
+	sets := []busy{{{100, 0.25, 3.75}}, {{505, 0.125, 3.875}, {505, 0.125, 3.875}}, {{505, 0.25, 3.75}, {505, 0.5, 3.5}}}
+	for range 10 {
+		sets[0] = append(sets[0], sets[0][0])
+	}
+	rnd := rand.New(rand.NewPCG(48, 1))
+	for range 12 {
+		var set busy
+		for room := 1000 + rnd.IntN(2000); room > 0; { // as many notes in two seconds, at the most
+			l := pass{1 + rnd.IntN(min(room, 600)), []float64{0.01, 0.0625, 0.125, 0.25, 0.5}[rnd.IntN(5)], []float64{1.5, 2, 3.5}[rnd.IntN(3)]}
+			set = append(set, l)
+			room -= 2*l.notes + 40
+		}
+		sets = append(sets, set)
+	}
+	for i, set := range sets {
+		r, shut := opens(t)
+		for _, from := range []float64{0, 6, 9} {
+			afresh := from == 6
+			run(t, r, lang.Run{Code: set.code() + fmt.Sprintf("# %v\n", from), At: from, Afresh: afresh})
+			to := map[float64]float64{0: 6, 6: 9, 9: 15}[from]
+			notes := 0
+			for _, l := range plays(t, r, to) {
+				if strings.Contains(l, "stopped") || strings.Contains(l, "mistake") {
+					t.Errorf("busy set %d: %s", i, l)
+				}
+				if strings.Contains(l, " beep ") {
+					notes++
+				}
+			}
+			began := from
+			if from == 9 { // it goes on from where it was
+				began = 6
+			}
+			if want := set.notes(from-began, to-began); notes != want {
+				t.Errorf("busy set %d, %v: %d notes from %v to %v, and there are %d", i, set, notes, from, to, want)
+			}
+		}
+		shut()
+	}
+	// a version that catches up with 20 seconds of its past
+	r, shut := opens(t)
+	defer shut()
+	const long = "live_loop :a do\n  2400.times { play 60, amp: 0.1; sleep 0.0085 }\nend\n"
+	run(t, r, lang.Run{Code: long})
+	plays(t, r, 20)
+	run(t, r, lang.Run{Code: long + "# again\n", At: 20})
+	for _, l := range plays(t, r, 24) {
+		if strings.Contains(l, "stopped") || strings.Contains(l, "version") {
+			t.Error(l)
+		}
+	}
+}
+
+// busy is a set of loops that each play many notes at one moment, sleep a little,
+// play one more and sleep long.
+type busy []pass
+
+type pass struct {
+	notes       int
+	short, long float64
+}
+
+func (b busy) code() string {
+	var s strings.Builder
+	for i, p := range b {
+		fmt.Fprintf(&s, "live_loop :l%d do\n  %d.times { |j| play 40 + j * 0.01, amp: 0.005, release: 2 }\n  sleep %v\n  play 72\n  sleep %v\nend\n", i, p.notes, p.short, p.long)
+	}
+	return s.String()
+}
+
+// notes is how many it plays from one time of its own to another.
+func (b busy) notes(from, to float64) (n int) {
+	in := func(at float64) bool { return at >= from-1e-6 && at < to-1e-6 }
+	for _, p := range b {
+		for k := 0; float64(k)*(p.short+p.long) < to; k++ {
+			at := float64(k) * (p.short + p.long)
+			if in(at) {
+				n += p.notes
+			}
+			if in(at + p.short) {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// opens is open for one of many, that is let go as it is done with: each has
+// some 150 MB.
+func opens(t *testing.T) (reader, func()) {
+	t.Helper()
+	r, err := opened()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r, func() {
+		r.Close()
+		debug.FreeOSMemory()
+	}
+}
+
 // Many notes come a part at a time, and each answer is quick to give.
 func TestTooManyNotesStopShort(t *testing.T) {
 	r := open(t)
-	run(t, r, lang.Run{Code: "live_loop :a do\n  play 60\n  sleep 0.0001\nend"})
+	run(t, r, lang.Run{Code: "live_loop :a do\n  play 60\n  sleep 0.004\nend"})
 	n, last := 0, 0.0
 	for range 10 {
-		g, err := r.Until(3, 0)
-		if err != nil || len(g.Events) == 0 || len(g.Events) > 1000 || !(g.UpTo > last && g.UpTo < 3) {
+		g, err := r.Until(30, 0)
+		if err != nil || len(g.Events) == 0 || len(g.Events) > 1000 || !(g.UpTo > last && g.UpTo < 30) {
 			t.Fatalf("%d events, up to %v after %v (%v)", len(g.Events), g.UpTo, last, err)
 		}
 		n, last = n+len(g.Events), g.UpTo
 	}
-	if want := last / 0.0001; math.Abs(float64(n)-want) > 3 {
+	if want := last / 0.004; math.Abs(float64(n)-want) > 3 {
 		t.Errorf("%d events in %v s, and there are %v", n, last, want)
 	}
 }
@@ -344,7 +572,7 @@ func TestWhatASynthHasOfItsOwn(t *testing.T) {
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
-	run(t, r, lang.Run{Code: "use_bpm 120\nuse_synth :tb303\nplay :e3, amp: 2, attack: 1, release: 2, cutoff: 80, note_slide: 1, wave: 1\nsample :loop_amen, beat_stretch: 4, sustain: 1\nplay 60, amp: 0"})
+	run(t, r, lang.Run{Code: "use_bpm 120\nuse_synth :tb303\nplay :e3, amp: 2, attack: 1, release: 2, cutoff: 80, note_slide: 1, wave: 1\nsample :loop_amen, beat_stretch: 4, sustain: 1, lpf: 90, lpf_slide: 1, lpf_slide_shape: 3, lpf_attack: 1, norm: true\nplay 60, amp: 0"})
 	g, err := r.Until(1, 0)
 	if err != nil || len(g.Events) != 4 {
 		t.Fatalf("%+v %v", g, err)
@@ -361,7 +589,8 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 {
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 ||
+		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}
 	// 0 would be a note that does not say how hard it is played
@@ -425,6 +654,125 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, "a stop", plays(t, r, 3), []string{"0 tempo 60", "0 a beep 60", "0.2 a beep 60", "0.4 a beep 60", "0.6 a beep 60", "0.8 a beep 60"})
+}
+
+// told is what a set opens, ends and changes before a time, and the notes with the
+// effect that each plays into, as one line for each.
+func told(t *testing.T, r reader, to float64) (out []string) {
+	t.Helper()
+	for upTo := 0.0; upTo < to; {
+		g, err := r.Until(to, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			options := ""
+			if e.Kind == lang.EventEffect || e.Kind == lang.EventChange {
+				for _, o := range e.Options {
+					options += fmt.Sprintf(" %s=%v", o.Name, math.Round(o.Value*1000)/1000)
+				}
+			}
+			at := math.Round(e.At*1000) / 1000
+			switch e.Kind {
+			case lang.EventNote:
+				out = append(out, fmt.Sprintf("%v %s %v into %d", at, e.Part, e.Pitch, e.Into))
+			case lang.EventEffect:
+				out = append(out, fmt.Sprintf("%v %s %d into %d%s", at, e.Voice, e.ID, e.Into, options))
+			case lang.EventEffectEnd, lang.EventChange:
+				out = append(out, fmt.Sprintf("%v %s %d%s", at, e.Kind, e.ID, options))
+			case lang.EventMistake, lang.EventSaid:
+				out = append(out, fmt.Sprintf("%v %s", at, e.Text))
+			}
+		}
+	}
+	return out
+}
+
+// An effect is told of as it opens, with its times in seconds, what plays into it,
+// and when it ends: after the last loop that began in it, as in Sonic Pi, whoever
+// ended that. A change is of the note or the effect that the code keeps.
+func TestTheEffectsOfASet(t *testing.T) {
+	voices := []string{"beep"}
+	for _, c := range []struct {
+		what, code string
+		to         float64
+		want       []string
+	}{
+		{"one in another, round notes", "use_bpm 120\nwith_fx :echo, phase: 0.5, decay: 4, mix: 0.3 do\n  play 60\n  with_fx :lpf, cutoff: 80 do\n    play 61\n    sleep 1\n  end\n  play 62\nend\nplay 63", 2, []string{
+			"0 echo 1 into 0 phase=0.25 max_phase=1 decay=2 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
+			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
+		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
+			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},
+		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  sleep 0.5\n  kill s\nend", 4, []string{
+			"0 reverb 1 into 0", "0 main 60 into 1", "1 change 2 cutoff=90 note_slide=2 note=65", "1 change 1 mix=0.2 mix_slide=1", "2 change 2 kill=1", "2 effect-end 1"}},
+		{"one that is none, and one that needs more", "with_fx :nosuch do\n  play 60\nend\nwith_fx :record do\n  play 61\nend", 1, []string{
+			"0 with_fx :nosuch isn't available in susynth; the block plays without it", "0 main 60 into 0",
+			"0 with_fx :record isn't available in susynth; the block plays without it", "0 main 61 into 0"}},
+		{"loops in one that goes by how loud they are", "with_fx :distortion do\n  with_fx :lpf do\n    live_loop(:a) { play 60; sleep 2 }\n    live_loop(:b) { play 61; sleep 2 }\n  end\nend", 1, []string{
+			"0 distortion 1 into 0", "0 lpf 2 into 1", "0 a 60 into 2",
+			"0 with_fx :distortion is each loop's own here: :a and :b go through one each, and not through one together as in Sonic Pi", "0 b 61 into 2"}},
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: c.code, Voices: voices})
+		same(t, c.what, told(t, r, c.to), c.want)
+	}
+
+	// changed as it plays: the new version's effect is told of once its notes are
+	// heard, and the old one's ends as the old version does. A version that fails goes
+	// back to the one before, in an effect of the same kind.
+	r := open(t)
+	const set = "with_fx :echo, mix: %s do\n  live_loop :a do\n    with_fx :hpf do\n      play 60\n      sleep 0.5\n      play 61\n      sleep 0.5%s\n    end\n  end\nend"
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.1", ""), Voices: voices})
+	told(t, r, 1.25)
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.2", ""), Voices: voices, At: 1.25})
+	open := map[string]bool{}
+	for _, l := range told(t, r, 2) {
+		if f := strings.Fields(l); f[1] == "echo" || f[1] == "hpf" {
+			open[f[2]] = true
+		} else if f[1] == "a" && (l != "1.5 a 61 into "+f[4] || !open[f[4]]) {
+			t.Errorf("after a change: %s, and open are %v", l, open)
+		}
+	}
+	if len(open) != 2 {
+		t.Errorf("after a change %d effects open", len(open))
+	}
+	run(t, r, lang.Run{Code: fmt.Sprintf(set, "0.3", "\n nil.sing"), Voices: voices, At: 2})
+	ends, notes := 0, 0
+	after := told(t, r, 6)
+	for _, l := range after {
+		f := strings.Fields(l)
+		switch f[1] {
+		case "echo", "hpf":
+			open[f[2]] = true
+		case "effect-end":
+			ends++
+			if !open[f[2]] && f[2] == "" {
+				t.Error(l)
+			}
+			delete(open, f[2])
+		case "a":
+			if notes++; !open[f[4]] {
+				t.Errorf("a version that failed: %s, into what is not open", l)
+			}
+		}
+	}
+	if notes < 7 || len(open) > 3 {
+		t.Errorf("a version that failed: %d notes, and %d effects are open: %q", notes, len(open), after)
+	}
+	if err := r.Stop(6, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range told(t, r, 7) {
+		if f := strings.Fields(l); f[1] != "effect-end" {
+			t.Errorf("stopped: %s", l)
+		} else {
+			delete(open, f[2])
+		}
+	}
+	if len(open) != 0 {
+		t.Errorf("stopped, %v are open", open)
+	}
 }
 
 // A name that is nobody's is said at its line, and is silent: nothing else plays in

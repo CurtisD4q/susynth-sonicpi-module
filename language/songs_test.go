@@ -185,5 +185,28 @@ live_loop :more do
 end
 `,
 	},
+	{
+		Name: "effects and changes",
+		Code: `use_bpm 110
+with_fx :reverb, room: 0.8 do |r|
+  live_loop :lead do
+    control r, mix: rrand(0, 0.5), mix_slide: 0.25
+    with_fx :echo, phase: 0.25 do
+      s = play 60 + tick, sustain: 1, note_slide: 0.5
+      sleep 0.5
+      control s, note: 72
+      sleep 0.25
+    end
+  end
+  in_thread { 6.times { sample :bd_tek; sleep 0.7 } }
+end
+live_loop :beat do
+  with_fx(:lpf, cutoff: 90) { in_thread { sleep 0.1; sample :bd_tek } }
+  sleep 1
+end
+`,
+		Change: "live_loop :lead do\n  with_fx :slicer do\n    s = play 50\n    sleep 0.3\n    kill s\n  end\nend",
+		Wrong:  "with_fx :reverb do\n",
+	},
 	{Name: "a great many", Seconds: 1, Code: "live_loop :flood do\n  play rrand(50, 90)\n  sleep 0.004\nend\n"},
 }

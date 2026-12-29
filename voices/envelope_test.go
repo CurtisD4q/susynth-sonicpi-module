@@ -98,3 +98,64 @@ func TestABrokenSoundDoesNotSilenceTheMixer(t *testing.T) {
 		}
 	}
 }
+
+// A control of amp: or pan: with no slide goes to the new level over one control block, as in Sonic Pi, and so does not
+// click; with one it takes as long as the slide.
+func TestAControlWithoutASlideDoesNotJump(t *testing.T) {
+	const at = 1000
+	play := func(c voices.Control) (l, r []float32) {
+		v, err := voices.New("beep", 48000, 0, 48000, voices.Params{Note: 0, Amp: 1, Opt: map[string]float64{"phase_offset": 0.25}}, 1) // all but level
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.Control(c, at)
+		for range 9000 {
+			a, b := v.Next()
+			l, r = append(l, a), append(r, b)
+		}
+		return l, r
+	}
+	still, _ := play(voices.NoControl())
+	ratio := func(x []float32, i int) float64 { return float64(x[i] / still[i]) }
+	c := voices.NoControl()
+	c.Amp = 0.5
+	l, _ := play(c)
+	from := (at/64 + 2) * 64 // it is heard of as a control block begins, and goes to its new value over the next
+	for i, want := range map[int]float64{from: 1, from + 32: 0.75, from + 64: 0.5, from + 3000: 0.5} {
+		if got := ratio(l, i); math.Abs(got-want) > 0.001 {
+			t.Errorf("amp: is at %g on frame %d, want %g", got, i, want)
+		}
+	}
+	c = voices.NoControl()
+	c.Pan = 1
+	l, r := play(c)
+	if a, b := ratio(l, from+32), ratio(r, from+64); math.Abs(a-0.5) > 0.001 || math.Abs(b-math.Sqrt2) > 0.001 {
+		t.Errorf("pan: %g halfway on the left, and %g at the end on the right", a, b)
+	}
+	c = voices.NoControl()
+	c.Amp, c.AmpSlide = 0, 0.1
+	if l, _ = play(c); math.Abs(ratio(l, from+2400)-0.5) > 0.02 || ratio(l, from+4900) != 0 {
+		t.Errorf("a slide of 0.1 s is at %g halfway, and at %g after", ratio(l, from+2400), ratio(l, from+4900))
+	}
+}
+
+// The organ's pan is inside its drive, as in its design: both sides are bent as they are after it. The levels are Sonic Pi's
+// own, with the rotary speaker off, which leaves nothing to chance.
+func TestTheOrgansDriveComesAfterItsPan(t *testing.T) {
+	for pan, want := range map[float64][2]float64{0: {0.31632993, 0.31632993}, 1: {0, 0.43316874}} {
+		v, err := voices.New("organ_tonewheel", 48000, 0, 48000, voices.Params{Note: 60, Amp: 1, Pan: pan, Release: 0.01, Opt: map[string]float64{"rs_freq": 0}}, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var most [2]float64
+		for !v.Done() {
+			l, r := v.Next()
+			most[0], most[1] = max(most[0], float64(l)), max(most[1], float64(r))
+		}
+		for i := range want {
+			if math.Abs(most[i]-want[i]) > 0.0005 {
+				t.Errorf("pan %g, side %d: at %.4f, want %.4f", pan, i, most[i], want[i])
+			}
+		}
+	}
+}

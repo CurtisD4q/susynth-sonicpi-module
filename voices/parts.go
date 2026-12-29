@@ -12,61 +12,76 @@ func midicps(m float64) float64 { return 440 * math.Pow(2, (m-69)/12) }
 
 func clamp(x, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, x)) }
 
-// rqOf is Sonic Pi's res: (0..1, more is more resonant) as the filter's rq.
-func rqOf(res float64) float64 { return 1 - clamp(res, 0, 1) }
-
 // linlin maps x from a..b onto c..d.
 func linlin(x, a, b, c, d float64) float64 { return c + (x-a)/(b-a)*(d-c) }
 
-// scRLPF is SuperCollider's RLPF: a resonant two-pole low-pass. It hears its cutoff and rq at the beginning of each control
-// block, and goes to them over the block, a step every third sample.
+// steps are three numbers of a filter of SuperCollider's. It hears its frequency and its width at the beginning of each
+// control block, and goes to them over the block, a step every third sample.
+type steps struct {
+	freq, width float64
+	now, by, to [3]float64
+	n           int
+}
+
+// due is whether they are to be worked out again for this sample, and then set is called.
+func (s *steps) due(freq, width float64) bool {
+	if s.n%blockLen != 0 {
+		return false
+	}
+	if s.n > 0 {
+		s.now, s.by = s.to, [3]float64{}
+	}
+	if s.n > 0 && freq == s.freq && width == s.width {
+		return false
+	}
+	s.freq, s.width = freq, width
+	return true
+}
+
+func (s *steps) set(to [3]float64) {
+	s.to = to
+	if s.n == 0 {
+		s.now = to
+		return
+	}
+	for i := range s.by {
+		s.by[i] = (to[i] - s.now[i]) / (blockLen / 3)
+	}
+}
+
+// done is after each sample.
+func (s *steps) done() {
+	if s.n++; s.n%blockLen%3 == 0 {
+		for i := range s.now {
+			s.now[i] += s.by[i]
+		}
+	}
+}
+
+// scRLPF is SuperCollider's RLPF: a resonant two-pole low-pass.
 type scRLPF struct {
-	y1, y2, fr, rq float64
-	now, by, to    [3]float64 // a0, b1 and b2
-	n              int
+	steps
+	y1, y2 float64
 }
 
 func (f *scRLPF) run(in, freq, rq, sr float64) float64 {
-	if f.n%blockLen == 0 {
-		f.block(freq, rq, sr)
+	if f.due(freq, rq) {
+		pf := math.Min(freq, sr*0.49) * 2 * math.Pi / sr
+		q := math.Max(0.001, rq)
+		d := math.Tan(pf * q * 0.5)
+		c := (1 - d) / (1 + d)
+		b1 := (1 + c) * math.Cos(pf)
+		f.set([3]float64{(1 + c - b1) * 0.25, b1, -c})
 	}
-	f.n++
 	y0 := f.now[0]*in + f.now[1]*f.y1 + f.now[2]*f.y2
 	out := y0 + 2*f.y1 + f.y2
+	f.done()
 	if math.IsNaN(out) || math.IsInf(out, 0) {
 		f.y1, f.y2 = 0, 0
 		return 0
 	}
 	f.y2, f.y1 = f.y1, y0
-	if f.n%blockLen%3 == 0 {
-		for i := range f.now {
-			f.now[i] += f.by[i]
-		}
-	}
 	return out
-}
-
-func (f *scRLPF) block(freq, rq, sr float64) {
-	if f.n > 0 {
-		f.now, f.by = f.to, [3]float64{}
-	}
-	if f.n > 0 && freq == f.fr && rq == f.rq {
-		return
-	}
-	f.fr, f.rq = freq, rq
-	pf := math.Min(freq, sr*0.49) * 2 * math.Pi / sr
-	q := math.Max(0.001, rq)
-	d := math.Tan(pf * q * 0.5)
-	c := (1 - d) / (1 + d)
-	b1 := (1 + c) * math.Cos(pf)
-	f.to = [3]float64{(1 + c - b1) * 0.25, b1, -c}
-	if f.n == 0 {
-		f.now = f.to
-		return
-	}
-	for i := range f.by {
-		f.by[i] = (f.to[i] - f.now[i]) / (blockLen / 3)
-	}
 }
 
 // biq is a biquad (transposed direct form II).
@@ -125,26 +140,25 @@ func highpass2(freq, sr float64) biq {
 }
 
 // butter is SuperCollider's LPF again, for a cutoff that moves.
-type butter struct{ x1, x2, y1, y2 float64 }
-
-func (b *butter) low(x, freq, sr float64) float64 {
-	pf := math.Min(freq, sr*0.49) * math.Pi / sr
-	c := 1 / math.Tan(pf)
-	c2 := c * c
-	s := math.Sqrt2 * c
-	a0 := 1 / (1 + s + c2)
-	b1 := 2 * (1 - c2) * a0
-	b2 := (1 - s + c2) * a0
-	y := a0*(x+2*b.x1+b.x2) - b1*b.y1 - b2*b.y2
-	b.x2, b.x1, b.y2, b.y1 = b.x1, x, b.y1, y
-	return b.fin(y)
+type butter struct {
+	steps
+	y1, y2 float64
 }
 
-func (b *butter) fin(y float64) float64 {
+func (b *butter) low(x, freq, sr float64) float64 {
+	if b.due(freq, 0) {
+		c := 1 / math.Tan(math.Min(freq, sr*0.49)*math.Pi/sr)
+		a0 := 1 / (1 + math.Sqrt2*c + c*c)
+		b.set([3]float64{a0, -2 * (1 - c*c) * a0, -(1 - math.Sqrt2*c + c*c) * a0})
+	}
+	y0 := x + b.now[1]*b.y1 + b.now[2]*b.y2
+	y := b.now[0] * (y0 + 2*b.y1 + b.y2)
+	b.done()
 	if math.IsNaN(y) || math.IsInf(y, 0) {
-		*b = butter{}
+		b.y1, b.y2 = 0, 0
 		return 0
 	}
+	b.y2, b.y1 = b.y1, y0
 	return y
 }
 
@@ -298,18 +312,20 @@ func (l *lfNoise1) next() float64 {
 // vibrato is SuperCollider's Vibrato at control rate: a wave of two parabolas, whose rate and depth are thrown anew for
 // each period, about the ones asked for.
 type vibrato struct {
-	v                              *Voice
-	rate, depth, rateVar, depthVar float64
-	phase, step                    float64 // -1 to 3
-	up, down                       float64 // how far it goes on each side
-	wait, rise                     int     // blocks
-	level, by                      float64
+	v                        *Voice
+	rate                     func() float64 // periods a second, heard as each period begins
+	kr                       float64
+	depth, rateVar, depthVar float64
+	phase, step              float64 // -1 to 3
+	up, down                 float64 // how far it goes on each side
+	wait, rise               int     // blocks
+	level, by                float64
 }
 
 // newVibrato has its times in seconds and phase in periods.
-func newVibrato(v *Voice, rate, depth, delay, onset, rateVar, depthVar, phase float64) *vibrato {
+func newVibrato(v *Voice, rate func() float64, depth, delay, onset, rateVar, depthVar, phase float64) *vibrato {
 	kr := v.sr / blockLen
-	b := &vibrato{v: v, rate: 4 * rate / kr, depth: depth, rateVar: rateVar, depthVar: depthVar,
+	b := &vibrato{v: v, rate: rate, kr: kr, depth: depth, rateVar: rateVar, depthVar: depthVar,
 		phase: 4*(phase-math.Floor(phase)) - 1, wait: int(clamp(delay, 0, 1e6) * kr), rise: int(clamp(onset, 0, 1e6) * kr)}
 	b.by = 1 / float64(1+b.rise)
 	b.level = b.by
@@ -318,7 +334,7 @@ func newVibrato(v *Voice, rate, depth, delay, onset, rateVar, depthVar, phase fl
 }
 
 func (b *vibrato) throw() {
-	b.step = b.rate * (1 + b.rateVar*white(b.v))
+	b.step = 4 * b.rate() / b.kr * (1 + b.rateVar*white(b.v))
 	b.up, b.down = b.depth*(1+b.depthVar*white(b.v)), b.depth*(1+b.depthVar*white(b.v))
 }
 
@@ -345,6 +361,35 @@ func (b *vibrato) next() float64 {
 		b.level += b.by
 	}
 	return y
+}
+
+// lfNoise2 is SuperCollider's LFNoise2 at control rate: chance in curves, that begins at 0.
+type lfNoise2 struct {
+	v                   *Voice
+	blocks, left        int
+	level, slope, curve float64
+	next1, middle       float64
+}
+
+func newLFNoise2(hz float64, v *Voice) *lfNoise2 {
+	x := white(v)
+	return &lfNoise2{v: v, blocks: max(2, int(v.sr/blockLen/math.Max(hz, 0.001))), next1: x, middle: x / 2}
+}
+
+func (l *lfNoise2) next() float64 {
+	if l.left <= 0 {
+		was := l.next1
+		l.next1, l.level = white(l.v), l.middle
+		l.middle = (l.next1 + was) / 2
+		l.left = l.blocks
+		n := float64(l.blocks)
+		l.curve = 2 * (l.middle - l.level - n*l.slope) / (n*n + n)
+	}
+	l.left--
+	x := l.level
+	l.slope += l.curve
+	l.level += l.slope
+	return x
 }
 
 // moving is a level that has a new value for each control block, and goes to it over the block.
@@ -403,18 +448,22 @@ func graySrc(v *Voice) func() float64 {
 }
 
 // scBPF is SuperCollider's BPF (rq is bandwidth over frequency).
-type scBPF struct{ y1, y2 float64 }
+type scBPF struct {
+	steps
+	y1, y2 float64
+}
 
 func (b *scBPF) run(x, freq, rq, sr float64) float64 {
-	pf := freq * 2 * math.Pi / sr
-	pbw := rq * pf * 0.5
-	c := 1 / math.Tan(pbw)
-	d := 2 * math.Cos(pf)
-	a0 := 1 / (1 + c)
-	b1, b2 := c*d*a0, (1-c)*a0
-	y0 := x + b1*b.y1 + b2*b.y2
-	out := a0 * (y0 - b.y2)
+	if b.due(freq, rq) {
+		pf := freq * 2 * math.Pi / sr
+		c := 1 / math.Tan(rq*pf*0.5)
+		a0 := 1 / (1 + c)
+		b.set([3]float64{a0, c * 2 * math.Cos(pf) * a0, (1 - c) * a0})
+	}
+	y0 := x + b.now[1]*b.y1 + b.now[2]*b.y2
+	out := b.now[0] * (y0 - b.y2)
 	b.y2, b.y1 = b.y1, y0
+	b.done()
 	return out
 }
 

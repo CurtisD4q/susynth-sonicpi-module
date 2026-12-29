@@ -1,10 +1,15 @@
 package voices
 
-import "math"
+import (
+	"math"
+
+	"github.com/CurtisD4q/susynth/kit/lang"
+)
 
 // Control changes a sound that is already playing, the way Sonic Pi's
 // control does. A NaN value leaves that setting alone; a slide is how long,
 // in seconds, the change takes (a negative slide keeps the voice's own).
+// Set has the options that are not here, by their names.
 type Control struct {
 	Note, Amp, Pan, Cutoff                     float64 // Cutoff is a MIDI note
 	NoteSlide, AmpSlide, PanSlide, CutoffSlide float64
@@ -18,140 +23,101 @@ func NoControl() Control {
 		NoteSlide: -1, AmpSlide: -1, PanSlide: -1, CutoffSlide: -1}
 }
 
-// glide moves a value to a target in a straight line over a number of frames.
-type glide struct {
-	cur, to, step float64
-	n             int
-}
-
-func (g *glide) set(to float64, frames int) {
-	if frames <= 0 {
-		g.cur, g.to, g.n = to, to, 0
-		return
-	}
-	g.to, g.n, g.step = to, frames, (to-g.cur)/float64(frames)
-}
-
-func (g *glide) next() float64 {
-	if g.n > 0 {
-		g.cur += g.step
-		if g.n--; g.n == 0 {
-			g.cur = g.to
+// options are a Control's by Sonic Pi's names.
+func (c Control) options() map[string]float64 {
+	opt := map[string]float64{}
+	for _, x := range []struct {
+		name      string
+		to, slide float64
+	}{{"note", c.Note, c.NoteSlide}, {"amp", c.Amp, c.AmpSlide}, {"pan", c.Pan, c.PanSlide}, {"cutoff", c.Cutoff, c.CutoffSlide}} {
+		if x.slide >= 0 {
+			opt[x.name+"_slide"] = x.slide
+		}
+		if !math.IsNaN(x.to) {
+			opt[x.name] = x.to
 		}
 	}
-	return g.cur
+	return opt
 }
 
-func (g *glide) moving() bool { return g.n > 0 }
-
-// controlled is the state of a voice that control has touched: its note,
-// level, pan and cutoff (as a MIDI note), each able to glide, and the slide
-// times each change takes unless the control says otherwise.
-type controlled struct {
-	note, amp, pan, cutoff glide
-	filter                 bool       // control has moved the cutoff
-	slide                  [4]float64 // note, amp, pan, cutoff (seconds)
+// optionsOf are those of a change that a language gives.
+func optionsOf(options []lang.Option) (opt map[string]float64, kill bool) {
+	opt = make(map[string]float64, len(options))
+	for _, o := range options {
+		if o.Name == "kill" {
+			kill = kill || o.Value != 0
+			continue
+		}
+		opt[o.Name] = o.Value
+	}
+	return opt, kill
 }
 
 type pendingCtl struct {
 	wait int
-	c    Control
+	opt  map[string]float64
+	kill bool
 }
 
 // Control schedules a change wait frames from now (counted the way Next
-// counts them, so before the voice starts the change waits with it).
+// counts them, so before the voice starts the change waits with it). An option goes to its
+// new value from the next control block on; one that sets how loud it is, over that block and not at once.
 func (v *Voice) Control(c Control, wait int) {
-	if wait < 0 {
-		wait = 0
-	}
-	v.pend = append(v.pend, pendingCtl{wait, c})
+	v.pend = append(v.pend, pendingCtl{max(0, wait), c.options(), c.Kill})
+}
+
+// Change has options of the note go on from the next frame as a language says them: any that its design in Sonic Pi reads
+// as it sounds, each with _slide (in seconds), _slide_shape and _slide_curve. One that the synth has not, or that is
+// read only as the note starts, is passed over.
+func (v *Voice) Change(options []lang.Option) {
+	opt, kill := optionsOf(options)
+	v.apply(opt, kill)
 }
 
 // SetSlides sets the slide times a voice starts with (note_slide: and so on
 // on play), used by later controls that don't give their own.
 func (v *Voice) SetSlides(note, amp, pan, cutoff float64) {
-	v.initCtl()
-	v.ctl.slide = [4]float64{note, amp, pan, cutoff}
+	for i, name := range []string{"note", "amp", "pan", "cutoff"} {
+		v.opt[name+"_slide"] = [4]float64{note, amp, pan, cutoff}[i]
+	}
+	for _, l := range v.lives {
+		l.Slid = v.opt[l.Name+"_slide"]
+	}
 }
 
-func (v *Voice) initCtl() {
-	if v.ctl != nil {
-		return
-	}
-	c := &controlled{}
-	c.note.cur = 69 + 12*math.Log2(math.Max(v.freq, 1e-9)/440)
-	c.amp.cur = v.amp0
-	c.pan.cur = v.pan0
-	if v.nat.cur != nil {
-		c.cutoff.cur = v.nat.cur()
-	}
-	v.ctl = c
-}
-
-func (v *Voice) applyCtl(c Control) {
-	if c.Kill {
+func (v *Voice) apply(opt map[string]float64, kill bool) {
+	if kill {
 		v.Kill()
 		return
 	}
-	v.initCtl()
-	k := v.ctl
-	frames := func(s float64, i int) int {
-		if s < 0 {
-			s = k.slide[i]
-		} else {
-			k.slide[i] = s
-		}
-		return int(s * v.sr)
-	}
-	if !math.IsNaN(c.Note) {
-		k.note.set(c.Note, frames(c.NoteSlide, 0))
-	} else if c.NoteSlide >= 0 {
-		k.slide[0] = c.NoteSlide
-	}
-	if !math.IsNaN(c.Amp) {
-		k.amp.set(ampOf(c.Amp), frames(c.AmpSlide, 1))
-	}
-	if !math.IsNaN(c.Pan) {
-		k.pan.set(math.Max(-1, math.Min(1, c.Pan)), frames(c.PanSlide, 2))
-	}
-	if !math.IsNaN(c.Cutoff) && v.nat.cut != nil {
-		k.filter = true
-		k.cutoff.set(math.Max(0, math.Min(c.Cutoff, 130)), frames(c.CutoffSlide, 3))
-	}
-	v.ctlUpdate(true)
-}
-
-// ctlUpdate moves the glides on one frame and sets the voice from them.
-func (v *Voice) ctlUpdate(force bool) {
-	k := v.ctl
-	if force || k.note.moving() {
-		v.freq = 440 * math.Pow(2, (k.note.next()-69)/12)
-	}
-	if force || k.amp.moving() || k.pan.moving() {
-		g, pan := k.amp.next(), k.pan.next()
-		ang := (pan + 1) * math.Pi / 4
-		v.gl, v.gr = float32(g*math.Cos(ang)), float32(g*math.Sin(ang))
-	}
-	if k.filter && (force || k.cutoff.moving()) {
-		v.nat.cut(k.cutoff.next())
-	}
-}
-
-// stepCtl runs pending controls and glides for the frame about to play.
-func (v *Voice) stepCtl() {
-	if len(v.pend) > 0 {
-		keep := v.pend[:0]
-		for _, p := range v.pend {
-			if p.wait <= 0 {
-				v.applyCtl(p.c)
-			} else {
-				p.wait--
-				keep = append(keep, p)
+	changed := make(map[string]float64, len(opt))
+	for k, x := range opt {
+		if x, ok := plainly(k, x); ok {
+			if k == "cutoff" {
+				x = clamp(x, 0, 130)
 			}
+			changed[k], v.opt[k] = x, x
 		}
-		v.pend = keep
 	}
-	if v.ctl != nil {
-		v.ctlUpdate(false)
+	wired(v.synth, v.opt)
+	if x, ok := v.opt[secondWidth]; ok {
+		changed[secondWidth] = x
 	}
+	for _, l := range v.lives {
+		l.Change(changed, v.opt, v.sr/blockLen)
+	}
+}
+
+// due does what is scheduled for the frame about to play.
+func (v *Voice) due() {
+	keep := v.pend[:0]
+	for _, p := range v.pend {
+		if p.wait <= 0 {
+			v.apply(p.opt, p.kill)
+		} else {
+			p.wait--
+			keep = append(keep, p)
+		}
+	}
+	v.pend = keep
 }
