@@ -14,6 +14,24 @@ import (
 	"github.com/CurtisD4q/susynth-sonicpi-module/voices/voicetest"
 )
 
+// playerOf is the design that Sonic Pi plays a sample with (resolve_specific_sampler).
+func playerOf(stereo bool, options map[string]float64) string {
+	design := "mono_player"
+	if stereo {
+		design = "stereo_player"
+	}
+	for k := range options {
+		for _, end := range []string{"_slide_shape", "_slide_curve", "_slide"} {
+			k = strings.TrimSuffix(k, end)
+		}
+		if !slices.Contains([]string{"amp", "pan", "rate", "lpf", "hpf", "attack", "decay", "sustain", "release", "attack_level",
+			"decay_level", "sustain_level", "env_curve"}, k) {
+			return design
+		}
+	}
+	return "basic_" + design
+}
+
 // samplePlayers plays a sound in many ways on Sonic Pi's sample players and on this module's, and, where
 // there is a folder with Sonic Pi's samples, each of those once.
 func samplePlayers(s server, record bool) error {
@@ -32,18 +50,7 @@ func samplePlayers(s server, record bool) error {
 		}
 	}
 	compare := func(name string, p voicetest.SampleSetting, sample *voices.Sample, file string) (float64, [][2]float32, error) {
-		design := "mono_player"
-		if p.Stereo {
-			design = "stereo_player"
-		}
-		simple := true
-		for k := range p.Options {
-			simple = simple && slices.Contains([]string{"rate", "lpf", "hpf", "attack", "decay", "sustain", "release", "attack_level",
-				"decay_level", "sustain_level", "env_curve"}, k)
-		}
-		if simple { // as Sonic Pi chooses (resolve_specific_sampler)
-			design = "basic_" + design
-		}
+		design := playerOf(p.Stereo, p.Options)
 		opt := map[string]float64{"amp": p.Amp, "pan": p.Pan, "buf": 0}
 		maps.Copy(opt, p.Options)
 		one := play{design: "sonic-pi-" + design, opt: opt}

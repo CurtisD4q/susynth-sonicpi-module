@@ -1,7 +1,8 @@
 name: older-language
 
 # Holds the language of this module to the notes of the older program, example
-# by example (older/README.md, older/language.tsv). It fetches the older program
+# by example (older/README.md, older/language.tsv), and to the older program's own tests
+# (older/TESTS.md). It fetches the older program
 # and Sonic Pi's tables of random numbers for that, and keeps nothing.
 on:
   pull_request:
@@ -24,3 +25,4 @@ jobs:
         with:
           node-version: 22
       - run: go run ./older language
+      - run: go run ./older tests

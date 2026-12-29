@@ -11,6 +11,8 @@ in this module ([`language/`](../language)) is compared with it. Nothing in this
 | `levels.tsv` | for each, a SHA-256 of the list of its levels: how loud each second is, left and right, to a hundredth of a dB |
 | `language.tsv` | for each, a SHA-256 of what the language here can say of the older program's notes, and one of the language's own notes, or `the same` |
 | [`EXAMPLES.md`](EXAMPLES.md) | which examples have random numbers, with_fx, options that slide, and samples |
+| [`EXAMPLES-HERE.md`](EXAMPLES-HERE.md) | the same 34, as Sonic Pi 5.1.0 has them, as this module plays them: their notes and their sound against Sonic Pi's own, and what is left out |
+| [`TESTS.md`](TESTS.md) | the older program's own tests: which are asked again of the language here, which pass, and where the others went |
 | `*.go` | the script that makes all of it, and checks it |
 
 **The lists and the sound are made, and not kept.** The owner chose so: the notes and the levels follow the
@@ -27,6 +29,7 @@ go run ./older check                    # makes it all again and compares: ends 
 go run ./older notes -work /tmp/older   # writes the lists of notes to /tmp/older/notes, to read: a minute
 go run ./older check -work /tmp/older   # a check that keeps notes/, levels/ and sound/ in /tmp/older
 go run ./older make                     # writes this folder's checksums anew, but for language.tsv
+go run ./older tests                    # asks the older program's own tests of the language here: a minute
 go run ./older language                 # holds the language here to the older program's notes: a minute and a half
 ```
 
@@ -167,6 +170,18 @@ warns of by itself is left out as well. Of what an event says besides, the level
 options make.
 
 A time is compared to a millionth of a second, any other number to five places.
+
+## The language here, against Sonic Pi itself
+
+The page of the 34 examples ([`EXAMPLES-HERE.md`](EXAMPLES-HERE.md)) does not go by the older program. Its sets are those of Sonic Pi 5.1.0 (`68a38d0`), and
+`against/sonicpi.rb` plays them with that Sonic Pi's own language, with its sound server stood in for. What it asks for in two minutes is held to what the language here gives:
+every note, sample and effect with all of its options, what it goes through, every `control`, and what is printed. **32 of the 34 are the same.** What differs in the other two, and why:
+
+| What differs | Where | Why |
+| --- | --- | --- |
+| the options of all 40 notes | `ocean` | the set names `amp:` twice, with a random number each. The Ruby 3.3 that ran Sonic Pi's language works out the one that is not used after the next option's, and Ruby 4.0, which is in `reader.wasm`, in the order they are written. So each option has its neighbour's number. The notes are at the same times |
+| the first note, and two effects round it | `lorezzed` | it goes back 48 ms before anything has played (`sleep -t`). Nothing sounds before a set begins here: the note comes at its start |
+| when 59 effects open | `lorezzed` | its compressor opens after what plays into it, by those 48 ms. In Sonic Pi they are lost; here the compressor opens as much sooner, and they are heard |
 
 ## Whose they are
 

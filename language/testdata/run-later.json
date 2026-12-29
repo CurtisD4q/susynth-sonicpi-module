@@ -1,0 +1,299 @@
+[
+ {
+  "what": "two loops come in, one after the other",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 3.3,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   },
+   {
+    "at": 6.1,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\nlive_loop :three do\n  play 90 + tick\n  sleep 0.75\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.3:80 3.5:50 3.8:81 4:50 4.3:82 4.5:50 4.8:83 5:50 5.3:84 5.5:50 5.8:85 6:50 6.1:90 6.3:86 6.475:91 6.5:50 6.8:87 6.85:92 7:50 7.225:93 7.3:88 7.5:50 7.6:94 7.8:89 7.975:95 8:50 8.3:90 8.35:96 8.5:50 8.725:97 8.8:91"
+ },
+ {
+  "what": "a loop comes in, goes and comes again",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 2.2,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   },
+   {
+    "at": 4.3,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n"
+   },
+   {
+    "at": 6.4,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.2:80 2.5:50 2.7:81 3:50 3.2:82 3.5:50 3.7:83 4:50 4.2:84 4.5:50 5:50 5.5:50 6:50 6.4:80 6.5:50 6.9:81 7:50 7.4:82 7.5:50 7.9:83 8:50 8.4:84 8.5:50 8.9:85"
+ },
+ {
+  "what": "one that waits for the other as it comes in",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.5:50 4.5:80 5:50 5:81 5.5:50 5.5:82 6:50 6:83 6.5:50 6.5:84 7:50 7:85 7.5:50 7.5:86 8:50 8:87 8.5:50 8.5:88"
+ },
+ {
+  "what": "a thread",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nin_thread do\n  sleep 0.5\n  play 70\n  sleep 1\n  play 71\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.5:50 4.54:70 5:50 5.04:71 5.5:50 6:50 6.5:50 7:50 7.5:50 8:50 8.5:50"
+ },
+ {
+  "what": "notes and no loop, three times",
+  "tempo": 120,
+  "code": "play 70\nsleep 1\nplay 71\nsleep 1\nplay 72\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "play 70\nsleep 1\nplay 71\nsleep 1\nplay 73\n"
+   },
+   {
+    "at": 7.03,
+    "tempo": 120,
+    "code": "play 74\nsleep 1\nplay 75\n"
+   }
+  ],
+  "notes": "0:70 0.5:71 1:72 4.29:70 4.79:71 5.29:73 7.03:74 7.53:75"
+ },
+ {
+  "what": "at, and twice the density",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nat [0.5, 1.5], [70, 71] do |n|\n  play n\nend\ndensity 2 do\n  play 90\n  sleep 1\n  play 91\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:90 4.5:50 4.54:70 4.54:90 4.54:91 4.79:91 5:50 5.04:71 5.5:50 6:50 6.5:50 7:50 7.5:50 8:50 8.5:50"
+ },
+ {
+  "what": "a time_warp in the loop",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  time_warp 0.5 do\n    play 80\n  end\n  play 70\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:70 4.5:50 4.54:80 4.79:70 5:50 5.04:80 5.29:70 5.5:50 5.54:80 5.79:70 6:50 6.04:80 6.29:70 6.5:50 6.54:80 6.79:70 7:50 7.04:80 7.29:70 7.5:50 7.54:80 7.79:70 8:50 8.04:80 8.29:70 8.5:50 8.54:80 8.79:70"
+ },
+ {
+  "what": "a with_bpm in the loop",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  with_bpm 60 do\n    play 80\n    sleep 1\n  end\n  play 70\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:80 4.5:50 5:50 5.29:70 5.5:50 5.79:80 6:50 6.5:50 6.79:70 7:50 7.29:80 7.5:50 8:50 8.29:70 8.5:50 8.79:80"
+ },
+ {
+  "what": "a tempo of its own in the loop",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  use_bpm 90\n  play 80\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:80 4.5:50 4.9567:80 5:50 5.5:50 5.6233:80 6:50 6.29:80 6.5:50 6.9567:80 7:50 7.5:50 7.6233:80 8:50 8.29:80 8.5:50 8.9567:80"
+ },
+ {
+  "what": "a tempo and a loop put in",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "use_bpm 90\nlive_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:80 4.5:50 4.9567:81 5.1667:50 5.6233:82 5.8333:50 6.29:83 6.5:50 6.9567:84 7.1667:50 7.6233:85 7.8333:50 8.29:86 8.5:50 8.9567:87"
+ },
+ {
+  "what": "the tempo taken out and a loop put in",
+  "tempo": 120,
+  "code": "use_bpm 90\nlive_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.6667:50 1.3333:50 2:50 2.6667:50 3.3333:50 4:50 4.29:80 4.6667:50 4.79:81 5.1667:50 5.29:82 5.6667:50 5.79:83 6.1667:50 6.29:84 6.6667:50 6.79:85 7.1667:50 7.29:86 7.6667:50 7.79:87 8.1667:50 8.29:88 8.6667:50 8.79:89"
+ },
+ {
+  "what": "a use_bpm between the loops",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1\nend\nuse_bpm 60\nlive_loop :two do\n  play 80 + tick\n  sleep 1\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.29:80 4.5:50 5:50 5.29:81 5.5:50 6:50 6.29:82 6.5:50 7:50 7.29:83 7.5:50 8:50 8.29:84 8.5:50"
+ },
+ {
+  "what": "a round that is made shorter, and longer",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 0.5\nend\n"
+   },
+   {
+    "at": 6.2,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  sleep 1.5\nend\n"
+   }
+  ],
+  "notes": "0:50 0.5:50 1:50 1.5:50 2:50 2.5:50 3:50 3.5:50 4:50 4.5:50 4.75:50 5:50 5.25:50 5.5:50 5.75:50 6:50 6.25:50 7:50 7.75:50 8.5:50"
+ },
+ {
+  "what": "one that waits for a cue in the middle",
+  "tempo": 120,
+  "code": "live_loop :one do\n  play 50\n  cue :go\n  sleep 2\nend\n",
+  "then": [
+   {
+    "at": 4.29,
+    "tempo": 120,
+    "code": "live_loop :one do\n  play 50\n  cue :go\n  sleep 2\nend\nlive_loop :two do\n  sync :go\n  play 80\n  sleep 0.5\n  play 81\nend\n"
+   }
+  ],
+  "notes": "0:50 1:50 2:50 3:50 4:50 5:50 5:80 5.25:81 6:50 6:80 6.25:81 7:50 7:80 7.25:81 8:50 8:80 8.25:81"
+ },
+ {
+  "what": "susynth's tempo, slower",
+  "tempo": 90,
+  "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n",
+  "then": [
+   {
+    "at": 4.1,
+    "tempo": 60,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 0\n"
+   }
+  ],
+  "notes": "0:50 0.6667:51 0.6667:80 1.3333:52 2:53 2:81 2.6667:54 3.3333:55 3.3333:82 4:56 4.6667:57 4.6667:83 5.6667:58 6.6667:59 6.6667:84 7.6667:60 8.6667:61 8.6667:85"
+ },
+ {
+  "what": "susynth's tempo, twice",
+  "tempo": 60,
+  "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n",
+  "then": [
+   {
+    "at": 3.3,
+    "tempo": 90,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 0\n"
+   },
+   {
+    "at": 6.1,
+    "tempo": 150,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 1\n"
+   }
+  ],
+  "notes": "0:50 1:51 1:80 2:52 3:53 3:81 4:54 4.6667:55 5:82 5.3333:56 6:57 6.3333:83 6.6667:58 7.0667:59 7.1333:84 7.4667:60 7.8667:61 7.9333:85 8.2667:62 8.6667:63 8.7333:86"
+ },
+ {
+  "what": "susynth's tempo, the same again",
+  "tempo": 90,
+  "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n",
+  "then": [
+   {
+    "at": 4.1,
+    "tempo": 90,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 0\n"
+   }
+  ],
+  "notes": "0:50 0.6667:51 0.6667:80 1.3333:52 2:53 2:81 2.6667:54 3.3333:55 3.3333:82 4:56 4.6667:57 4.6667:83 5.3333:58 6:59 6:84 6.6667:60 7.3333:61 7.3333:85 8:62 8.6667:63 8.6667:86"
+ },
+ {
+  "what": "susynth's tempo, beside a loop with its own",
+  "tempo": 90,
+  "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\nlive_loop :three do\n  use_bpm 45\n  play 20 + tick\n  sleep 1\nend\n",
+  "then": [
+   {
+    "at": 4.1,
+    "tempo": 60,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\nlive_loop :three do\n  use_bpm 45\n  play 20 + tick\n  sleep 1\nend\n# 0\n"
+   }
+  ],
+  "notes": "0:20 0:50 0.6667:51 0.6667:80 1.3333:21 1.3333:52 2:53 2:81 2.6667:22 2.6667:54 3.3333:55 3.3333:82 4:23 4:56 4.6667:57 4.6667:83 5.3333:24 5.6667:58 6.6667:25 6.6667:59 6.6667:84 7.6667:60 8:26 8.6667:61 8.6667:85"
+ },
+ {
+  "what": "susynth's tempo, nudged",
+  "tempo": 90,
+  "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n",
+  "then": [
+   {
+    "at": 3.2,
+    "tempo": 91,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 0\n"
+   },
+   {
+    "at": 3.3000000000000003,
+    "tempo": 92,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 1\n"
+   },
+   {
+    "at": 3.4000000000000004,
+    "tempo": 93,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 2\n"
+   },
+   {
+    "at": 3.5,
+    "tempo": 94,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 3\n"
+   },
+   {
+    "at": 3.6,
+    "tempo": 95,
+    "code": "live_loop :one do\n  play 50 + tick\n  sleep 1\nend\nlive_loop :two, sync: :one do\n  play 80 + tick\n  sleep 2\nend\n# 4\n"
+   }
+  ],
+  "notes": "0:50 0.6667:51 0.6667:80 1.3333:52 2:53 2:81 2.6667:54 3.3333:55 3.3333:82 3.9855:56 4.6171:57 4.6377:83 5.2487:58 5.8802:59 5.9008:84 6.5118:60 7.1434:61 7.164:85 7.775:62 8.4066:63 8.4271:86"
+ }
+]

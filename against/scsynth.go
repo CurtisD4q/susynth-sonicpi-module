@@ -21,6 +21,9 @@ type server struct {
 	work     string // a folder to write in
 	samples  string // a folder with Sonic Pi's samples; "" is that there is none
 	only     string // with slides: how the settings begin that are to be played; "" is all
+	sonicpi  string // with examples: a folder with Sonic Pi's etc
+	reader   string // and the language, built
+	archive  string // and the module's samples, packed
 	wav      string // a folder to keep the sounds in, to listen to; "" is not to
 }
 
@@ -39,14 +42,16 @@ type change struct {
 
 const rate = 48000
 
+// A packet is a message to scsynth at a time, in seconds.
+type packet struct {
+	at  float64
+	msg []byte
+}
+
 // render plays them for a number of seconds, and gives the two channels. in, if
 // there is any, is the sound on the bus that inBus names. buffers are sound files
 // that a design can play, the first of them as buffer 0.
 func (s server) render(seconds float64, plays []play, in [][2]float32, buffers []string) ([][2]float32, error) {
-	type packet struct {
-		at  float64
-		msg []byte
-	}
 	var score []packet
 	seen := map[string]bool{}
 	for i, b := range buffers {
@@ -67,6 +72,11 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 			score = append(score, packet{c.at, message("/n_set", append([]any{id}, options(c.opt)...)...)})
 		}
 	}
+	return s.perform(seconds, score, in)
+}
+
+// perform has scsynth do what a score says, for a number of seconds.
+func (s server) perform(seconds float64, score []packet, in [][2]float32) ([][2]float32, error) {
 	score = append(score, packet{seconds, message("/c_set", int32(0), int32(0))}) // it ends here
 	slices.SortStableFunc(score, func(a, b packet) int {
 		switch {
@@ -101,12 +111,14 @@ func (s server) render(seconds float64, plays []play, in [][2]float32, buffers [
 			return nil, err
 		}
 	}
-	args := []string{"-N", file, from, to, fmt.Sprint(rate), "WAV", "float", "-o", "2", "-i", "2", "-m", "262144"}
+	args := []string{"-N", file, from, to, fmt.Sprint(rate), "WAV", "float", "-o", "2", "-i", "2", "-m", "262144", "-a", "2048", "-n", "8192"}
 	if s.plugins != "" {
 		args = append(args, "-U", s.plugins)
 	}
 	b, err := exec.Command(s.scsynth, args...).CombinedOutput()
-	if err != nil || bytes.Contains(b, []byte("FAILURE")) {
+	// a sound that is changed, or let go, after it is over is no failure
+	said := bytes.ReplaceAll(bytes.ReplaceAll(b, []byte("FAILURE IN SERVER /n_set Node"), nil), []byte("FAILURE IN SERVER /n_free Node"), nil)
+	if err != nil || bytes.Contains(said, []byte("FAILURE")) {
 		return nil, fmt.Errorf("%s: %w\n%s", s.scsynth, errors.Join(err, errors.New("it could not play")), b)
 	}
 	return readWAV(to)

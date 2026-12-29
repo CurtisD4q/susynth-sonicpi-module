@@ -6,6 +6,7 @@
 //	go run ./older notes -work DIR    # writes the lists of notes to DIR, to read
 //	go run ./older make               # writes the checksums anew
 //	go run ./older language           # holds the language here to the older program's notes
+//	go run ./older tests              # asks the older program's own tests of the language here
 //
 // README.md says what is in the files. The lists of notes and the sound are
 // made and not kept, and nothing of this folder is in the module.
@@ -45,6 +46,8 @@ go run ./older notes -work DIR      write the lists of notes to DIR/notes
 go run ./older make [-work DIR]     write the checksums anew, into older/
 go run ./older language [-work DIR] [-write]
                                     hold the language here to the older program's notes
+go run ./older tests [-work DIR] [-write]
+                                    ask the older program's own tests of the language here
 `
 
 func main() {
@@ -58,7 +61,7 @@ func main() {
 		flags.PrintDefaults()
 	}
 	work := flags.String("work", "", "a new or empty folder outside the repository to work in; it is kept, with the notes and the sound in it (default: one that is taken away after)")
-	rewrite := flags.Bool("write", false, "for language: write its checksums anew")
+	rewrite := flags.Bool("write", false, "for language and tests: write what is kept of them anew")
 	flags.Parse(os.Args[2:])
 	var err error
 	switch cmd := os.Args[1]; {
@@ -77,6 +80,8 @@ func main() {
 		})
 	case cmd == "language":
 		err = in(*work, func(work string) error { return againstLanguage(work, *rewrite) })
+	case cmd == "tests":
+		err = in(*work, func(work string) error { return againstTests(work, *rewrite) })
 	case cmd == "notes" && *work != "":
 		err = in(*work, notesOnly)
 	default:
