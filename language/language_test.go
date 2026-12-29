@@ -129,6 +129,12 @@ func TestWhatIsNotHereIsSaid(t *testing.T) {
 		"1 true the synth :piano isn't in this module; it is silent",
 		"3 true the sample :bd_haus isn't in this module; it is silent",
 	})
+	// that these are Sonic Pi's, and no fault of the set's, is said beside the words, and of a name that is nobody's not
+	run(t, r, lang.Run{Code: set + "\nsample :nosuch\nsynth :nobody", Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	if n, all := strings.Count(string(*r.raw), `"Absent":true`), strings.Count(string(*r.raw), `"Warning":true`); n != 2 || all != 4 {
+		t.Errorf("%d of %d are said to be absent: %s", n, all, *r.raw)
+	}
+	run(t, r, lang.Run{Code: set, Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
 	var said, notes []string
 	for _, e := range plays(t, r, 2) {
 		if strings.Contains(e, "isn't in") {
@@ -143,6 +149,11 @@ func TestWhatIsNotHereIsSaid(t *testing.T) {
 	if len(notes) != 7 {
 		t.Errorf("%d notes: %q", len(notes), notes)
 	}
+	// what a comment does in susynth is said to be one's, and the set plays on
+	run(t, r, lang.Run{Code: "bus :rep, :echo, phase: 0.5\nbus :rep, :reverb\nsend :rep, 0.4\nplay 60\nuse_synth :sfz, file: \"~/x/piano.sfz\"\nplay 61", At: 2, Afresh: true, Voices: []string{"beep"}})
+	same(t, "a bus, and an instrument", plays(t, r, 4), []string{"2 tempo 60",
+		"2 main said: bus and send do nothing here: a bus is made in a comment, as # bus rep echo, and # NAME sends 0.3 to rep sends a loop to it", "2 main beep 60",
+		"2 main said: synth :sfz is silent here: an instrument is given to a loop in a comment, as # NAME plays sfz piano", "2 main sfz 61"})
 }
 
 // A mistake is said where it is, and what is not heard yet is said too.

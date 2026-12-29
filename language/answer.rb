@@ -670,7 +670,7 @@ def __run_set(code, run)
   end
   $__taken = true
   __unknown(got, run["samples"] || [], run["voices"] || []) +
-    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true } }
+    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true, "Absent" => true } }
 end
 
 # __silences are Sonic Pi's synths and samples that are not among what susynth

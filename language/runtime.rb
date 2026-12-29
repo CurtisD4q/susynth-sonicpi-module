@@ -1496,9 +1496,8 @@ $__sfz = {}
 def __sfz_use(file)
   raise ArgumentError, "use_synth :sfz needs its instrument: use_synth :sfz, file: \"~/sounds/piano.sfz\"" unless file.is_a?(String) && !file.strip.empty?
   path = file.strip
-  id = ($__sfz[path] ||= $__sfz.size + 1)
-  __emit("zl", path, { id: id })
-  id
+  __undone("sfz", "synth :sfz is silent here: an instrument is given to a loop in a comment, as # NAME plays sfz #{File.basename(path, ".*")}")
+  $__sfz[path] ||= $__sfz.size + 1
 end
 
 def use_synth(s, file: nil, &blk)
@@ -2713,25 +2712,10 @@ def bus(name, fx = nil, plugin: nil, preset: nil, sidechain: nil, **opts)
     raise ArgumentError, "bus :#{key} needs an effect the first time: bus :#{key}, :reverb or bus :#{key}, plugin: \"name\""
   end
   if b && b[:fx] != fxname # another effect under the same name: the old one goes
-    __fx_emit("c", b[:fx], { id: b[:id], fx: 1, kill: 1 })
     b = nil
   end
   b ||= $__buses[key] = { id: __node_id, fx: fxname }
-  num = {}
-  opts.each do |k, v|
-    v = v ? 1 : 0 if v == true || v == false
-    raise ArgumentError, "bus :#{key}'s #{k}: is a number, not #{v.inspect}" unless v.is_a?(Numeric)
-    num[plugin && !PLUGIN_FX_OPTS.include?(k.to_sym) ? :"q_#{__plugin_key(k)}" : k.to_sym] = v.to_f
-  end
-  sent = fxname
-  if sidechain
-    if fxname == "compressor" || plugin
-      sent = "#{fxname}\x1f#{__sidechain_name(sidechain)}"
-    else
-      __warn_once("scb#{fxname}", "sidechain: is for a :compressor bus or a plug-in with a sidechain input; :#{fxname} takes no notice of it")
-    end
-  end
-  __fx_emit("fb", sent, { id: b[:id], bpm: __ctx[:bpm].to_f }.merge(num))
+  __undone("bus", "bus and send do nothing here: a bus is made in a comment, as # bus #{key} #{fxname}, and # NAME sends 0.3 to #{key} sends a loop to it")
   key.to_sym
 end
 
