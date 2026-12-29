@@ -67,6 +67,7 @@ class SusynthThread
   # how often it has changed each sound since it last slept (__change_at)
   attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
+  attr_accessor :sounded # whether a loop has played anything in its round
   attr_accessor :good_len # how long the last round of a loop that worked was: [seconds, beats]
   attr_accessor :quiet_round # a loop that tells nobody of its rounds (auto_cue: false)
   attr_accessor :fx, :last_ctx # last_ctx is what is set above a loop in the newest run, and block_ctx in the one it began in
@@ -820,7 +821,7 @@ def __loop_body(me, opts)
       __cue("/live_loop/#{__segment(me.name)}", [].freeze, ROUND)
       me.told += 1
     end
-    me.slept = false
+    me.slept = me.sounded = false
     begin
       me.gave = me.block.call(me.gave)
       raise "did not sleep: add a sleep inside the loop" unless me.slept
@@ -861,7 +862,8 @@ def __fx_round(fx) = fx ? __fx_round(fx.into) + [[fx.name, fx.set]] : []
 
 # __loop_fallback keeps a loop playing when a new version of it fails: the old
 # version carries on if it has not handed over yet, otherwise the last version
-# that worked is back where its next round would begin. A version that has worked
+# that worked is back where its next round would begin; or at once, for this very round,
+# where nothing of it had sounded or slept. A version that has worked
 # before and now fails stops, as it always did: starting it again would fail again.
 def __loop_fallback(me)
   key = [me.deck, me.name]
@@ -876,6 +878,11 @@ def __loop_fallback(me)
   gb = me.good_block
   return if gb.nil? || gb.equal?(me.block) || me.pass_start.nil?
   at, beat = me.pass_start, me.pass_beat
+  if !me.sounded && !me.slept
+    fb = __loop_again(me, gb, me.good_run, at, beat, me.good_ctx, me.pass_ticks, me.pass_rng)
+    fb.told, fb.gave = me.pass_told, me.pass_gave
+    return __said(":#{me.name} went back to the version that worked")
+  end
   if me.good_len && me.good_len[0] > 1e-6
     rounds = [((me.time - at) / me.good_len[0] - 1e-6).ceil, 1].max
     at, beat = at + rounds * me.good_len[0], beat + rounds * me.good_len[1]
@@ -2017,6 +2024,7 @@ def __emit(kind, name, o, delay = 0.0)
   l = caller_locations(2, 1)&.first
   line = l && l.path == "buffer" ? l.lineno : __buffer_line(caller_locations(2, 12))
   return if __silent?(th)
+  th.sounded = true
   __event(kind, name, o, th, line, delay)
 end
 

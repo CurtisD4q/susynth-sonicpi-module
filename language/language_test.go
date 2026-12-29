@@ -285,6 +285,7 @@ func TestALoopChangesAsItsRoundEnds(t *testing.T) {
 		{"the tempo above it", two(60, 61), []then{{0.5, "use_bpm 120\n" + two(70, 71)}}, 4, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 120", "1 a beep 61", "2 a beep 70", "2.5 a beep 71", "3 a beep 70", "3.5 a beep 71"}},
 		{"a loop that is gone", two(60, 61) + "live_loop :b do\n  play 40\n  sleep 1\nend", []then{{0.5, two(60, 61)}}, 3, []string{"0 tempo 60", "0 a beep 60", "0 b beep 40", "0.5 tempo 60", "1 a beep 61", "2 a beep 60"}},
 		{"what plays outside a loop", "4.times { play 60; sleep 1 }", []then{{1.5, "4.times { play 70; sleep 1 }"}}, 4, []string{"0 tempo 60", "0 main beep 60", "1 main beep 60", "1.5 tempo 60", "1.5 main beep 70", "2.5 main beep 70", "3.5 main beep 70"}},
+		{"a new one that goes wrong at once", two(60, 61), []then{{0.5, "live_loop :a do\n  nil.sing\n  play 70\n  sleep 1\nend"}}, 5, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 60", "1 a beep 61", "2 a mistake: live_loop :a: NoMethodError: undefined method 'sing' for nil", "2 a said: :a went back to the version that worked", "2 a beep 60", "3 a beep 61", "4 a beep 60"}},
 		{"a new one that goes wrong", two(60, 61), []then{{0.5, "live_loop :a do\n  play 70\n  sleep 1\n  nil.sing\nend"}}, 6, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 60", "1 a beep 61", "2 a beep 70", "3 a mistake: live_loop :a: NoMethodError: undefined method 'sing' for nil", "3 a said: :a went back to the version that worked", "4 a beep 60", "5 a beep 61"}},
 	} {
 		r := open(t)
