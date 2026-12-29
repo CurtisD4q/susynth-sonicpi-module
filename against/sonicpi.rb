@@ -70,8 +70,7 @@ $stdout.reopen(File::NULL)
 require ROOT + "app/server/ruby/core"
 %w[runtime lang/core lang/midi event_history thread_id lang/western_theory lang/sound].each { |f| require ROOT + "app/server/ruby/lib/sonicpi/" + f }
 include SonicPi::Util
-NAMES = File.read(ARGV.fetch(1)).lines.reject { |l| l.start_with?("#") }.map(&:chomp)
-DUR = NAMES[2].split(",").to_h { |x| n, d = x.split("="); [n, d.to_f] }
+DUR = File.read(ARGV.fetch(1)).lines.last.chomp.split(",").to_h { |x| n, d = x.split("="); [n, Float(d)] } # the samples and their lengths
 $ev = []; $evm = Mutex.new
 def rec(t, h) = $evm.synchronize { $ev << { t: (t.to_f - Clock::BASE).round(5) }.merge(h) }
 module SonicPi
@@ -80,7 +79,7 @@ module SonicPi
     def initialize(id, path, name, dur = nil) = (@id, @path, @name, @dur, @slices, @sem = id, path, name, dur, {}, Mutex.new)
     def to_i = @id
     def to_f = @id.to_f
-    def duration = @dur || DUR[@name] || 1.0
+    def duration = @dur || DUR.fetch(@name)
     def num_chans = 2
     def num_frames = (duration * 44100).to_i
     def sample_rate = 44100
