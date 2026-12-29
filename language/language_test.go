@@ -60,8 +60,10 @@ func plays(t *testing.T, r reader, to float64) []string {
 	}
 }
 
+// run runs a set at a beat a second, which these tests count in, but for what the set itself says.
 func run(t *testing.T, r reader, x lang.Run) []lang.Mistake {
 	t.Helper()
+	x.Code = "use_bpm 60; " + x.Code
 	m, err := r.Run(x)
 	if err != nil {
 		t.Fatalf("%v, of\n%s", err, x.Code)
@@ -79,15 +81,15 @@ func same(t *testing.T, what string, got, want []string) {
 func TestASetIsRead(t *testing.T) {
 	r := open(t)
 	for _, c := range []struct{ code, parts, comments, more string }{
-		{"play 60", "main 1-1", "", "tempo 60"},
+		{"play 60", "main 1-1", "", "tempo 120"},
 		{"use_bpm 120\nuse_synth :saw\n", "", "", "tempo 120"},
-		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 60, bd_haus"},
-		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 60"},
-		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 60"},
-		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 60"},
-		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 60"},
-		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 60"},
-		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 60"},
+		{"# one\nlive_loop :a do\n  # two\n  sample :bd_haus\n  sleep 1\nend\n\nplay 1\nplay 2\nlive_loop :b do sleep 1 end\n", "a 2-6, main 8-9, b 10-10", "1 one, 3 two", "tempo 120, bd_haus"},
+		{"in_thread name: :named do\n  sleep 1\nend\nin_thread do\n  play 1\nend\nlive_loop(:x, sync: :y) { sleep 1 }\n", "named 1-3, main 4-5, x 7-7", "", "tempo 120"},
+		{"live_loop :out do\n  play 1\n  live_loop :in do\n    sleep 1\n  end\n  sleep 1\nend\n", "out 1-2, in 3-5", "", "tempo 120"},
+		{"live_loop :a do\n sleep 1\nend\nlive_loop :a do\n sleep 2\nend\n", "a 4-6", "", "tempo 120"},
+		{"x = <<~T\n  # not a comment\nT\n# a comment\nputs \"# nor this\"", "", "4 a comment", "tempo 120"},
+		{"live_loop :\"a b\" do\n  play \"#{1 + 1}\".to_i\n  sleep 1\nend", "a b 1-4", "", "tempo 120"},
+		{"with_fx :echo do\n  live_loop :far do\n    sleep 1\n  end\nend", "far 2-4", "", "tempo 120"},
 		// as it is typed: what Ruby cannot read still has its loops
 		{"use_bpm 90\nlive_loop :a do\n  play 60,\n  sleep 1\n\nlive_loop :b do\n  sleep 1\nend\n", "a 2-4, b 6-7", "", "tempo 90, 4 wrong"},
 	} {
@@ -129,6 +131,12 @@ func TestWhatIsNotHereIsSaid(t *testing.T) {
 		"1 true the synth :piano isn't in this module; it is silent",
 		"3 true the sample :bd_haus isn't in this module; it is silent",
 	})
+	// that these are Sonic Pi's, and no fault of the set's, is said beside the words, and of a name that is nobody's not
+	run(t, r, lang.Run{Code: set + "\nsample :nosuch\nsynth :nobody", Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	if n, all := strings.Count(string(*r.raw), `"Absent":true`), strings.Count(string(*r.raw), `"Warning":true`); n != 2 || all != 4 {
+		t.Errorf("%d of %d are said to be absent: %s", n, all, *r.raw)
+	}
+	run(t, r, lang.Run{Code: set, Afresh: true, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
 	var said, notes []string
 	for _, e := range plays(t, r, 2) {
 		if strings.Contains(e, "isn't in") {
@@ -143,6 +151,11 @@ func TestWhatIsNotHereIsSaid(t *testing.T) {
 	if len(notes) != 7 {
 		t.Errorf("%d notes: %q", len(notes), notes)
 	}
+	// what a comment does in susynth is said to be one's, and the set plays on
+	run(t, r, lang.Run{Code: "bus :rep, :echo, phase: 0.5\nbus :rep, :reverb\nsend :rep, 0.4\nplay 60\nuse_synth :sfz, file: \"~/x/piano.sfz\"\nplay 61", At: 2, Afresh: true, Voices: []string{"beep"}})
+	same(t, "a bus, and an instrument", plays(t, r, 4), []string{"2 tempo 60",
+		"2 main said: bus and send do nothing here: a bus is made in a comment, as # bus rep echo, and # NAME sends 0.3 to rep sends a loop to it", "2 main beep 60",
+		"2 main said: synth :sfz is silent here: an instrument is given to a loop in a comment, as # NAME plays sfz piano", "2 main sfz 61"})
 }
 
 // A mistake is said where it is, and what is not heard yet is said too.
@@ -269,7 +282,6 @@ func TestWhatRunsOnIsStopped(t *testing.T) {
 		"until, for and begin":       {"live_loop :a do\n  x = 0\n  begin; x += 1; end until x > 5\n  for y in 1..3 do x += y end\n  raise 'twelve' if x == 12\nend", "twelve"},
 		"for ever":                   {"live_loop :a do\n  for y in 1..Float::INFINITY do\n  end\nend", "did not sleep"},
 		"sleep 0":                    {"live_loop :a do\n  sleep 0\nend", "did not sleep"},
-		"two that wake each other":   {"live_loop :a do\n  cue :x\n  sync :y\nend\nlive_loop :b do\n  cue :y\n  sync :x\nend", "did not sleep"},
 		"900 MB in a text":           {"live_loop :a do\n  x = 'a' * 900_000_000\n  sleep 1\nend", "memory is full"},
 		"a list with no end":         {"live_loop :a do\n  x = []\n  loop { x << 1 }\nend", "did not sleep"},
 		"a thread each millisecond":  {"live_loop :a do\n  in_thread { sleep 999 }\n  sleep 0.001\nend", "more than 300 threads"},
@@ -569,6 +581,52 @@ func TestWhatASynthHasOfItsOwn(t *testing.T) {
 	}
 }
 
+// What goes by a sample's length goes by that of the person's own file, as it was when the set was run, also where
+// it has the name of a sample of Sonic Pi's.
+func TestHowLongTheirOwnSamplesAre(t *testing.T) {
+	r := open(t)
+	const set = "use_bpm 120\nsample :mine, beat_stretch: 2\nsample :bd_tek, beat_stretch: 2\nsample :bd_zum, beat_stretch: 2\nsample :mine, pitch_stretch: 2\nsample :mine, slice: 1, num_slices: 4\nputs sample_duration(:mine), sample_duration(:mine, rate: 2)\nsample :odd, beat_stretch: 2\nputs sample_duration(:mine, beat_stretch: 3)"
+	for i, long := range []float64{3, 5} {
+		at := float64(i)
+		run(t, r, lang.Run{Code: set, At: at, Afresh: true, Samples: []string{"mine", "bd_tek", "odd", "bd_tek", "bd_zum"}, Lengths: []float64{long, 8, 0}})
+		g, err := r.Until(at+1, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rates, starts, pitches []float64
+		var said []string
+		for _, e := range g.Events {
+			if e.Kind == lang.EventSaid {
+				said = append(said, e.Text)
+			}
+			if e.Kind != lang.EventNote {
+				continue
+			}
+			o := map[string]float64{"start": 0, "finish": 1}
+			for _, x := range e.Options {
+				o[x.Name] = x.Value
+			}
+			rates, starts, pitches = append(rates, o["rate"]), append(starts, o["start"], o["finish"]), append(pitches, o["pitch"])
+		}
+		// two beats at 120 are a second, and bd_zum lasts 0.13159
+		want := []float64{long, 8, 0.13159, long, 1, 1}
+		if len(rates) != len(want) {
+			t.Fatalf("%d samples, and not %d: %v", len(rates), len(want), said)
+		}
+		for k := range want {
+			if math.Abs(rates[k]-want[k]) > 1e-5 {
+				t.Errorf("%v s: sample %d plays at %v, and not %v", long, k, rates[k], want[k])
+			}
+		}
+		if math.Abs(pitches[3]+12*math.Log2(long)) > 1e-3 || starts[8] != 0.25 || starts[9] != 0.5 {
+			t.Errorf("%v s: pitch_stretch: moves the pitch by %v, and a slice is from %v to %v", long, pitches[3], starts[8], starts[9])
+		}
+		if len(said) != 3 || said[0] != fmt.Sprintf("%.1f %.1f", 2*long, long) || !strings.Contains(said[1], "how long the sample :odd is") || said[2] != "3.0" {
+			t.Errorf("%v s: it says %q", long, said)
+		}
+	}
+}
+
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
@@ -589,13 +647,213 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 ||
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-5 ||
 		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}
 	// 0 would be a note that does not say how hard it is played
 	if o := of(soft); soft.Level != 0.001 || o["amp"] != 0 {
 		t.Errorf("a silent note: %+v", soft)
+	}
+}
+
+// A set that gives no tempo is at 120, as in Sonic Pi from 5.1 on, and so is all that goes by the
+// tempo: a thread, a loop, an effect, a sample that is fitted to beats.
+func TestTheTempo(t *testing.T) {
+	r := open(t)
+	const set = `in_thread { sleep 1; play 61, release: 1 }
+live_loop(:a) { sample :break, beat_stretch: 4; sleep 2; stop }
+puts current_bpm, rt(1), bt(1), sample_duration(:break), current_beat_duration, current_bpm_mode
+sleep 3
+puts beat, vt`
+	if _, err := r.Run(lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break"}, Lengths: []float64{4}}); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for upTo := 0.0; upTo < 3; {
+		g, err := r.Until(3, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			line := fmt.Sprint(e.At, " ", e.Kind, " ", e.Voice, e.Text, " ", e.Tempo)
+			for _, o := range e.Options {
+				if o.Name == "release" || o.Name == "rate" {
+					line += fmt.Sprint(" ", o.Name, " ", o.Value)
+				}
+			}
+			got = append(got, line)
+		}
+	}
+	same(t, "none given", got, []string{"0 tempo  120", "0 said 120.0 2.0 0.5 8.0 0.5 :link 0", "0 note break 0 rate 2", "0.5 note beep 0 release 0.5", "1.5 said 3.0 1.5 0"})
+}
+
+// What is set within a density, or after use_bpm_mul, is what it says: the tempo that
+// comes back is not multiplied again. Both go for the times of a sound as well.
+func TestTheTempoWithinADensity(t *testing.T) {
+	for _, c := range []struct {
+		code string
+		want []string
+	}{
+		{"density 2 do |i|\n  with_bpm(60) { play 60 + i; sleep 1 }\n  puts current_bpm\n  sleep 1\nend\nputs current_bpm, beat", []string{"0 main beep 60", "0.5 main said: 120.0", "1 main beep 61", "1.5 main said: 120.0", "2 main said: 60.0 2.0"}},
+		{"use_bpm_mul 2\nwith_bpm(30) { play 60; sleep 1 }\nplay 61\nsleep 1\nuse_bpm 30\nplay 62\nsleep 1\nputs current_bpm", []string{"0 main beep 60", "1 main beep 61", "1.5 tempo 60", "1.5 main beep 62", "2.5 main said: 60.0"}},
+		{"with_bpm_mul 0.5 do\n  sync :go\n  play 60\n  sleep 1\n  puts current_bpm\nend\nputs current_bpm", []string{"1 main beep 60", "3 main said: 30.0", "3 main said: 60.0"}},
+		{"density 2 do\n  in_thread { sleep 1; play 70; puts current_bpm }\nend", []string{"0.5 main beep 70", "0.5 main said: 120.0", "0.5 main beep 70", "0.5 main said: 120.0"}},
+		{"[1, 2].each { |i| density(2) { sleep 1; break } }\nputs current_bpm", []string{"1 main said: 60.0"}},
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: "in_thread { sleep 1; cue :go }\n" + c.code})
+		same(t, c.code, plays(t, r, 4)[1:], c.want)
+	}
+}
+
+// sync_bpm takes the tempo of what gave the cue; one from outside has the set's own.
+func TestTheTempoOfACue(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `use_bpm 90
+in_thread { use_bpm 40; sync_bpm :fast; puts current_bpm, beat; sleep 2; play 60 }
+in_thread(sync_bpm: :fast) { puts current_bpm }
+live_loop(:l, sync_bpm: :fast) { puts current_bpm; stop }
+in_thread { use_bpm 40; sync :fast; puts current_bpm, beat }
+in_thread { use_bpm 40; sync_bpm "/go"; puts current_bpm }
+in_thread { use_bpm 240; sleep 4; cue :fast }`})
+	if err := r.Came(lang.Came{At: 2, Kind: lang.CameCue, Name: "/go"}); err != nil {
+		t.Fatal(err)
+	}
+	same(t, "cues", plays(t, r, 3)[1:], []string{"1 main said: 240.0 4.0", "1 main said: 240.0", "1 l said: 240.0", "1 main said: 40.0 4.0", "1.5 main beep 60", "2 main said: 90.0"})
+}
+
+// A block of three, and what is read at the end of a ring; tuplets in the time of a beat.
+func TestWhatSonicPiMended(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `time_warp([0, 0.5], [7, 8]) { |d, x, i| puts d, x, i }
+puts (ring 1, 2, 3, 4, 5)[2..3], (ring 1, 2, 3).take_last(3), (ring 1, 2, 3).take_last(9), (ring 1, 2, 3).take_last(2), (ring 1, 2, 3).take(-2), (ring 1, 2, 3).drop_last
+tuplets([60, [61, 62], [63, 64, 65]], swing: 0.1) { |n| play n }`})
+	same(t, "words", plays(t, r, 4)[1:], []string{"0 main said: 0 7 0", "0 main said: (ring 3, 4) (ring 1, 2, 3) (ring 1, 2, 3) (ring 2, 3) (ring 3, 2) (ring 1, 2)",
+		"0 main beep 60", "0.5 main said: 0.5 8 1", "1 main beep 61", "1.6 main beep 62", "2 main beep 63", "2.333 main beep 64", "2.667 main beep 65"})
+}
+
+// said is a set's sounds with the options named, and what it prints.
+func said(t *testing.T, code string, to float64, options ...string) (out []string) {
+	t.Helper()
+	r := open(t)
+	run(t, r, lang.Run{Code: code, Voices: []string{"beep", "saw"}, Samples: []string{"break"}, Lengths: []float64{4}})
+	for upTo := 0.0; upTo < to; {
+		g, err := r.Until(to, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upTo = g.UpTo
+		for _, e := range g.Events {
+			if e.Kind == lang.EventTempo {
+				continue
+			}
+			line := fmt.Sprintf("%v %s%s", math.Round(e.At*1000)/1000, e.Voice, e.Text)
+			if e.Kind == lang.EventNote && e.Drum == "" {
+				line += fmt.Sprint(" ", e.Pitch)
+			}
+			for _, o := range e.Options {
+				if slices.Contains(options, o.Name) || e.Kind == lang.EventChange {
+					line += fmt.Sprintf(" %s=%v", o.Name, math.Round(o.Value*1000)/1000)
+				}
+			}
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+// Each is as Sonic Pi's own code has it (lang/sound.rb, lang/core.rb, lang/western_theory.rb and core.rb at 68a38d0).
+func TestTheWordsOfSonicPi(t *testing.T) {
+	envelope := []string{"attack", "decay", "sustain", "release"}
+	for _, c := range []struct {
+		what, code string
+		to         float64
+		options    []string
+		want       []string
+	}{
+		{"a pattern is held up to the next note", "play_pattern [60, 62]\nplay_pattern_timed [60, 62, 64], [0.5, 0.25], cutoff: 80", 4, envelope, []string{"0 beep 60 sustain=1 release=1", "1 beep 62 sustain=1 release=1", "2 beep 60 sustain=0.5 release=1", "2.5 beep 62 sustain=0.25 release=1", "2.75 beep 64 sustain=0.5 release=1"}},
+		{"or as long as that with its fades", "play_pattern_timed [60, 62], 0.5, release: 0.1\nplay_pattern_timed [60], 1, { attack: 0.2 }\nplay_pattern_timed [60], 1, sustain: 0.3\nplay_pattern_timed [60, 61, 62], 0.1, amp: [1, 0.5], release: 0.05", 4, append(envelope, "amp"), []string{"0 beep 60 amp=1 sustain=0.4 release=0.1", "0.5 beep 62 amp=1 sustain=0.4 release=0.1", "1 beep 60 amp=1 attack=0.2 sustain=0 release=1", "2 beep 60 amp=1 sustain=0.3 release=1", "3 beep 60 amp=1 sustain=0.05 release=0.05", "3.1 beep 61 amp=0.5 sustain=0.05 release=0.05", "3.2 beep 62 amp=1 sustain=0.05 release=0.05"}},
+		{"duration", "play 60, duration: 2\nplay 60, duration: 2, attack: 0.5, release: 0.1\nplay 60, duration: 0.5\nplay 60, duration: 3, sustain: 1\nsample :break, duration: 2, release: 0.5\nsample :break, release: nil", 1, envelope, []string{"0 beep 60 sustain=1 release=1", "0 beep 60 attack=0.5 sustain=1.4 release=0.1", "0 beep 60 sustain=0 release=1", "0 beep 60 sustain=1 release=1", "0 break sustain=1.5 release=0.5", "0 break"}},
+		{"a chord shares its level", "play [60, 64, 67, :r]\nplay chord(:c4, :major), amp: 1.5\nsynth :saw, notes: [60, 62]", 1, []string{"amp"}, []string{"0 beep 60 amp=0.25", "0 beep 64 amp=0.25", "0 beep 67 amp=0.25", "0 beep 60 amp=0.5", "0 beep 64 amp=0.5", "0 beep 67 amp=0.5", "0 saw 60 amp=0.5", "0 saw 62 amp=0.5"}},
+		{"a chord is changed to another", "c = play [60, 64, 67], amp: 3\nsleep 1\ncontrol c, notes: [50, 52], amp: 1.5\ncontrol c, note: 40\ncontrol c, amp: 2", 2, nil, []string{"0 beep 60", "0 beep 64", "0 beep 67", "1.005  amp=0.5 note=50", "1.005  amp=0.5 note=52", "1.005  amp=0.5 note=50", "1.01  note=40", "1.01  note=40", "1.01  note=40", "1.015  amp=2", "1.015  amp=2", "1.015  amp=2"}},
+		{"the last sound is changed", "play 60\nsleep 1\ncontrol note: 62\nplay(70) { |s| sleep 1; control s, note: 71 }\nsleep 0.5\nplay 50", 3, nil, []string{"0 beep 60", "1 beep 70", "1.005  note=62", "1.5 beep 50", "2.005  note=71"}},
+		{"every option is told", "synth :saw, note: 60, note_slide: 1, note_slide_shape: 3, note_slide_curve: 2, phase_offset: 0.5, amp_slide_shape: 5", 1,
+			[]string{"note_slide", "note_slide_shape", "note_slide_curve", "phase_offset", "amp_slide_shape"}, []string{"0 saw 60 note_slide=1 note_slide_shape=3 note_slide_curve=2 phase_offset=0.5 amp_slide_shape=5"}},
+		{"degrees", "puts chord_degree(:i, :c4, :major), chord_degree(6, :c4, :major, 7), chord_degree(:ix, :c4, :major, 3), chord_degree(1, :c4, :major, 3, invert: 1)\nputs degree(:aiv, :c4, :major), degree(:ix, :c4, :major), degree('3', :c4, :minor), degree('dd5', :c4, :major), chord_invert([60, 64, 67], -1), note(:c4, octave: 2)", 1, nil, []string{"0 (ring 60, 64, 67, 71) (ring 69, 72, 76, 79, 83, 86, 89) (ring 74, 77, 81) (ring 64, 67, 72)", "0 66 74 63 65 (ring 55, 60, 64) 36"}},
+		{"what is made of a ring", "r = (ring 1, 2, 3)\nputs r.map { |x| x * 2 }, r.map { |x| x }[4], r.select(&:odd?), r + 1, r * 2, r.reflect(2), r.mirror(2), (ramp 1, 2).map { |x| x }[9]\nputs [:c4, :e4, nil].ring.invert_around(:c4), r.sort_by { |x| -x }, r.take(5), r.empty?", 1, nil, []string{"0 (ring 2, 4, 6) 2 (ring 1, 3) (ring 2.0, 3.0, 4.0) (ring 1, 2, 3, 1, 2, 3) (ring 1, 2, 3, 2, 1, 2, 3, 2, 1) (ring 1, 2, 3, 3, 2, 1, 1, 2, 3, 3, 2, 1) 2", "0 (ring 60, 56, nil) (ring 3, 2, 1) (ring 1, 2, 3, 1, 2) false"}},
+		{"a loop is given what it gave", "live_loop :a, init: 5 do |x|\n  puts x\n  sleep 1\n  x * 2\nend\nlive_loop(:b, auto_cue: false) { |x| puts x; sleep 2 }\nin_thread { sync :b; puts :never }", 2.5, nil, []string{"0 5", "0 0", "1 10", "2 20", "2 nil"}},
+		{"swing", "4.times { with_swing(shift: 0.1, pulse: 2) { play 60 }; sleep 0.25 }\nwith_swing(0.2, 1, :other) { play 61 }", 2, nil, []string{"0.1 beep 60", "0.25 beep 60", "0.6 beep 60", "0.75 beep 60", "1.2 beep 61"}},
+		{"settings", "use_cent_tuning 50\nplay 60\nuse_arg_bpm_scaling false\nwith_bpm(120) { play 60, release: 1; puts sample_duration(:break) }\nclear\nplay 60\nset_control_delta! 0.1\ns = play 60\ncontrol s, note: 61\nin_thread { use_synth :saw; reset; play 63 }", 1, envelope, []string{"0 beep 60.5 release=1", "0 beep 60.5 release=1", "0 4.0", "0 beep 60 release=0.5", "0 beep 60 release=0.5", "0 beep 63 release=0.5", "0.1  note=61"}},
+		{"tunings", "use_tuning :just, :c\nplay :e4\nplay 64.5\nwith_tuning(:equal) { play :e4 }\nset_cent_tuning! 100\nwith_tuning(:equal) { play :e4 }", 1, nil, []string{"0 beep 63.86313713864835", "0 beep 64.43080571598863", "0 beep 64", "0 beep 65"}},
+		{"a level before the compressor", "sample :break, pre_amp: 3, amp: 2, compress: 1", 1, []string{"amp", "pre_amp"}, []string{"0 break amp=2 pre_amp=3"}},
+		{"how long a block goes on", "puts \"\u00e9\", block_slept? { sleep 1 }, block_slept? { play 60 }, block_duration { with_bpm(120) { sleep 1 } }", 2, nil, []string{"1 beep 60", `1.5 "é" true false 0.5`}},
+		{"ticks", "tick_set 5\nputs tick, look, tick(offset: 10), tick, look(offset: 1), (ring :a, :b, :c).tick(:x, step: 2), (ring :a, :b, :c).look(:x, offset: 1)", 1, nil, []string{"0 5 5 16 7 8 :b :c"}},
+		{"on:", "with_fx(:echo, on: false) { play 60 }\nwith_fx(:none) { play 61 }\nplay 62, on: 0\nplay 63, on: -> { true }\nsample :break, on: nil", 1, nil, []string{"0 beep 60", "0 beep 61", "0 beep 63"}},
+		{"a sample that is picked", "3.times { sample :break, slice: ->(l) { l[2] } }\nsample :break, slice: pick\nsample(/BRE/i)\nsample \"bre\", 1\nsample(/x$/)", 1, []string{"start", "finish"}, []string{"0 break start=0.125 finish=0.188", "0 break start=0.125 finish=0.188", "0 break start=0.125 finish=0.188", "0 what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 break start=0.688 finish=0.75", "0 break", "0 the sample :loop_breakbeat isn't in this module; it is silent", "0 loop_breakbeat", "0 no sample matches /x$/; it is skipped"}},
+		{"ranges", "puts range(1, 5), range(0, 1, step: 0.3), range(5, 1, 2), range(1, 3, inclusive: true), range(1, 1), line(0, 4, steps: 5, inclusive: true), line(60, 60)", 1, nil, []string{"0 (ring 1.0, 2.0, 3.0, 4.0) (ring 0.0, 0.3, 0.6, 0.9) (ring 5.0, 3.0) (ring 1.0, 2.0, 3.0) (ring) (ring 0.0, 1.0, 2.0, 3.0, 4.0) (ring)"}},
+		{"a loop in a density", "density 2 do\n  live_loop(:a) { play 60; sleep 1 }\nend", 1, []string{"release"}, []string{"0 beep 60 release=0.5", "0.5 beep 60 release=0.5"}},
+		{"what is made once", "defonce(:x) { use_synth :saw; sleep 2; 5 }\nplay 60 + x\ndefonce(:x) { 6 }\nplay 60 + x", 1, nil, []string{"0 beep 65", "0 beep 65"}},
+		{"a sound that is held", "s = play 60, sustain: 3\nwith_bpm(120) { s = play 61, sustain: 3 }\nputs s.args[:sustain], s.args[:note]\nkill s\ncontrol s, note: 70", 1, nil, []string{"0 beep 60", "0 beep 61", "0 1.5 61.0", "0.005  kill=1"}},
+		{"out of its range", "2.times { play 60, pan: 2 }\nsample :break, rate: 0.5, start: 2\nwith_fx(:reverb, room: 1.5) { |f| control f, mix: -1 }\ns = play 61\ncontrol s, attack: 1\nwith_arg_checks(false) { play 60, pan: 3, res: 1 }", 1, nil, []string{"0 pan: 2 for :beep is out of its range, which is from -1 to 1. Sonic Pi ends the loop there; here it plays on", "0 beep 60", "0 beep 60", "0 start: 2 for the sample break is out of its range, which is from 0 to 1. Sonic Pi ends the loop there; here it plays on", "0 break", "0 room: 1.5 for the effect :reverb is out of its range, which is from 0 to 1. Sonic Pi ends the loop there; here it plays on", "0 reverb", "0 mix: -1.0 for the effect :reverb is out of its range, which is from 0 to 1. Sonic Pi ends the loop there; here it plays on", "0 ", "0 beep 61", "0 attack: of :beep cannot be changed while it sounds. Sonic Pi ends the loop there; here it plays on", "0 beep 60", "0.005  mix=-1", "0.005  attack=1"}},
+		{"and refused", "use_arg_checks true\nplay 60, amp_slide: -1", 1, nil, []string{"0 ArgumentError: amp_slide: -1 for :beep is out of its range, which is 0 or above"}},
+		{"what is not here", "use_bpm :midi, 'x', quantum: 8\nputs sample_buffer(:break).onset_slices[0][:finish], sample_buffer(:break).slices(4)[1][:start]\nplay 60", 1, nil, []string{"0 the tempo of a MIDI clock (use_bpm :midi) is not followed here: the set's own goes on", "0 onset: and onset_slices are not here: where the beats of a sample are is not worked out", "0 1.0 0.25", "0 beep 60"}},
+	} {
+		same(t, c.what, said(t, c.code, c.to, c.options...), c.want)
+	}
+}
+
+// Which cue a sync hears, of those at one time as well, is as Sonic Pi has it (cueevent.rb): a loop's round is
+// before all else of its time, so what comes to a sync then waits for the next one; then by who was started first.
+// Each of these sets was played by Sonic Pi's own code too, and gave the same.
+func TestWhichCueIsHeard(t *testing.T) {
+	for _, c := range []struct {
+		what, code string
+		to         float64
+		want       []string
+	}{
+		{"a loop's round", "live_loop(:a) { sleep 1 }\nlive_loop(:b) { sync :a; play 70 }", 2.5, []string{"1 b beep 70", "2 b beep 70"}},
+		{"the round of the time a thread comes to", "live_loop(:a) { sleep 1 }\nin_thread { sleep 1; sync :a; play 70 }", 2.5, []string{"2 main beep 70"}},
+		{"by who was started first", "in_thread { sleep 1; cue :x }\nin_thread { sleep 1; sync :x; play 60 }\nin_thread { sleep 1; sync :y; play 61 }\nin_thread { sleep 1; cue :y }", 2, []string{"1 main beep 61"}},
+		{"one's own", "in_thread { cue :x; sync :x; play 60 }\nsleep 2\ncue :x", 3, []string{"2 main beep 60"}},
+		{"one sent ahead", "in_thread { time_warp(0.5) { cue :x, 7 }; sleep 1; cue :x, 8 }\nin_thread { v = sync(:x); play 60 + v[0]; v = sync :x; play 60 + v[0] }", 2, []string{"0.5 main beep 67", "1 main beep 68"}},
+		{"one after another", "in_thread { sleep 1; cue :x, 1; cue :x, 2; cue :x, 3 }\nin_thread { 3.times { puts sync(:x) } }", 2, []string{"1 main said: [1]", "1 main said: [2]", "1 main said: [3]"}},
+		{"set and get", "in_thread { set :v, 5; sleep 1; set :v, 6; time_warp(0.5) { set :v, 7 } }\nin_thread { puts get[:v]; sleep 1; puts get(:v); sleep 0.25; puts get(:v); sleep 0.5; puts get(:v) }\nin_thread { sync :v; play 60 }\nputs get(:nix, 3), get[:v]", 2, []string{"0 main said: 3 nil", "0 main said: 5", "1 main said: 6", "1 main beep 60", "1.25 main said: 6", "1.75 main said: 7"}},
+		{"patterns", "in_thread { sleep 1; cue 'ab', 1; cue '/z/one', 2; cue :c3, 3 }\n['/cue/a*', '/z/{one,two}', '/cue/c[0-9]', '/cue/a?', '/**/one', 'ab'].each { |n| in_thread { v = sync n; puts n, v } }", 2, []string{`1 main said: "/cue/a*" [1]`, `1 main said: "/z/{one,two}" [2]`, `1 main said: "/cue/c[0-9]" [3]`, `1 main said: "/cue/a?" [1]`, `1 main said: "/**/one" [2]`, `1 main said: "ab" [1]`}},
+		{"values", "in_thread { sleep 1; cue :a; cue :b, 1, 2; cue :d, x: 3; cue :f, 64, amp: 1; set :e, [1, 2] }\nin_thread { puts sync(:a) }\nin_thread { puts sync(:b) }\nin_thread { puts sync(:d)[:x] }\nin_thread { puts sync(:e) }\nin_thread { puts sync(:f) }", 2, []string{"1 main said: []", "1 main said: [1, 2]", "1 main said: 3", "1 main said: [1, 2]", "1 main said: [64, {amp: 1}]"}},
+		{"two that wait for each other", "live_loop(:a) { cue :x; sync :y; play 60 }\nlive_loop(:b) { cue :y; sync :x; play 61 }", 2, []string{"0 a beep 60"}},
+		{"a loop that tells nobody", "live_loop(:a, auto_cue: false) { play 60; sleep 1 }\nin_thread { sync :a; play 70 }\nwait :b", 1.5, []string{"0 a beep 60", "1 a beep 60"}},
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: c.code})
+		same(t, c.what, plays(t, r, c.to)[1:], c.want)
+	}
+}
+
+// What is not here, and a word nobody knows, are said before the set is played.
+func TestWhatIsForeseen(t *testing.T) {
+	r := open(t)
+	for _, c := range []struct {
+		code string
+		want []string
+	}{
+		{"use_bpm :midi, 'x'\nlive_loop :a do\n  sync '/gamepad*/a'\n  sample :x, onset: 1\nend", []string{"1 true the tempo of a MIDI clock (use_bpm :midi) is not followed here: the set's own goes on", "3 true nothing comes in from a gamepad here: this waits for ever", "4 true onset: and onset_slices are not here: where the beats of a sample are is not worked out; the whole sample plays"}},
+		{"define(:mine) { play 60 }\ndef other = 1\nmine\nother\nplay notte\nplai 60\nx = 5\nplay x", []string{"5 true there is no word notte here: what comes to it ends with a mistake", "6 true there is no word plai here: what comes to it ends with a mistake"}},
+		{"class A\n  attr_reader :b\n  def c = b\nend\nnobody", nil},
+		{"use_synth :saw\nplay 60, pan: 2, amp: 0.5\nplay 60, res: 1.5\nsynth :tb303, wave: 5\nsample :break, rate: 0\nwith_fx(:echo, mix: 1.2) { }\nplay 60, cutoff: 120, pan: -1", []string{"2 true pan: 2 for a note is out of its range, which is from -1 to 1. Sonic Pi ends the loop there; here it plays on", "3 true res: 1.5 for a note is out of its range, which is below 1. Sonic Pi ends the loop there; here it plays on", "4 true wave: 5 for :tb303 is out of its range, which is one of 0, 1, 2. Sonic Pi ends the loop there; here it plays on", "5 true rate: 0 for a sample is out of its range, which is not 0. Sonic Pi ends the loop there; here it plays on", "6 true mix: 1.2 for the effect :echo is out of its range, which is from 0 to 1. Sonic Pi ends the loop there; here it plays on"}},
+		{"with_arg_checks(false) { play 60, pan: 2 }", nil},
+		{"play_chord [1]\nputs rand, line(1, 2), it\nloop { sleep 1 }\n[1].each { puts it }", nil},
+	} {
+		var got []string
+		h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: c.code})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range h.Mistakes {
+			got = append(got, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+		}
+		same(t, c.code, got, c.want)
 	}
 }
 
@@ -618,19 +876,30 @@ func TestASleepBelowZero(t *testing.T) {
 }
 
 // Where nothing in its text says that a set goes back, the first sound that does
-// is late, which is said, and there is room for the rest. Further back than there
-// is room for, a sound is late each time.
+// is late, which is said, and there is room for the rest. There is room for half
+// a second, as in Sonic Pi; further back than that a sound is late each time.
 func TestASleepBelowZeroThatIsNotSeen(t *testing.T) {
 	r := open(t)
 	run(t, r, lang.Run{Code: "back = 0 - 0.1\n3.times do\n  sleep 1\n  sleep back\n  play 60\nend"})
 	same(t, "not seen", plays(t, r, 4), []string{"0 tempo 60",
 		"1 main said: a sound is asked for 100 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
 		"1 main beep 60", "1.8 main beep 60", "2.7 main beep 60"})
+	// twice as far as there was room for: the second time there is more
 	r = open(t)
-	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.4\nplay 60\nsleep 0.5\nplay 61"})
+	run(t, r, lang.Run{Code: "back = 0 - 0.4\n3.times do\n  sleep 1\n  sleep back\n  play 60\nend"})
+	same(t, "far, and not seen", plays(t, r, 4), []string{"0 tempo 60",
+		"1 main said: a sound is asked for 400 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"1 main beep 60", "1.2 main beep 60", "1.8 main beep 60"})
+	for _, code := range []string{"sleep 1\nsleep -0.5\nplay 60\nsleep 0.6\nplay 61", "use_bpm 120\nsleep 2\nsleep -1\nplay 60\nsleep 1.2\nplay 61"} {
+		r = open(t)
+		run(t, r, lang.Run{Code: code})
+		same(t, "half a second", plays(t, r, 3)[1:], []string{"0.5 main beep 60", "1.1 main beep 61"})
+	}
+	r = open(t)
+	run(t, r, lang.Run{Code: "sleep 1\nsleep -0.7\nplay 60\nsleep 0.5\nplay 61"})
 	same(t, "too far", plays(t, r, 3), []string{"0 tempo 60",
-		"0.75 main said: a sound is asked for 150 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
-		"0.75 main beep 60", "1.1 main beep 61"})
+		"0.5 main said: a sound is asked for 200 ms before the time that has been played (a sleep or a time_warp below 0): it plays now",
+		"0.5 main beep 60", "0.8 main beep 61"})
 }
 
 // What is told of a set that goes back takes hold a quarter of a second after
@@ -704,8 +973,8 @@ func TestTheEffectsOfASet(t *testing.T) {
 			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
 		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
 			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},
-		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  sleep 0.5\n  kill s\nend", 4, []string{
-			"0 reverb 1 into 0", "0 main 60 into 1", "1 change 2 cutoff=90 note_slide=2 note=65", "1 change 1 mix=0.2 mix_slide=1", "2 change 2 kill=1", "2 effect-end 1"}},
+		{"changes", "use_bpm 30\nwith_fx :reverb do |r|\n  s = play 60, sustain: 4\n  sleep 0.5\n  control s, note: 65, note_slide: 1, cutoff: 90\n  control r, mix: 0.2, mix_slide: 0.5\n  control s, note: 70\n  sleep 0.5\n  kill s\nend", 4, []string{
+			"0 reverb 1 into 0", "0 main 60 into 1", "1.005 change 2 cutoff=90 note_slide=2 note=65", "1.005 change 1 mix=0.2 mix_slide=1", "1.01 change 2 note=70", "2 effect-end 1", "2.005 change 2 kill=1"}},
 		{"one that is none, and one that needs more", "with_fx :nosuch do\n  play 60\nend\nwith_fx :record do\n  play 61\nend", 1, []string{
 			"0 with_fx :nosuch isn't available in susynth; the block plays without it", "0 main 60 into 0",
 			"0 with_fx :record isn't available in susynth; the block plays without it", "0 main 61 into 0"}},
@@ -788,12 +1057,72 @@ func TestANameThatIsNobodysIsSilent(t *testing.T) {
 	same(t, "as it plays", plays(t, r, 1), []string{"0 tempo 60", "0 main said: there is no synth :nosynth: it is silent", "0 main mykick 60", "0 main beep 61"})
 }
 
+// A sample by its file's path is the person's own of that name in susynth's samples
+// folder, as susynth names a file. One that is not there is silent, and said: a sample
+// of Sonic Pi's that has the name does not stand in for it.
+func TestASampleByItsPath(t *testing.T) {
+	r := open(t)
+	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\My Break#2.FLAC\", 2\n" +
+		"2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nsample \"/x/samples\", \"kick\"\nsample \"/x/bd_tek.wav\"\n" +
+		"with_sample_bpm(\"/x/break.wav\") { puts current_bpm }\nwith_sample_bpm(\"/x/bd_tek.wav\") { puts current_bpm }\nplay 61"
+	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break", "my_break_sharp_2", "bd_tek"}, Lengths: []float64{2.5, 1}})
+	why := func(path, name string) string {
+		return `0 main said: sample "` + path + `": a set reads no files: put it in susynth's samples folder, and it plays as :` + name + ". It is silent"
+	}
+	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main my_break_sharp_2 60",
+		why("~/loops/nosuch.wav", "nosuch"), why("~/loops/", "loops"), why("/x/samples", "samples"), why("/x/bd_tek.wav", "bd_tek"),
+		"0 main said: 24.0", "0 main said: 60.0", "0 main beep 61"})
+	// a file in a folder of the samples folder, and names that susynth cannot give
+	r = open(t)
+	run(t, r, lang.Run{Code: "sample '/s/My Kicks/a.wav'\nsample '/s/Snare (1).wav'\nsample '/s/hat.v2.wav'\nsample :my_kicks, 1", Samples: []string{"my_kicks"}, Lengths: []float64{1}})
+	same(t, "names", plays(t, r, 1)[1:], []string{
+		`0 main said: sample "/s/My Kicks/a.wav": a set reads no files: susynth has the folder my_kicks as one sample, whose files are by their numbers: sample :my_kicks, 0 and so on. It is silent`,
+		`0 main said: sample "/s/Snare (1).wav": a set reads no files: put it in susynth's samples folder by a name it can take, as snare_1, and it plays as :snare_1. It is silent`,
+		`0 main said: sample "/s/hat.v2.wav": a set reads no files: put it in susynth's samples folder by a name it can take, as hat_v2, and it plays as :hat_v2. It is silent`,
+		"0 main my_kicks 60"})
+	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/My Break.wav'\nsample :break\nsample '/x', 'kick'\nuse_sample_bpm 'a/b.wav'\nsample '/s/hat.v2.wav'"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range h.Mistakes {
+		got = append(got, fmt.Sprintf("%d %v %s", m.Line, m.Warning, m.Text))
+	}
+	same(t, "foreseen", got, []string{
+		`1 true sample "/x/My Break.wav": a set reads no files. This plays the one named my_break in susynth's samples folder, and is silent where there is none`,
+		`3 true sample "/x": a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play`,
+		`4 true sample "a/b.wav": a set reads no files. This plays the one named b in susynth's samples folder, and is silent where there is none`,
+		`5 true sample "/s/hat.v2.wav": a set reads no files, and susynth can give no sample this name: put it in the samples folder by a name it can take, as hat_v2, and play :hat_v2`,
+	})
+}
+
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.
 func TestAsSonicPiDoes(t *testing.T) {
 	r := open(t)
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
-	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808",
-		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
+	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 :bd_808",
+		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", `0 main said: "abc" Symbol "zz"`, "0 main said: (ring 52, 55, 59) 72"})
+}
+
+// A list in brackets with its name first is one however it is written: with its bracket right behind a
+// word, its line ending anywhere, and texts in it.
+func TestAListInBrackets(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `play(ring
+  60, 64, 67).tick, release: 0.1
+play_chord(chord
+  :c4, :minor)
+play(
+  ring 72, 74).tick
+x = [1, 2].zip(ring # two
+  3, 4)
+puts x, (ring "a", "b, (ring c", 'd'), (knit "x", 2, "y", 1), (ring "one"), ( ring 5 ), "(ring 1, 2)"
+sample (ring "bd_tek", "elec_blip").tick
+(
+  ring 80, 81).each { |n| play n }`, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	same(t, "lists", plays(t, r, 1), []string{"0 tempo 60", "0 main beep 60", "0 main beep 60", "0 main beep 63", "0 main beep 67", "0 main beep 74",
+		`0 main said: [[1, 3], [2, 4]] (ring "a", "b, (ring c", "d") (ring "x", "x", "y") (ring "one") (ring 5) "(ring 1, 2)"`,
+		"0 main bd_tek 60", "0 main beep 80", "0 main beep 81"})
 }
 
 // Ruby's converters whose tables state no licence are not there, nor are the
@@ -812,10 +1141,10 @@ end
 	run(t, r, lang.Run{Code: `names = { "Big5" => "\u4e00", "Shift_JIS" => "\u4e00", "EUC-JP" => "\u4e00", "GB2312" => "\u4e00", "GBK" => "\u4e00", "EUC-KR" => "\u4e00", "GB18030" => "\u4e00", "UTF8-MAC" => "\u00e9", "ISO-8859-1" => "\u00e9", "UTF-16LE" => "\u4e00" }
 ` + try})
 	same(t, "as it is", plays(t, r, 1)[1:], []string{
-		"0 main said: Big5 ConverterNotFoundError", "0 main said: Shift_JIS ConverterNotFoundError", "0 main said: EUC-JP ConverterNotFoundError",
-		"0 main said: GB2312 ConverterNotFoundError", "0 main said: GBK ConverterNotFoundError", "0 main said: EUC-KR ConverterNotFoundError",
-		"0 main said: GB18030 ConverterNotFoundError", "0 main said: UTF8-MAC ConverterNotFoundError",
-		"0 main said: ISO-8859-1 converts", "0 main said: UTF-16LE converts",
+		`0 main said: "Big5 ConverterNotFoundError"`, `0 main said: "Shift_JIS ConverterNotFoundError"`, `0 main said: "EUC-JP ConverterNotFoundError"`,
+		`0 main said: "GB2312 ConverterNotFoundError"`, `0 main said: "GBK ConverterNotFoundError"`, `0 main said: "EUC-KR ConverterNotFoundError"`,
+		`0 main said: "GB18030 ConverterNotFoundError"`, `0 main said: "UTF8-MAC ConverterNotFoundError"`,
+		`0 main said: "ISO-8859-1 converts"`, `0 main said: "UTF-16LE converts"`,
 	})
 	r = open(t)
 	run(t, r, lang.Run{Code: "$LOADED_FEATURES.reject! { |f| f.start_with?(\"enc/trans/\") }\nnames = { \"Big5\" => \"\\u4e00\", \"Shift_JIS\" => \"\\u4e00\", \"GB2312\" => \"\\u4e00\" }\n" + try})
@@ -842,5 +1171,5 @@ func TestTheGemsAreNotThere(t *testing.T) {
 end
 puts require("logger")
 `})
-	same(t, "the gems", plays(t, r, 1)[1:], []string{"0 main said: [] true", "0 main said: none", "0 main said: none", "0 main said: none", "0 main said: true"})
+	same(t, "the gems", plays(t, r, 1)[1:], []string{`0 main said: "[]" true`, `0 main said: "none"`, `0 main said: "none"`, `0 main said: "none"`, "0 main said: true"})
 }

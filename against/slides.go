@@ -18,6 +18,9 @@ func designOf(synth string) string {
 	return "sonic-pi-" + synth
 }
 
+// slides, and samples for env_curve: 2, need SuperCollider's LFUGens with what Sonic Pi's own engine mends in it (SuperSonic, dsp/scsynth/synth/plugins/LFUGens.cpp, where it
+// says CLOCKWORK_GUEST in EnvGen): in SuperCollider's own a slide of shape 6 or 7 through negative values, and one of shape 2 from 0, stands still, and a note with env_curve: 2 is silent until its attack is over.
+//
 // slides changes the options of notes, and then of effects, as they sound, on Sonic Pi's synths and on this module's.
 func slides(s server, record bool) error {
 	const table = "voices/testdata/sonicpi-slides.tsv"

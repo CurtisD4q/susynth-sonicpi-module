@@ -21,6 +21,7 @@ susynth modules check sonicpi song.rb
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
 | `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
+| `ranges.txt` | what Sonic Pi lets each option of a synth, a sample and an effect be, written by `ranges.rb` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's**; `put.go` finds a person's own, and checks them: see "Random numbers" |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
@@ -53,8 +54,7 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 30 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other four is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. So are the chances in [its 34 examples](#held-to-sonic-pis-own-code).
 
 ## The same file every time
 
@@ -102,10 +102,16 @@ another, and has no such wall: it opens memory to share with susynth as it goes.
 **The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
 (`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
 Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
-A sample of the person's own is played by its name, by susynth.
+A sample of the person's own is played by its name as Sonic Pi plays one: with all its options, at its level, through every `with_fx`
+around it. susynth reads the file and hands over the sound (64 MB of it at the most: a longer one susynth plays itself, louder and without
+effects). One that has the name of a sample of Sonic Pi's is the one that is meant. What goes by a
+sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by the file's, as it is when the set is run.
 
 ## What a set may do
 
+- **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
+  minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
+- **`:link`** and a cue from outside have the set's own tempo, which is the one susynth goes by.
 - **A mistake as it plays** ends its loop, or gives way to the version of the loop that worked, and is said
   with its line.
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
@@ -123,27 +129,42 @@ A sample of the person's own is played by its name, by susynth.
 
 ## Not yet, or not as Sonic Pi
 
+- **An option that is out of its range** (`pan: 2`, `amp: -1`) ends the loop in Sonic Pi. Here the loop plays on with it, and the set is told, once and with its line: which
+  option, what it may be, and that Sonic Pi would stop there. `check` says it too, of what the text shows. `use_arg_checks true` has it as in Sonic Pi, and with `use_arg_checks false`
+  nobody is told.
 - **An effect of `with_fx` is each loop's own.** In Sonic Pi loops that play into one `with_fx` go through one effect together. susynth
   has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
   sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,
   `:normaliser`, `:octaver`, `:tanh`): the set is told of those, once.
-- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A sample
-  of the person's own, or a loop that plays an instrument by a comment, plays without the effects round it. Each is said.
+- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A
+  loop that plays an instrument by a comment plays without the effects round it.
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
+- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the person's own of that name in susynth's samples folder, for
+  a set reads no files: `break`, and `my_break` for `My Break.wav`. One that is not there is silent, and it is said; a sample of Sonic Pi's by that name does not stand in for it.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
   in beats, and frequencies in Hz.
-- **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
-  set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
-  a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or
-  further back, plays late, and that is said. So is the first one, where the text does not show that the set goes back
+- **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to half a second. For a
+  set that does it (`sleep -t`) the language works further ahead than it answers, so a change to the set, and
+  a cue from outside, is heard a quarter of a second later than in another set, or half a second where the set goes back
+  by more than a quarter. A sound asked for before the set began, or
+  further back, plays late (Sonic Pi leaves it out), and that is said. So is the first one, where the text does not show that the set goes back
   (`sleep x`, with `x` below 0).
 - **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
   state no licence (`THIRD-PARTY.md`).
-- What the older program has beyond Sonic Pi (`use_plugin`, `track_level`, `set_volume!`) does nothing here and says so:
-  a set's comment lines do that in susynth.
+- **Left out on purpose,** and each said as the set plays, most of them by `check` too: `onset:` and `onset_slices` (the whole sample plays); live sound
+  (`live_audio`, `:sound_in`); `use_bpm :midi` (the set's own tempo goes on) and what comes from a gamepad; what reads a file (`run_file`, `load_example`,
+  `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `use_plugin`), which a set's
+  comment lines do in susynth.
+
+## Held to Sonic Pi's own code
+
+On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
+its documentation and the 34 sets that come with it, for a minute each, with the same tables of random numbers, and what they asked to be sounded was compared: every note, its time, its options and the
+effects it goes through. The 34 have the same sounds at the same times, but for the first of `lorezzed`, which asks for one before the set begins, and for how long a sample
+fades where a set gives it a `release:` (four of them): Sonic Pi has that in seconds, and it is in beats here still.
 
 ## Notes, as susynth gets them
 

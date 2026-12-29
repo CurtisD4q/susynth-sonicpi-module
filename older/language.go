@@ -241,6 +241,8 @@ func (s sayer) notes(set string) (list []byte, loops map[string]bool, err error)
 	if err != nil {
 		return nil, nil, err
 	}
+	// The older program, and Sonic Pi before 5.1, begin at 60. On the first line, so that every line keeps its number
+	code = append([]byte("use_bpm 60; "), code...)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	c, err := s.open(ctx, "")

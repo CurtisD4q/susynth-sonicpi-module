@@ -25,6 +25,9 @@ var answer string
 //go:embed names.txt
 var names string
 
+//go:embed ranges.txt
+var ranges string
+
 // LeftOut are the converters between encodings of text that Ruby comes with and
 // this module leaves out, by the file of Ruby's enc/trans they are made from,
 // each with one converter that is made from it.
@@ -72,7 +75,8 @@ func Program() []string {
 			quoted(code), name)
 	}
 	out := []string{file("stdlib.rb", stdlib), file("runtime.rb", runtime), file("answer.rb", answer),
-		"__take_names(" + quoted(names) + ".unpack1('m').force_encoding('UTF-8'))"}
+		"__take_names(" + quoted(names) + ".unpack1('m').force_encoding('UTF-8'))",
+		"__take_ranges(" + quoted(ranges) + ".unpack1('m').force_encoding('UTF-8'))"}
 	for _, n := range chance.Names {
 		out = append(out, fmt.Sprintf("$__rstreams[:%s] = %s.unpack1('m').freeze", n, quoted(string(chance.Table(n)))))
 	}
