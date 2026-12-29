@@ -853,6 +853,27 @@ func TestAsSonicPiDoes(t *testing.T) {
 		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
 }
 
+// A list in brackets with its name first is one however it is written: with its bracket right behind a
+// word, its line ending anywhere, and texts in it.
+func TestAListInBrackets(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `play(ring
+  60, 64, 67).tick, release: 0.1
+play_chord(chord
+  :c4, :minor)
+play(
+  ring 72, 74).tick
+x = [1, 2].zip(ring # two
+  3, 4)
+puts x, (ring "a", "b, (ring c", 'd'), (knit "x", 2, "y", 1), (ring "one"), ( ring 5 ), "(ring 1, 2)"
+sample (ring "bd_tek", "elec_blip").tick
+(
+  ring 80, 81).each { |n| play n }`, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	same(t, "lists", plays(t, r, 1), []string{"0 tempo 60", "0 main beep 60", "0 main beep 60", "0 main beep 63", "0 main beep 67", "0 main beep 74",
+		`0 main said: [[1, 3], [2, 4]] (ring "a", "b, (ring c", "d") (ring "x", "x", "y") (ring "one") (ring 5) (ring 1, 2)`,
+		"0 main bd_tek 60", "0 main beep 80", "0 main beep 81"})
+}
+
 // Ruby's converters whose tables state no licence are not there, nor are the
 // tables: made to load one, Ruby has nothing to convert with. Those a set might
 // use are.

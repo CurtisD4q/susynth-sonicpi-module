@@ -3173,14 +3173,18 @@ VEC_CALL = /\((\s*)(#{VEC_FNS.join("|")})([,\s]+)/n
 def __preparse(code)
   # what is in a text or a comment is not looked at. All of it is by the byte: a place in a long text
   # with letters of more than one is slow to find
-  masked = code.gsub(STRING_OR_COMMENT) { |m| m.b.gsub(/[^\n]/n, " ") }.b
+  # a comment is as blank as a space, and a text is not: it may be what a ring begins with
+  masked = code.gsub(STRING_OR_COMMENT) { |m| m.b.gsub(/[^\n]/n, m.start_with?("#") ? " " : "\x01") }.b
   src, out, from = code.b, "".b, 0
   masked.scan(VEC_CALL) do
     m = $~
     gap = m[3].gsub(/[^\n]/n, " ")
     out << src.byteslice(from, m.begin(0) - from)
-    # the bracket goes behind the name, and a line that ends there still does
-    out << (gap.start_with?("\n") ? "#{m[1]}#{m[2]}(#{gap}" : " #{m[1]}#{m[2]}(#{gap[1..]}")
+    # the bracket goes behind the name, and a line that ends there still does. A space stands where it
+    # was, or what is before it and the name would be one word: play(ring
+    # A line that ends at the bracket ends behind the name too, or what is before it would end there
+    before, after = m[1].include?("\n") ? ["", m[1] + gap] : [m[1], gap.start_with?("\n") ? gap : gap[1..]]
+    out << " #{before}#{m[2]}(#{after}"
     from = m.end(0)
   end
   (out << src.byteslice(from, src.bytesize - from)).force_encoding(code.encoding)
