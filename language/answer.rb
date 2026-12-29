@@ -927,11 +927,11 @@ NOT_DONE = {
 # __not_done is what a call asks for that is not here, by its word or by what it is given.
 def __not_done(word, args)
   return NOT_DONE[word] if NOT_DONE.key?(word)
-  of = word == :sample && __literal(args[0])
+  of = %i[sample use_sample_bpm with_sample_bpm sample_duration].include?(word) && __literal(args[0])
   return unless of.is_a?(String) && __sample_path?(of)
-  name = of.tr("\\", "/")[%r{[^/]+\z}].to_s.sub(SAMPLE_EXT, "")
-  return "sample #{of.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" if name.empty? || !of.match?(SAMPLE_EXT)
-  "sample #{of.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is skipped where there is none"
+  name = __file_name(of)
+  return "sample #{of.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless of.match?(SAMPLE_EXT)
+  "sample #{of.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is silent where there is none"
 end
 
 # __read_set reads a set. susynth asks several things of one text, one after
