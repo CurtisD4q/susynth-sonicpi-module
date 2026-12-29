@@ -950,7 +950,7 @@ def __not_done(word, args)
   case word
   when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
   when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
-  when :sample
+  when :sample, :use_sample_bpm, :with_sample_bpm, :sample_duration
     if of.is_a?(String) && __sample_path?(of) then __no_file(of)
     elsif __option(args, :onset) then "#{ONSETS}; the whole sample plays"
     end
@@ -958,9 +958,8 @@ def __not_done(word, args)
 end
 
 def __no_file(path)
-  name = path.tr("\\", "/")[%r{[^/]+\z}].to_s.sub(SAMPLE_EXT, "")
-  return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" if name.empty? || !path.match?(SAMPLE_EXT)
-  "sample #{path.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is skipped where there is none"
+  return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless path.match?(SAMPLE_EXT)
+  "sample #{path.inspect}: a set reads no files. This plays the one named #{__file_name(path)} in susynth's samples folder, and is silent where there is none"
 end
 
 # __nobodys are the words of a set that nothing knows: neither Ruby, nor Sonic Pi, nor the set, which

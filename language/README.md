@@ -53,8 +53,7 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 24 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other ten is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. So are the chances in [its 34 examples](#held-to-sonic-pis-own-code).
 
 ## The same file every time
 
@@ -138,8 +137,8 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
-- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the one of that name in susynth's samples folder (`break`), for
-  a set reads no files. One that is not there is said, and skipped.
+- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the person's own of that name in susynth's samples folder, for
+  a set reads no files: `break`, and `my_break` for `My Break.wav`. One that is not there is silent, and it is said; a sample of Sonic Pi's by that name does not stand in for it.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
   in beats, and frequencies in Hz.
@@ -156,7 +155,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `use_plugin`), which a set's
   comment lines do in susynth.
 
-**Held to Sonic Pi's own code.** On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
+## Held to Sonic Pi's own code
+
+On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
 its documentation and the 34 sets that come with it, for a minute each, with the same tables of random numbers, and what they asked to be sounded was compared: every note, its time, its options and the
 effects it goes through. All 34 have the same sounds, but for the first of `lorezzed`, which asks for one before the set begins.
 
