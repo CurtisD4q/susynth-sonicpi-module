@@ -355,9 +355,10 @@ end
 # further one of the same sound, before the thread sleeps, 5 ms after the one before. So
 # one that jumps and then one that slides are two.
 CONTROL_DELTA = 0.005
+$__control_delta = CONTROL_DELTA
 def __change_at(th, id)
   n = (th.deltas ||= {})[id] = (th.deltas[id] || 0) + 1
-  th.time + n * CONTROL_DELTA
+  th.time + n * $__control_delta
 end
 
 # __fx_give tells susynth of an effect that something is to play into, and of those
@@ -425,7 +426,7 @@ def __forget
   $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
-  [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
   $__slots.clear
@@ -446,6 +447,8 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   id = $__taken_runs
   $__warned = warned # each run says once what it cannot play
   $__stopped = {}
+  $__control_delta = CONTROL_DELTA
+  $__cents = 0
   $__parts = parts
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
@@ -477,15 +480,21 @@ def __cull(run)
 end
 
 # __next_thread is the one furthest behind; of those at one time a run, and then the
-# one that began first. It is asked at every step, and there may be 300.
+# one that comes first in the order of what they tell (runtime.rb, SusynthTold). It is asked at every step, and there may be 300.
 def __next_thread
   first = at = nil
   $__run.each do |t|
     time = t.time
-    next if first && (time > at || (time == at && (first.kind == :run) == (t.kind == :run) ? first.seq < t.seq : time == at && first.kind == :run))
+    next if first && (time > at || (time == at && __before?(first, t)))
     first, at = t, time
   end
   first
+end
+
+def __before?(a, b)
+  return a.kind == :run if (a.kind == :run) != (b.kind == :run)
+  c = a.path <=> b.path
+  c.zero? ? a.seq < b.seq : c.negative?
 end
 
 # SusynthDoer is a thread as what it did is counted: what it did is still of the last
@@ -932,14 +941,40 @@ NOT_DONE = {
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
 
+GAMEPAD = "nothing comes in from a gamepad here: this waits for ever"
+
 # __not_done is what a call asks for that is not here, by its word or by what it is given.
 def __not_done(word, args)
   return NOT_DONE[word] if NOT_DONE.key?(word)
-  of = %i[sample use_sample_bpm with_sample_bpm sample_duration].include?(word) && __literal(args[0])
-  return unless of.is_a?(String) && __sample_path?(of)
-  name = __file_name(of)
-  return "sample #{of.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless of.match?(SAMPLE_EXT)
-  "sample #{of.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is silent where there is none"
+  of = __literal(args[0])
+  case word
+  when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
+  when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
+  when :sample, :use_sample_bpm, :with_sample_bpm, :sample_duration
+    if of.is_a?(String) && __sample_path?(of) then __no_file(of)
+    elsif __option(args, :onset) then "#{ONSETS}; the whole sample plays"
+    end
+  end
+end
+
+def __no_file(path)
+  return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless path.match?(SAMPLE_EXT)
+  n = __file_name(path)
+  return "sample #{path.inspect}: a set reads no files, and susynth can give no sample this name: put it in the samples folder#{__to_rename(n)}, and play :#{__nameable(n)}" unless __nameable(n) == n
+  "sample #{path.inspect}: a set reads no files. This plays the one named #{n} in susynth's samples folder, and is silent where there is none"
+end
+
+# __nobodys are the words of a set that nothing knows: neither Ruby, nor Sonic Pi, nor the set, which
+# may make its own. They are looked for only where all of them can be seen: a set that makes classes, or runs
+# text as code, may have others.
+UNSEEN = /\b(class|module|eval|instance_eval|instance_exec|class_eval|run_code|Struct|method_missing|define_method|attr_\w+|refine|include|extend|DelegateClass)\b/
+def __nobodys(got, code)
+  return [] if code.match?(UNSEEN)
+  own = code.scan(/\b(?:def\s+(?:self\.)?|(?:define|ndefine|defonce)[\s(]*:?["']?)([A-Za-z_]\w*[?!=]?)/).flatten.to_h { |n| [n.to_sym, true] }
+  got[:calls].filter_map do |word, _, line|
+    next if own.key?(word) || word == :it || respond_to?(word, true)
+    { "Line" => line, "Text" => "there is no word #{word} here: what comes to it ends with a mistake", "Warning" => true }
+  end
 end
 
 # __read_set reads a set. susynth asks several things of one text, one after
@@ -984,7 +1019,8 @@ end
 def __hints(code)
   got, wrong = __read_set(code)
   return [] unless wrong.empty?
-  got[:calls].filter_map { |w, args, line| (why = __not_done(w, args)) && { "Line" => line, "Text" => why, "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
+  said = got[:calls].filter_map { |w, args, line| (why = __not_done(w, args)) && { "Line" => line, "Text" => why, "Warning" => true } }
+  (said + __nobodys(got, code)).uniq.sort_by { |m| m["Line"] }
 end
 
 MIN_TEMPO = 10
