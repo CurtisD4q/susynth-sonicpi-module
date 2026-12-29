@@ -62,7 +62,7 @@ func examples(s server, record bool) error {
 	}
 	defer samples.Close()
 	open := shut.Open(func() (string, error) { return s.reader, nil }, strings.TrimSpace(string(sum)), tables)
-	same, err := verdictsOf("older/language.tsv")
+	own, err := askSonicPi(from, s.work)
 	if err != nil {
 		return err
 	}
@@ -98,6 +98,11 @@ func examples(s server, record bool) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
+		theirs, err := own.of(name)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		same := verdict(theirs, own.here(got.all))
 		n := min(len(x), len(y))
 		x, y = x[:n], y[:n]
 		keep := strings.ReplaceAll(name, "/", "-")
@@ -107,8 +112,8 @@ func examples(s server, record bool) error {
 		whole := sound.Whole(y) - sound.Whole(x)
 		got.silent = sound.Whole(x) < -100 && sound.Whole(y) < -100
 		at, most := widest(x, y)
-		fmt.Printf("%-32s %+6.2f dB as a whole, %+6.2f dB in the band at %.0f Hz\n", name, whole, most, at)
-		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s | %s |", name, same[name], soundCell(got, whole, most, at), saidCell(got)))
+		fmt.Printf("%-32s %+6.2f dB as a whole, %+6.2f dB in the band at %.0f Hz; notes: %s\n", name, whole, most, at, same)
+		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s | %s |", name, same, soundCell(got, whole, most, at), saidCell(got)))
 	}
 	if !record {
 		return nil
@@ -119,22 +124,24 @@ func examples(s server, record bool) error {
 const examplesHead = `# The 34 examples here
 
 Each of the examples that come with Sonic Pi, as this module plays it: two minutes, with Sonic Pi's tables of random numbers put in. Written by
-` + "`go run ./against examples -write`" + `, not by hand; the notes are from ` + "`language.tsv`" + ` (` + "`go run ./older language`" + `).
+` + "`go run ./against examples -write`" + `, not by hand. Every column is of one set of files: the examples, the language, the designs and the samples of Sonic Pi 5.1.0, at ` + "`68a38d0`" + `.
 
-- **Notes** are against the older program, susynth-sonicpi 1.4.1: the same to a millionth of a second, or what differs, and who is right ([README.md](README.md)).
-- **Sound** is against Sonic Pi's own compiled synths, sample players and effects (at ` + "`68a38d0`" + `), given the same notes, effects and changes and played
+- **Notes** are against Sonic Pi's own language, which ` + "`against/sonicpi.rb`" + ` runs with its server stood in for: each note, sample and effect with all of its options,
+  each ` + "`control`" + `, and what is printed. A time is the same within 1.2 ms, and any other number within one part in 10,000 (or 0.0002). What differs is counted, and
+  [README.md](README.md#the-language-here-against-sonic-pi-itself) says why.
+- **Sound** is against Sonic Pi's own compiled synths, sample players and effects, given the notes, effects and changes of the language here and played
   by SuperCollider: how much louder or softer ours is as a whole, and in the third of an octave where it differs most, of those no more than 30 dB under the
   loudest. What the module leaves out is left out of both. Noise is another each time, and moves a band by some tenths of a dB, and
-  the lowest by more. Sonic Pi has a ` + "`control`" + ` come 5 ms after its time, and this module at its time: ` + "`fm_noise`" + ` hears that. The mixers after them are measured apart (` + "`go run ./against mixer`" + `), and the limiter is not in it.
+  the lowest by more. The mixers after them are measured apart (` + "`go run ./against mixer`" + `), and the limiter is not in it.
 - **Left out, and what is said:** the synths and samples with no clear licence that the set asks for. Those are silent, nothing plays in their place, and
   susynth says so at the line, in these words.
 
-To make it again: SuperCollider's scsynth 3.13 with its plug-ins (see ` + "`against/main.go`" + ` for the two that were built again), a checkout of Sonic Pi, and
+To make it again: SuperCollider's scsynth 3.13 with its plug-ins (see ` + "`against/main.go`" + ` for the two that were built again), Ruby 3.3, a checkout of Sonic Pi at ` + "`68a38d0`" + `, and
 
 ` + "```sh" + `
 go run ./language/build -o reader.wasm
 go run ./samples -o samples.zip
-go run ./against -sonicpi SONIC-PI -compiled SONIC-PI/etc/synthdefs/compiled -reader reader.wasm -archive samples.zip examples
+go run ./against -sonicpi SONIC-PI -compiled SONIC-PI/etc/synthdefs/compiled -reader reader.wasm -archive samples.zip examples -write
 ` + "```" + `
 
 | Example | Notes | Sound | Left out, and what is said |
@@ -144,7 +151,8 @@ go run ./against -sonicpi SONIC-PI -compiled SONIC-PI/etc/synthdefs/compiled -re
 // got is what the language gives of a set.
 type given struct {
 	events  []lang.Event
-	said    []string // of what is left out, in the words a person reads
+	all     []lang.Event // also what is left out, and what is printed
+	said    []string     // of what is left out, in the words a person reads
 	effects map[string]bool
 	silent  bool // all that it plays is left out
 }
@@ -175,6 +183,7 @@ func eventsOf(c interface {
 			return g, fmt.Errorf("it stands still at %g s", upTo)
 		}
 		upTo = u.UpTo
+		g.all = append(g.all, u.Events...)
 		for _, e := range u.Events {
 			switch e.Kind {
 			case lang.EventSaid:
@@ -372,11 +381,6 @@ func (s server) playedThere(samples *notes.Samples, events []lang.Event, ends ma
 	type busy struct{ bus, until int }
 	var used []busy
 	bus, node := map[int64]int{}, map[int64]int32{}
-	type delta struct {
-		at float64
-		n  int
-	}
-	deltas := map[int64]delta{}
 	out := func(e lang.Event) float64 { return float64(bus[e.Into]) } // 0: what is heard
 	for i, e := range events {
 		at, b := float64(blockOf(e.At)*block)/rate, blockOf(e.At)
@@ -412,15 +416,7 @@ func (s server) playedThere(samples *notes.Samples, events []lang.Event, ends ma
 			if !ok {
 				continue
 			}
-			// Sonic Pi has a change of a sound come 5 ms after its time, and another at that time 5 ms later (sched_ahead_time_for_node_mod
-			// in its server.rb). One that is there as the sound begins would be what it begins with
-			d := deltas[e.ID]
-			if d.at != e.At {
-				d = delta{at: e.At}
-			}
-			d.n++
-			deltas[e.ID] = d
-			at = float64(blockOf(e.At+0.005*float64(d.n))*block) / rate
+			// that Sonic Pi has a change come 5 ms after its time, and the next 5 ms later, the language here gives already
 			if opt["kill"] != 0 {
 				score = append(score, packet{at, message("/n_free", n)})
 				continue
@@ -502,23 +498,4 @@ func saidCell(g given) string {
 		return "nothing"
 	}
 	return strings.Join(g.said, "<br>")
-}
-
-// verdictsOf is what older/language.tsv says of each example's notes.
-func verdictsOf(file string) (map[string]string, error) {
-	b, err := os.ReadFile(file)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]string{}
-	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n")[1:] {
-		f := strings.Split(line, "\t")
-		if len(f) != 3 {
-			return nil, fmt.Errorf("%s: %q", file, line)
-		}
-		if out[f[0]] = f[2]; f[2] != "the same" {
-			out[f[0]] = "[differ](README.md#the-language-here-against-those-notes)"
-		}
-	}
-	return out, nil
 }

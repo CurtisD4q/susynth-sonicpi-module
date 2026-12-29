@@ -6,27 +6,28 @@ those of `susynth-sonicpi` 1.4.1, 445 of them, read at the commit that [README.m
 | | How many |
 | --- | --- |
 | **asked again** of the language here, with the sets they have there | 42, of which 34 pass |
-| **held** by a test of this module | 43 |
-| **otherwise** here, on purpose: this module goes by Sonic Pi, and the older program did not | 25 |
-| **not here**: what they ask for is not in this module | 17 |
-| **susynth's**: what it does with a set in any language, and has its own tests of | 310 |
+| **held** by a test of this module | 40 |
+| **otherwise** here, on purpose: this module goes by Sonic Pi, and the older program did not | 28 |
+| **not here**: what they ask for is not in this module | 22 |
+| **susynth's**: what it does with a set in any language, and has its own tests of | 305 |
 | **no meaning** here: of how the older program was made inside | 8 |
 
 ## Asked again
 
 Each has a new copy of the language, in the sandbox the helper runs it in, with Sonic Pi's tables of random numbers put in. What is
-to come of it is what the older test wants, in this module's words for it.
+to come of it is what the older test wants, in this module's words for it. A set that names no tempo is given the 60 beats a minute that the older program
+begins at; the language here begins at 120, as Sonic Pi does now.
 
 | Test | What it holds | Passes |
 | --- | --- | --- |
-| `rubyvm/vm_test.go:TestLiveLoopsAndSync` | two loops, one that waits for the other; `use_bpm`, `ring`, `tick` | yes |
+| `rubyvm/vm_test.go:TestLiveLoopsAndSync` | two loops, one that waits for the other; `use_bpm`, `ring`, `tick`. One that asks at the very time of a cue waits for the next, as in Sonic Pi; in the older program it heard that one | yes |
 | `rubyvm/vm_test.go:TestErrorsHaveLines` | a mistake is said with its line: a word there is not, a loop with no `sleep`, a missing `end`, a sample there is not | yes |
 | `rubyvm/vm_test.go:TestRubyFeatures` | `define`, blocks, hashes, `chord`, `scale`, `spread`, one `with_fx` in another | yes |
 | `rubyvm/vm_test.go:TestStuckLoopStopsOnlyItself` | a loop that never sleeps, four ways, stops itself and no other | yes |
 | `rubyvm/vm_test.go:TestKillOneLoop` | one loop is stopped, and the other plays on | yes |
 | `rubyvm/vm_test.go:TestBlockRunKeepsTopLevelTempo` | a loop that is changed keeps the tempo of the top of the set | yes |
 | `rubyvm/vm_test.go:TestSonicPiCompat` | a synth and a sample there are not are said, and some thirty of Sonic Pi's words run: `time_warp`, a `sleep` below 0, `density`, `comment`, `octs`, `ramp`… A `use_synth :beep` is put in after the first note: a synth there is not is silent here, and was `:beep` there | **no**: all of it but one: a `sleep` of half a beat below 0, as here, goes back further than the quarter of a second there is for it, and its note plays a quarter of a second late, which is said |
-| `rubyvm/vm_test.go:TestControlEvents` | `control`, with a slide, twice on one note, and `kill` | yes |
+| `rubyvm/vm_test.go:TestControlEvents` | `control`, with a slide, twice on one note, and `kill`. Each comes 5 ms after the one before, as in Sonic Pi | yes |
 | `rubyvm/vm_test.go:TestSampleOptionsEvents` | `beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm` | yes |
 | `rubyvm/vm_test.go:TestModEffects` | an effect in another, `control` of an effect, `:record` that does nothing and is said | yes |
 | `rubyvm/vm_test.go:TestSonicPiChordsAndScales` | chords and scales by Sonic Pi's names, 88 and 160 of them | yes |
@@ -47,8 +48,8 @@ to come of it is what the older test wants, in this module's words for it.
 | `rubyvm/review_test.go:TestBadRunCodeRunsOnce` | `run_code` with a mistake in it: said once, and what was before it plays once | yes |
 | `rubyvm/review_test.go:TestUnarmedRunCodeIsGuarded` | a loop without end in `run_code` that is hidden from the reader stops itself alone | yes |
 | `rubyvm/snapshot_test.go:TestMemoryHogStopsOnlyItself` | a loop that takes all the memory stops, and the other plays on | yes |
-| `live/swap_test.go:TestSwapIsHeardInPlace` | a loop that is changed goes on where it was, in its new version | yes |
-| `live/swap_test.go:TestFailingChangeKeepsTheOldVersion` | a change with a mistake in it gives way to the version that played, at once or where it goes wrong | yes |
+| `live/swap_test.go:TestSwapIsHeardInPlace` | a loop that is changed goes on where it was, in its new version. The test's second half is not asked: there the old round is played to its end first, a setting that the older program had and a language in susynth has not | yes |
+| `live/swap_test.go:TestFailingChangeKeepsTheOldVersion` | a change with a mistake in it gives way to the version that played, at once or where it goes wrong. Its last part is of the same setting, and is not asked | yes |
 | `live/swap_test.go:TestSwapKeepsTicksAndSyncs` | a loop that is changed keeps its `tick`, and what it waits for | yes |
 | `live/swap_test.go:TestQuickChangesInARow` | three changes at one moment: the last one plays | yes |
 | `live/live_test.go:TestRubyPassesFilterAndEffectSettings` | `res:` of a note, and the options of `:rlpf`, `:rhpf`, `:reverb`, `:ping_pong` and `:echo` | yes |
@@ -84,9 +85,8 @@ to come of it is what the older test wants, in this module's words for it.
 | `synth/native_test.go` | 6 | `TestEverySynthIsAsLoudAsSonicPis`, `TestAnOptionSlidesAsInSonicPi`, `TestPinkNoise` |
 | `synth/synth_test.go:TestAllVoicesSound` | 1 | `TestTheSoundOfEverySynthIsAsItWas`: none is silent |
 | `synth/synth_test.go:TestFiltersChangeTheSound` | 1 | `TestASampleIsPlayedAsInSonicPi`, `TestAnOptionSlidesAsInSonicPi` |
-| `synth/tier1_test.go` | 3 | `TestEverySynthIsAsLoudAsSonicPis`, `TestALoudVoiceIsNotCut`; `:chipbass` stays in tune at any pitch, where Sonic Pi's does not (`voices/THIRD-PARTY.md`) |
+| `synth/tier1_test.go` | 1 | `TestALoudVoiceIsNotCut` |
 | `synth/tones_test.go` | 4 | `TestEverySynthIsAsLoudAsSonicPis`, `TestAnOptionSlidesAsInSonicPi`, `TestASampleIsPlayedAsInSonicPi` |
-| `synth/tune_test.go` | 1 | `TestEverySynthIsAsLoudAsSonicPis` and `go run ./against synths`, which lays each over Sonic Pi's, frame for frame |
 | `engine/fxunit_test.go` | 5 | `TestAnEffectHasWhatIsRoundItInSonicPi`, `TestAnEffectIsChanged`, `TestASetNamesTheEffects` |
 
 ## Otherwise here, on purpose
@@ -103,11 +103,15 @@ to come of it is what the older test wants, in this module's words for it.
 | `synth/filter_test.go` | 4 | a filter of the program's own, 24 dB an octave, on every synth. Each has the filter of its own design now: `go run ./against synths`, `TestAPlainSynthsCutoffIs100`, `TestAnOptionSlidesAsInSonicPi` |
 | `synth/honest_test.go` | 3 | `:whammy`, `:ring_mod` and `:pitch_shift` did what their names say. They do what Sonic Pi's do: `TestWhammyIsAsInSonicPi`, `TestRingModIsAsInSonicPi`, `TestPitchShift` |
 | `synth/playback_test.go` | 5 | a sample was played cleaner than Sonic Pi plays it, at any speed. It is played as there, with four points and no filter before it: `TestASampleIsPlayedAsInSonicPi` |
+| `synth/tier1_test.go:TestPluckIsInTune` | 1 | `:pluck` was tuned to a fraction of a sample. Its string is as long as in Sonic Pi, and it is as flat as there: 8 cents at C5, 31 at C7 |
+| `synth/tier1_test.go:TestChipbassAtAnyPitch` | 1 | `:chipbass` was held to be in tune at any pitch, and not to fold back. No test here asks that of it; what its sum is, and where it is not Sonic Pi's, is in `voices/THIRD-PARTY.md` |
+| `synth/tune_test.go` | 1 | every synth was held to within a cent. Each is as much in tune as Sonic Pi's own here, which for `:pluck` is not so near, and no test holds the pitch by itself: `go run ./against synths` lays each over Sonic Pi's, frame for frame |
 
 ## Not here
 
 | Test | How many | What there is |
 | --- | --- | --- |
+| `rubyvm/block_test.go` | 5 | which lines are run where the cursor is. A set is run whole |
 | `live/plugin_test.go` | 9 | `use_plugin` and the other words for CLAP and VST3 plug-ins, the older program's own. A comment does it in any language: `# lead plays Surge XT` |
 | `synth/fxdsp_test.go:TestRecordFillsABufferThatSamplePlays` | 1 | `with_fx :record`. What is in it plays, and it is said |
 | `synth/native_test.go:TestSC808Drums` | 1 | the `:sc808_` drums: "the original carries no formal licence text" (`voices/THIRD-PARTY.md`). They are silent, and it is said |
@@ -120,7 +124,6 @@ to come of it is what the older test wants, in this module's words for it.
 
 | Test | How many | What they are of |
 | --- | --- | --- |
-| `rubyvm/block_test.go` | 5 | which lines are run where the cursor is. susynth runs a set whole |
 | `live/swap_test.go:TestDecksKeepTheirLoopsApart` | 1 | two sets beside each other, as one is mixed into the other: susynth gives each a copy of the language of its own |
 | `live/live_test.go` | 3 | how a note is handed on, and when a change is heard: on the next bar, or the next beat |
 | `live/osc_test.go` | 1 | what comes in by OSC, to a set: the language's half of it is `TestExternalCues`, above. What goes out is not here |

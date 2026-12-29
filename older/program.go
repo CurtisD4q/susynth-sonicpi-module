@@ -60,8 +60,12 @@ func (a *asking) no(format string, args ...any) {
 
 var sampleNames = []string{"bd_haus", "drum_snare_hard", "loop_amen"}
 
-// run has a set play from a time, and says what is said of it at once.
+// run has a set play from a time, and says what is said of it at once. The older program begins a set at 60 beats a minute, and the language
+// here at 120, as Sonic Pi does now: a set that names no tempo is given 60, in its first line, so that the lines stay as they are.
 func (a *asking) run(at float64, set string) []lang.Mistake {
+	if !strings.Contains(set, "use_bpm") {
+		set = "use_bpm 60; " + set
+	}
 	m, err := a.l.Run(lang.Run{Code: set, At: at, Voices: voices.Names(), Samples: sampleNames})
 	a.err = errors.Join(a.err, err)
 	for _, x := range m {
@@ -351,7 +355,8 @@ those of `+"`susynth-sonicpi`"+` 1.4.1, %d of them, read at the commit that [REA
 ## Asked again
 
 Each has a new copy of the language, in the sandbox the helper runs it in, with Sonic Pi's tables of random numbers put in. What is
-to come of it is what the older test wants, in this module's words for it.
+to come of it is what the older test wants, in this module's words for it. A set that names no tempo is given the 60 beats a minute that the older program
+begins at; the language here begins at 120, as Sonic Pi does now.
 
 | Test | What it holds | Passes |
 | --- | --- | --- |

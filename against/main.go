@@ -53,7 +53,7 @@ func main() {
 	flag.StringVar(&s.wav, "wav", "", "a `folder` to keep the sounds in: Sonic Pi's and this module's")
 	flag.StringVar(&s.samples, "samples", "", "with samples: a `folder` with Sonic Pi's samples, to play each of them too")
 	flag.StringVar(&s.only, "only", "", "with slides or effects: only the settings that `begin` so")
-	flag.StringVar(&s.sonicpi, "sonicpi", "", "with examples: a `folder` with Sonic Pi's etc")
+	flag.StringVar(&s.sonicpi, "sonicpi", "", "with examples: a `folder` with Sonic Pi, its app and its etc")
 	flag.StringVar(&s.reader, "reader", "", "with examples: a `file` that go run ./language/build made")
 	flag.StringVar(&s.archive, "archive", "", "with examples: a samples.zip, a `file` that go run ./samples made")
 	record := flag.Bool("write", false, "write the file in testdata anew")

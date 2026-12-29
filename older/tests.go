@@ -18,10 +18,10 @@ func eight(a, b string) string {
 // oldTests is a line for each of the older program's tests, or for a file or a folder of them that are all of one thing.
 var oldTests = []oldTest{
 	// ---- the language --------------------------------------------------------------------------
-	{where: "rubyvm/vm_test.go:TestLiveLoopsAndSync", word: again, what: "two loops, one that waits for the other; `use_bpm`, `ring`, `tick`", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestLiveLoopsAndSync", word: again, what: "two loops, one that waits for the other; `use_bpm`, `ring`, `tick`. One that asks at the very time of a cue waits for the next, as in Sonic Pi; in the older program it heard that one", ask: func(a *asking) {
 		a.play(1.9, "use_bpm 120\nlive_loop :drums do\n  sample :bd_haus\n  sleep 1\nend\nlive_loop :bass do\n  sync :drums\n  use_synth :saw\n  play (ring :e2, :g2).tick, release: 0.2\n  sleep 1\nend\n")
-		a.has("0.000 drums note bd_haus", "0.500 drums note bd_haus", "0.000 bass note saw n=40", "0.500 bass note saw n=43", "1.000 bass note saw n=40", "1.500 bass note saw n=43")
-		a.hasnt("mistake")
+		a.has("0.000 drums note bd_haus", "0.500 drums note bd_haus", "0.500 bass note saw n=40", "1.500 bass note saw n=43")
+		a.hasnt("mistake", "0.000 bass note", "1.000 bass note")
 	}},
 	{where: "rubyvm/vm_test.go:TestErrorsHaveLines", word: again, what: "a mistake is said with its line: a word there is not, a loop with no `sleep`, a missing `end`, a sample there is not", ask: func(a *asking) {
 		a.play(1, "live_loop :x do\n  play 60\n  plya 62\n  sleep 1\nend\n")
@@ -49,7 +49,7 @@ var oldTests = []oldTest{
 		at := 0.0
 		for _, bad := range []string{"loop do\n    1 + 1\n  end\n  sleep 1\n", "loop do\n  end\n  sleep 1\n", "while true\n  end\n  sleep 1\n", "play 64\n  sleep 0\n"} {
 			a.lines = nil
-			_, err := a.l.Run(lang.Run{Code: "live_loop :ok do\n  play 60\n  sleep 1\nend\nlive_loop :bad do\n  " + bad + "end\n", At: at, Afresh: true, Voices: []string{"beep"}})
+			_, err := a.l.Run(lang.Run{Code: "use_bpm 60; live_loop :ok do\n  play 60\n  sleep 1\nend\nlive_loop :bad do\n  " + bad + "end\n", At: at, Afresh: true, Voices: []string{"beep"}})
 			if a.err == nil {
 				a.err = err
 			}
@@ -118,9 +118,9 @@ end
 		a.has("0.500 main note n=70", "0.500 main note n=72", "1.500 main note", "change note=65")
 		a.hasnt("mistake", "n=99")
 	}},
-	{where: "rubyvm/vm_test.go:TestControlEvents", word: again, what: "`control`, with a slide, twice on one note, and `kill`", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestControlEvents", word: again, what: "`control`, with a slide, twice on one note, and `kill`. Each comes 5 ms after the one before, as in Sonic Pi", ask: func(a *asking) {
 		a.play(4, "s = play 60, release: 4, note_slide: 1\nsleep 1\ncontrol s, note: 65, amp: 0.5\ns.control cutoff: 80, cutoff_slide: 2\nkill s\n")
-		a.has("0.000 main note beep n=60 id=1", "1.000 main change id=1 note=65", "1.000 main change id=1 cutoff=80", "1.000 main change id=1 cutoff_slide=2", "1.000 main change id=1 kill=1")
+		a.has("0.000 main note beep n=60 id=1", "1.005 main change id=1 note=65", "1.010 main change id=1 cutoff=80", "1.010 main change id=1 cutoff_slide=2", "1.015 main change id=1 kill=1")
 	}},
 	{where: "rubyvm/vm_test.go:TestSampleOptionsEvents", word: again, what: "`beat_stretch:`, `slice:`, `start:`, `lpf:`, `sample_duration`, `use_sample_bpm`", ask: func(a *asking) {
 		a.play(2, `
@@ -139,7 +139,7 @@ puts "bpm #{current_bpm.round(1)}"
 	}},
 	{where: "rubyvm/vm_test.go:TestModEffects", word: again, what: "an effect in another, `control` of an effect, `:record` that does nothing and is said", ask: func(a *asking) {
 		a.play(4, "use_bpm 120\nwith_fx :slicer, phase: 0.5 do |s|\n  with_fx :wobble do\n    sleep 1\n    play 60\n  end\n  control s, phase: 1\n  play 62\nend\nwith_fx :pitch_shift, pitch: 12 do\n  play 60\nend\nwith_fx :record do\n  play 64\nend\n")
-		a.has("0.000 main effect slicer fx=1 phase=0.25", "0.000 main effect wobble fx=2 in-fx=1", "0.500 main note n=60 in-fx=2", "0.500 main change fx=1 phase=0.5", "0.500 main note n=62 in-fx=1", "0.500 main effect pitch_shift fx=3 pitch=12", "0.500 main note n=60 in-fx=3", "0.500 main note n=64")
+		a.has("0.000 main effect slicer fx=1 phase=0.25", "0.000 main effect wobble fx=2 in-fx=1", "0.500 main note n=60 in-fx=2", "0.505 main change fx=1 phase=0.5", "0.500 main note n=62 in-fx=1", "0.500 main effect pitch_shift fx=3 pitch=12", "0.500 main note n=60 in-fx=3", "0.500 main note n=64")
 		a.hasnt("n=64 in-fx=3", "effect record")
 		a.says("record")
 	}},
@@ -177,7 +177,7 @@ rescue LoadError
   puts "loaderror"
 end
 `)
-		a.says("set [2, 9] 2", `json {a: [1, 2.5, nil], b: "x"} {"a":[1,null,"q"]}`, `io "hi\nx"`, `csv [{"a" => "1", "b" => "x,y"}] "1,\"a,b\"\n"`, "misc 8 1", "loaderror")
+		a.says("set [2, 9] 2", `json {a: [1, 2.5, nil], b: \"x\"} {\"a\":[1,null,\"q\"]}`, `io \"hi\\nx\"`, `csv [{\"a\" => \"1\", \"b\" => \"x,y\"}] \"1,\\\"a,b\\\"\\n\"`, "misc 8 1", "loaderror")
 	}},
 	{where: "rubyvm/vm_test.go:TestPitchShiftEvents", word: again, what: "`pitch:` of a sample is its player's, and `with_fx :pitch_shift` an effect", ask: func(a *asking) {
 		a.play(1, "sample :bd_haus, pitch: 3\nwith_fx :pitch_shift, pitch: -12 do\n  sample :bd_haus\n  play 60\nend\n")
@@ -212,7 +212,7 @@ end
 		}
 		a.run(3, "puts get(\"/osc:127.0.0.1:5000/trigger/kick\").inspect, get(\"/osc*/trigger/kick\").inspect")
 		a.until(4)
-		a.says(`[0.25, "x"]`)
+		a.says(`[0.25, \"x\"]`)
 	}},
 	{where: "rubyvm/vm_test.go:TestSoundIn", word: again, what: "`:sound_in` and `live_audio` play what comes in", why: "live input is not here; each is said, at its line", ask: func(a *asking) {
 		a.play(3, "synth :sound_in, sustain: 2\nlive_audio :mic\n")
@@ -268,7 +268,7 @@ end
 			a.no("they are %s", got)
 		}
 	}},
-	{where: "rubyvm/block_test.go", word: hosts, what: "which lines are run where the cursor is. susynth runs a set whole"},
+	{where: "rubyvm/block_test.go", word: without, what: "which lines are run where the cursor is. A set is run whole"},
 	{where: "rubyvm/review_test.go:TestBadRunCodeRunsOnce", word: again, what: "`run_code` with a mistake in it: said once, and what was before it plays once", ask: func(a *asking) {
 		a.play(0.2, "play 60\nrun_code \"play 61 +\"\nplay 62\n")
 		if n, m := a.count("note"), a.count("mistake"); n != 1 || m != 1 {
@@ -298,12 +298,12 @@ end
 	{where: "rubyvm/snapshot_test.go", word: gone, what: "there is no snapshot of Ruby: `reader.wasm` is one, made as it is built"},
 
 	// ---- a set that is changed as it plays -------------------------------------------------------
-	{where: "live/swap_test.go:TestSwapIsHeardInPlace", word: again, what: "a loop that is changed goes on where it was, in its new version", ask: func(a *asking) {
+	{where: "live/swap_test.go:TestSwapIsHeardInPlace", word: again, what: "a loop that is changed goes on where it was, in its new version. The test's second half is not asked: there the old round is played to its end first, a setting that the older program had and a language in susynth has not", ask: func(a *asking) {
 		a.change(eight("play 60", "play 62"), eight("play 70", "play 72"), 2, 12)
 		a.has("0.000 a note n=60", "4.000 a note n=72", "8.000 a note n=70")
 		a.hasnt("4.000 a note n=62", "0.000 a note n=70", "2.000 a note n=70", "mistake")
 	}},
-	{where: "live/swap_test.go:TestFailingChangeKeepsTheOldVersion", word: again, what: "a change with a mistake in it gives way to the version that played, at once or where it goes wrong", ask: func(a *asking) {
+	{where: "live/swap_test.go:TestFailingChangeKeepsTheOldVersion", word: again, what: "a change with a mistake in it gives way to the version that played, at once or where it goes wrong. Its last part is of the same setting, and is not asked", ask: func(a *asking) {
 		a.change(eight("play 60", "play 62"), eight("plya 70", "play 72"), 2, 11.9)
 		a.has("0.000 a note n=60", "4.000 a note n=62", "8.000 a note n=60", "a mistake")
 		a.says("kept the old version")
@@ -412,7 +412,7 @@ end
 		var most int
 		for _, l := range a.lines {
 			var n int
-			if _, s, ok := strings.Cut(l, "said fibers "); ok {
+			if _, s, ok := strings.Cut(l, "said \"fibers "); ok {
 				fmt.Sscan(s, &n)
 				most = max(most, n)
 			}
@@ -456,11 +456,13 @@ end
 	{where: "synth/synth_test.go:TestFiltersChangeTheSound", word: held, what: "`TestASampleIsPlayedAsInSonicPi`, `TestAnOptionSlidesAsInSonicPi`"},
 	{where: "synth/synth_test.go", word: hosts, what: "the folder of a person's own samples, and reading them"},
 	{where: "synth/tier1_test.go:TestHooverHasNoDC", word: without, what: "`:hoover`, which states no licence (`voices/THIRD-PARTY.md`). It is silent, and it is said"},
-	{where: "synth/tier1_test.go", word: held, what: "`TestEverySynthIsAsLoudAsSonicPis`, `TestALoudVoiceIsNotCut`; `:chipbass` stays in tune at any pitch, where Sonic Pi's does not (`voices/THIRD-PARTY.md`)"},
+	{where: "synth/tier1_test.go:TestPluckIsInTune", word: changed, what: "`:pluck` was tuned to a fraction of a sample. Its string is as long as in Sonic Pi, and it is as flat as there: 8 cents at C5, 31 at C7"},
+	{where: "synth/tier1_test.go:TestChipbassAtAnyPitch", word: changed, what: "`:chipbass` was held to be in tune at any pitch, and not to fold back. No test here asks that of it; what its sum is, and where it is not Sonic Pi's, is in `voices/THIRD-PARTY.md`"},
+	{where: "synth/tier1_test.go", word: held, what: "`TestALoudVoiceIsNotCut`"},
 	{where: "synth/tones_test.go:TestNewDrums", word: without, what: "the program's own drums, which it had for the samples of no licence. Those are silent here, and it is said"},
 	{where: "synth/tones_test.go:TestDrumsFollowTheNote", word: without, what: "the same drums"},
 	{where: "synth/tones_test.go", word: held, what: "`TestEverySynthIsAsLoudAsSonicPis`, `TestAnOptionSlidesAsInSonicPi`, `TestASampleIsPlayedAsInSonicPi`"},
-	{where: "synth/tune_test.go", word: held, what: "`TestEverySynthIsAsLoudAsSonicPis` and `go run ./against synths`, which lays each over Sonic Pi's, frame for frame"},
+	{where: "synth/tune_test.go", word: changed, what: "every synth was held to within a cent. Each is as much in tune as Sonic Pi's own here, which for `:pluck` is not so near, and no test holds the pitch by itself: `go run ./against synths` lays each over Sonic Pi's, frame for frame"},
 	{where: "engine/fxunit_test.go", word: held, what: "`TestAnEffectHasWhatIsRoundItInSonicPi`, `TestAnEffectIsChanged`, `TestASetNamesTheEffects`"},
 
 	// ---- what susynth is ------------------------------------------------------------------------------
