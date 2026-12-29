@@ -9,11 +9,19 @@
 # ---- JSON ----------------------------------------------------------------------
 
 module SusynthJSON
-  STRING = /\G"((?:[^"\\]|\\.)*)"/m
+  STRING = /\G"((?:[^"\\]++|\\.)*+)"/m
   NUMBER = /\G-?\d+(\.\d+)?([eE][-+]?\d+)?/
   SPACE = /\G[ \t\r\n]*/
-  ESCAPE = /\\(?:u([dD][89abAB]\h\h)\\u([dD][c-fC-F]\h\h)|u(\h{4})|(.))/m
-  LETTER = { "n" => "\n", "t" => "\t", "r" => "\r", "b" => "\b", "f" => "\f" }.freeze
+  ESCAPE = /\\(?:u[dD][89abAB]\h\h\\u[dD][c-fC-F]\h\h|u\h{4}|.)/m
+  # what each stands for: a set is one long text with one at every end of a line, and a
+  # look at a table is quicker for each than Ruby of ours
+  LETTER = Hash.new do |_, e|
+    if e.size == 12 then (0x10000 + ((e[2, 4].hex & 0x3ff) << 10) + (e[8, 4].hex & 0x3ff)).chr("UTF-8")
+    elsif e.size == 6 then (n = e[2, 4].hex).between?(0xd800, 0xdfff) ? "\ufffd" : n.chr("UTF-8")
+    else e[1..]
+    end
+  end
+  LETTER.merge!("\\n" => "\n", "\\t" => "\t", "\\r" => "\r", "\\b" => "\b", "\\f" => "\f", "\\\"" => "\"", "\\\\" => "\\", "\\/" => "/")
 
   def self.read(text)
     @s, @i = text, 0
@@ -68,12 +76,7 @@ module SusynthJSON
     m = match(STRING) or raise "a question that is not JSON"
     t = m[1]
     return t unless t.include?("\\")
-    t.gsub(ESCAPE) do
-      if $1 then (0x10000 + (($1.hex & 0x3ff) << 10) + ($2.hex & 0x3ff)).chr("UTF-8")
-      elsif $3 then (n = $3.hex).between?(0xd800, 0xdfff) ? "\ufffd" : n.chr("UTF-8")
-      else LETTER[$4] || $4
-      end
-    end
+    t.gsub(ESCAPE, LETTER)
   end
 
   def self.object
@@ -177,6 +180,7 @@ MOST_THREADS = 300
 # worked out. For any other set nothing is held back.
 BACK = 0.25
 GOES_BACK = %i[sleep wait time_warp with_swing].freeze
+MINUS = %i[INTEGER FLOAT RATIONAL LIT OPCALL CALL].to_h { |t| [t, true] }.freeze # what has a minus
 
 # __goes_back? is whether a set says in so many words that it goes back: one of
 # those words with a minus in what it is given (sleep -t).
@@ -185,10 +189,11 @@ def __goes_back?(calls)
     next unless GOES_BACK.include?(word)
     found = false
     args.each do |a|
-      __walk(a) do |node, _|
-        v = __literal(node)
-        found ||= node.children.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
-      end
+      next unless a.is_a?(SusynthNode_)
+      __walk(a, nil, MINUS, lambda do |node, _, _, kids|
+        v = kids.nil? && __literal(node)
+        found ||= kids&.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
+      end)
     end
     found
   end
@@ -655,14 +660,14 @@ def __written(at, e)
 end
 
 def __run_set(code, run)
-  source = __preparse(code)
-  begin
+  source, tree, got, armed = __unswept(code) do
+    source = __preparse(code)
     tree = __parse(source)
+    got = __reading(code, source, tree)
+    [source, tree, got, __arm(source, got[:plants])]
   rescue SyntaxError => e
     return [{ "Line" => __syntax_line(e), "Text" => __syntax_msg(e) }]
   end
-  got = __reading(code, source, tree)
-  armed = __arm(source, tree, 1, nil)
   parts = got[:parts].to_h { |p| [p["Name"], true] }
   own = $__names[:samples].keys
   samples = own + (run["samples"] || []).reject { |n| $__names[:samples].key?(n) }
@@ -741,12 +746,6 @@ end
 # A set is read from Ruby's own syntax tree of it.
 SusynthNode_ = RubyVM::AbstractSyntaxTree::Node
 
-def __walk(node, inside = nil, &blk)
-  return unless node.is_a?(SusynthNode_)
-  inside = blk.call(node, inside)
-  node.children.each { |c| c.is_a?(Array) ? c.each { |x| __walk(x, inside, &blk) } : __walk(c, inside, &blk) }
-end
-
 # __literal is what a node says in so many words: a symbol, a text or a number.
 def __literal(node)
   return nil unless node.is_a?(SusynthNode_)
@@ -756,14 +755,14 @@ def __literal(node)
 end
 
 # __call_of is the name and the arguments of a call of a word (play 60).
-def __call_of(node)
-  return nil unless node.is_a?(SusynthNode_)
-  case node.type
+def __call_of(node, type = node.type, kids = node.children)
+  case type
   when :FCALL
-    args = node.children[1]
-    args = args.children.find { |c| c.is_a?(SusynthNode_) && c.type == :LIST } if args.is_a?(SusynthNode_) && %i[BLOCK_PASS ARGSPUSH ARGSCAT].include?(args.type)
-    [node.children[0], args.is_a?(SusynthNode_) && args.type == :LIST ? args.children.compact : []]
-  when :VCALL then [node.children[0], []]
+    args = kids[1]
+    of = args.is_a?(SusynthNode_) && args.type
+    args = args.children.find { |c| c.is_a?(SusynthNode_) && c.type == :LIST } if %i[BLOCK_PASS ARGSPUSH ARGSCAT].include?(of)
+    [kids[0], args.is_a?(SusynthNode_) && (of == :LIST || args.type == :LIST) ? args.children.compact : []]
+  when :VCALL then [kids[0], []]
   end
 end
 
@@ -800,21 +799,32 @@ def __inside_texts(lines)
   text
 end
 
+# READ are the nodes that __reading looks at.
+READ = PLANTED.merge(%i[STR DSTR XSTR DXSTR DREGX FCALL VCALL].to_h { |t| [t, true] }).freeze
+
 # __reading is what a set's text says. source is code as Ruby reads it, and tree
 # its syntax tree; none, for a set Ruby cannot read.
 def __reading(code, source, tree)
-  got = { parts: [], comments: [], samples: [], synths: [], calls: [], tempo: 0.0, input: false }
+  got = { parts: [], comments: [], samples: [], synths: [], calls: [], plants: [], tempo: 0.0, input: false }
   lines = code.split("\n", -1)
   lines = [""] if lines.empty?
   text = __inside_texts(lines) # the lines that go on with a text begun on another: no comment starts there
   loops = [] # [name, first, last], as they stand
   main = []
   if tree
-    __walk(tree) do |node, inside|
-      if %i[STR DSTR XSTR DXSTR DREGX].include?(node.type) && node.last_lineno > node.first_lineno
-        (node.first_lineno + 1..node.last_lineno).each { |n| text[n] = true }
+    __walk(tree, nil, READ, lambda do |node, inside, type, kids|
+      case type
+      when :STR, :DSTR, :XSTR, :DXSTR, :DREGX
+        first, last = node.first_lineno, node.last_lineno
+        (first + 1..last).each { |n| text[n] = true } if last > first
+        next inside
+      when :ITER, :FCALL, :VCALL then nil
+      else
+        got[:plants] << [node, type, kids]
+        next inside
       end
-      name, args = node.type == :ITER ? __call_of(node.children[0]) : nil
+      got[:plants] << [node, type, kids] if type == :ITER
+      name, args = type == :ITER && kids[0].is_a?(SusynthNode_) ? __call_of(kids[0]) : nil
       if name == :live_loop && (n = __literal(args[0])).to_s != ""
         loops << [n.to_s, node.first_lineno, node.last_lineno]
         inside = n.to_s
@@ -822,7 +832,7 @@ def __reading(code, source, tree)
         loops << [n.to_s, node.first_lineno, node.last_lineno]
         inside = n.to_s
       end
-      word, args = __call_of(node)
+      word, args = __call_of(node, type, kids) unless type == :ITER
       if word
         got[:calls] << [word, args, node.first_lineno]
         case word
@@ -839,7 +849,7 @@ def __reading(code, source, tree)
         main << node.first_lineno if inside.nil? && !QUIET.include?(word) && !(%i[live_loop in_thread].include?(word) && loops.any? { |l| l[1] == node.first_lineno })
       end
       inside
-    end
+    end)
     got[:tempo] = 60.0 if got[:tempo].zero? # a set of Sonic Pi's that says none is at 60
   else
     lines.each_with_index do |l, i|
@@ -914,7 +924,31 @@ NOT_DONE = {
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
 
+# __read_set reads a set. susynth asks several things of one text, one after
+# another (read, hints, mistakes): it is read once for all of them.
+$__read_last = nil
 def __read_set(code)
+  return $__read_last[1] if $__read_last && $__read_last[0] == code
+  $__read_last = nil # not both at once in memory
+  $__read_last = [code, __read_anew(code)]
+  $__read_last[1]
+end
+
+# __unswept has a text read without looking for what can be let go meanwhile: that is a quarter of the time,
+# and there is little to find. A long text would fill the memory so.
+UNSWEPT = 300_000
+def __unswept(code)
+  return yield if code.bytesize > UNSWEPT || GC.disable
+  begin
+    yield
+  ensure
+    GC.enable
+  end
+end
+
+def __read_anew(code) = __unswept(code) { __read_text(code) }
+
+def __read_text(code)
   source = __preparse(code)
   tree = __parse(source)
   [__reading(code, source, tree), []]

@@ -154,7 +154,7 @@ end
 
 # __arm_spins plants them, and nothing else, in code that is to be traced.
 def __arm_spins(code)
-  __planted(code, __parse(code), 1, nil, false)
+  __planted(code, __plants(__parse(code)), false)
 rescue SyntaxError
   code
 end
@@ -166,48 +166,57 @@ end
 # and the run is traced instead; if Ruby will not take what it returns,
 # __eval_armed falls back to tracing too.
 #
-# code is lines first..last of the buffer whose syntax tree is ast (from
-# __parse, which __run has already made), or the whole of what ast is of
-# when first is 1 and last is nil: one tree, walked once, for both kinds of
-# tick.
-def __arm(code, ast = nil, first = 1, last = nil)
+# plants are the nodes of its syntax tree that a tick goes in, where the tree has been walked
+# already (__reading).
+def __arm(code, plants = nil)
   return nil if __trace?(code)
-  __planted(code, ast || RubyVM::AbstractSyntaxTree.parse(code), first, last, true)
+  __planted(code, plants || __plants(RubyVM::AbstractSyntaxTree.parse(code)), true)
 rescue SyntaxError, ArgumentError, NoMethodError, TypeError
   nil
 end
 
-# __planted is code with its ticks: __btick only when bodies says so.
-def __planted(code, ast, first, last, bodies)
-  last ||= first + code.count("\n")
-  starts = [0]
-  code.each_line { |l| starts << starts.last + l.bytesize }
-  # offsets are counted from the start of code; lines from the buffer's
-  # first line, so starts is indexed by line - first
-  at = ->(line, col) { starts[line - first] + col }
-  src = code.b
-  ins = []
-  __walk_arm(ast, src, at, first, last, ins, bodies)
-  out = src.dup
-  # from the end, so each offset is still right when it is used
-  ins.each_with_index.sort_by { |(o, _), i| [-o, -i] }.each { |(o, t), _| out.insert(o, t) }
-  out.force_encoding(code.encoding)
-  raise ArgumentError, "a tick in the middle of a letter" unless out.valid_encoding?
-  out
+# What a tree has nothing in to look at: most of a set's nodes are these, and to ask one
+# for its children takes as long as to go on to the next.
+AST_LEAVES = %i[INTEGER FLOAT RATIONAL IMAGINARY LIT SYM STR XSTR REGX LVAR DVAR IVAR GVAR CVAR CONST NIL TRUE FALSE SELF
+                ZLIST].to_h { |t| [t, true] }.freeze
+
+# __walk goes through a syntax tree once, and tells of each node of the types that are asked for: itself, what was given
+# for the one it is in, its type, and its children (nil: it is a leaf).
+def __walk(node, inside, types, tell, type = node.type)
+  return (tell.call(node, inside, type, nil) if types.key?(type)) if AST_LEAVES.key?(type)
+  kids = node.children
+  inside = tell.call(node, inside, type, kids) if types.key?(type)
+  kids.each do |c|
+    case c
+    when RubyVM::AbstractSyntaxTree::Node
+      of = c.type
+      __walk(c, inside, types, tell, of) if !AST_LEAVES.key?(of) || types.key?(of)
+    when Array then c.each { |x| __walk(x, inside, types, tell) if x.is_a?(RubyVM::AbstractSyntaxTree::Node) }
+    end
+  end
 end
 
-# __walk_arm finds, in the nodes wholly on lines first..last, where to plant
-# __btick and, in while, until and for, __tick (ins: [offset, text]).
-def __walk_arm(node, src, at, first, last, ins, bodies)
-  return unless node.is_a?(RubyVM::AbstractSyntaxTree::Node)
-  return if node.last_lineno < first || node.first_lineno > last
-  inside = node.first_lineno >= first && node.last_lineno <= last
-  if inside
-    case node.type
+# The nodes that a tick is planted in, each with its type and its children.
+PLANTED = %i[WHILE UNTIL FOR ITER LAMBDA DEFN DEFS].to_h { |t| [t, true] }.freeze
+def __plants(ast)
+  found = []
+  __walk(ast, nil, PLANTED, ->(node, _, type, kids) { found << [node, type, kids] })
+  found
+end
+
+# __planted is code with its ticks: __btick only when bodies says so.
+def __planted(code, plants, bodies)
+  starts = [0]
+  code.each_line { |l| starts << starts.last + l.bytesize }
+  at = ->(line, col) { starts[line - 1] + col }
+  src = code.b
+  ins = [] # [offset, text]
+  plants.each do |node, type, kids|
+    case type
     when :WHILE, :UNTIL
       # in what the loop asks before each pass, wherever it is written: before
       # the loop's lines, or after them (x += 1 while y)
-      ask = node.children[0]
+      ask = kids[0]
       if ask.is_a?(RubyVM::AbstractSyntaxTree::Node)
         ins << [at.(ask.first_lineno, ask.first_column), "(__tick; "]
         ins << [at.(ask.last_lineno, ask.last_column), ")"]
@@ -216,20 +225,20 @@ def __walk_arm(node, src, at, first, last, ins, bodies)
       # before its end, so that an empty one is counted too
       e = at.(node.last_lineno, node.last_column) - 3
       ins << [e, "; __tick; "] if e >= 0 && src.byteslice(e, 3) == "end"
-    when :ITER, :LAMBDA
-      scope = node.children.last
-      __plant(node, scope, src, at, ins, false) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
-    when :DEFN, :DEFS
-      scope = node.children.last
-      __plant(node, scope, src, at, ins, true) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
+    else
+      scope = kids.last
+      __plant(node, scope, src, at, ins, type != :ITER && type != :LAMBDA) if bodies && scope.is_a?(RubyVM::AbstractSyntaxTree::Node) && scope.type == :SCOPE
     end
   end
-  node.children.each do |c|
-    case c
-    when RubyVM::AbstractSyntaxTree::Node then __walk_arm(c, src, at, first, last, ins, bodies)
-    when Array then c.each { |x| __walk_arm(x, src, at, first, last, ins, bodies) }
-    end
+  out, from = "".b, 0
+  ins.each_with_index.sort_by { |(o, _), i| [o, i] }.each do |(o, t), _|
+    out << src.byteslice(from, o - from) << t
+    from = o
   end
+  out << src.byteslice(from, src.bytesize - from)
+  out.force_encoding(code.encoding)
+  raise ArgumentError, "a tick in the middle of a letter" unless out.valid_encoding?
+  out
 end
 
 # __plant arms one body: "__btick; " before its first statement, or before
@@ -249,8 +258,8 @@ def __plant(node, scope, src, at, ins, method)
     return
   end
   b = at.(body.first_lineno, body.first_column)
-  before = src.byteslice([b - 64, 0].max, [b, 64].min).rstrip
-  if method && before.end_with?("=") && !before.end_with?("==")
+  before = method ? src.byteslice([b - 64, 0].max, [b, 64].min).rstrip : ""
+  if before.end_with?("=") && !before.end_with?("==")
     ins << [b, "(__btick; "]
     ins << [at.(body.last_lineno, body.last_column), ")"]
   else
@@ -3159,20 +3168,26 @@ VEC_FNS = %w[bools chord chord_degree chord_invert doubles halves knit line midi
              ramp range ring sample_names sample_paths scale spread stretch tracks vector].freeze
 STRING_OR_COMMENT = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|#[^\n]*/m
 
+VEC_CALL = /\((\s*)(#{VEC_FNS.join("|")})([,\s]+)/n
+
 def __preparse(code)
-  rb = String.new(code)
-  masked = rb.gsub(STRING_OR_COMMENT) { |m| m.gsub(/[^\n]/, " ") }
-  VEC_FNS.each do |fn|
-    re = /\((\s*)#{fn}([,[:space:]]+)/
-    pos = 0
-    while (m = masked.match(re, pos))
-      rep = " " + m[1] + fn + "(" + (" " * (m[2].size - 1))
-      rb[m.begin(0)...m.end(0)] = rep
-      masked[m.begin(0)...m.end(0)] = rep
-      pos = m.end(0)
-    end
+  # what is in a text or a comment is not looked at. All of it is by the byte: a place in a long text
+  # with letters of more than one is slow to find
+  # a comment is as blank as a space, and a text is not: it may be what a ring begins with
+  masked = code.gsub(STRING_OR_COMMENT) { |m| m.b.gsub(/[^\n]/n, m.start_with?("#") ? " " : "\x01") }.b
+  src, out, from = code.b, "".b, 0
+  masked.scan(VEC_CALL) do
+    m = $~
+    gap = m[3].gsub(/[^\n]/n, " ")
+    out << src.byteslice(from, m.begin(0) - from)
+    # the bracket goes behind the name, and a line that ends there still does. A space stands where it
+    # was, or what is before it and the name would be one word: play(ring
+    # A line that ends at the bracket ends behind the name too, or what is before it would end there
+    before, after = m[1].include?("\n") ? ["", m[1] + gap] : [m[1], gap.start_with?("\n") ? gap : gap[1..]]
+    out << " #{before}#{m[2]}(#{after}"
+    from = m.end(0)
   end
-  rb
+  (out << src.byteslice(from, src.bytesize - from)).force_encoding(code.encoding)
 end
 
 def __syntax_line(e)

@@ -53,8 +53,8 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 30 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other four is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. Of Sonic Pi's 34 examples 25 have the same notes, for two minutes, as the older program with the same tables;
+what differs in the other nine is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
 
 ## The same file every time
 

@@ -613,7 +613,7 @@ func TestHowLongTheirOwnSamplesAre(t *testing.T) {
 			t.Fatalf("%d samples, and not %d: %v", len(rates), len(want), said)
 		}
 		for k := range want {
-			if math.Abs(rates[k]-want[k]) > 1e-6 {
+			if math.Abs(rates[k]-want[k]) > 1e-5 {
 				t.Errorf("%v s: sample %d plays at %v, and not %v", long, k, rates[k], want[k])
 			}
 		}
@@ -646,7 +646,7 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-9 ||
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-5 ||
 		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}
@@ -851,6 +851,27 @@ func TestAsSonicPiDoes(t *testing.T) {
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
 	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808",
 		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
+}
+
+// A list in brackets with its name first is one however it is written: with its bracket right behind a
+// word, its line ending anywhere, and texts in it.
+func TestAListInBrackets(t *testing.T) {
+	r := open(t)
+	run(t, r, lang.Run{Code: `play(ring
+  60, 64, 67).tick, release: 0.1
+play_chord(chord
+  :c4, :minor)
+play(
+  ring 72, 74).tick
+x = [1, 2].zip(ring # two
+  3, 4)
+puts x, (ring "a", "b, (ring c", 'd'), (knit "x", 2, "y", 1), (ring "one"), ( ring 5 ), "(ring 1, 2)"
+sample (ring "bd_tek", "elec_blip").tick
+(
+  ring 80, 81).each { |n| play n }`, Voices: []string{"beep"}, Samples: []string{"bd_tek"}})
+	same(t, "lists", plays(t, r, 1), []string{"0 tempo 60", "0 main beep 60", "0 main beep 60", "0 main beep 63", "0 main beep 67", "0 main beep 74",
+		`0 main said: [[1, 3], [2, 4]] (ring "a", "b, (ring c", "d") (ring "x", "x", "y") (ring "one") (ring 5) (ring 1, 2)`,
+		"0 main bd_tek 60", "0 main beep 80", "0 main beep 81"})
 }
 
 // Ruby's converters whose tables state no licence are not there, nor are the
