@@ -451,9 +451,9 @@ def __forget
   $__tables_said = false
 end
 
-# __take has a set play from now on, in place of what plays. A loop that is in
-# both goes on, by the runtime's rule for a loop that changes; what is not in the
-# new set ends once the new set has had its first moment.
+# __take has a set play from now on, in place of what plays. A loop, or a thread with a name, that is in
+# both goes on (live_loop, in_thread); what is not in the new set, and what plays outside of them, ends once the new
+# set has had its first moment.
 def __take(code, tree, armed, parts, samples, afresh, warned)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
@@ -466,7 +466,6 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
   $__main_ctx = __default_ctx
-  $__swap = true
   __threads.each { |th| th.old = true }
   if armed.nil?
     $__traced_runs[id] = true
@@ -481,15 +480,25 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   th.old = :first # its first moment is to come
 end
 
-# __cull ends what the set before left playing: all of it, but for what the new
-# set, at rest at its top, is still to come to.
-def __cull(run)
+# __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
+def __cull
   __threads.each do |th|
     next unless th.old == true
     next if th.retire_at # a new version takes over from it
-    next if run.alive && th.kind != :run && $__parts.key?(th.name.to_s) && th.part == th.name.to_s
+    next if __stays?(th)
     __finish(th)
   end
+end
+
+# __stays? is whether a thread of the set before plays on: it, or one that started it, is a loop or a named thread that the
+# new set has.
+def __stays?(th)
+  while th && th.kind != :run
+    return true if th.old != true || (th.part == th.name.to_s && $__parts.key?(th.part))
+    return false if th.kind == :loop
+    th = th.by
+  end
+  false
 end
 
 # __next_thread is the one furthest behind; of those at one time a run, and then the
@@ -618,7 +627,7 @@ def __go_on(th)
   __count(th, before, 1 + $__work - work)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
-    __cull(th)
+    __cull
   end
   return unless th.alive
   # sleep 0 gives way, so the guard on what runs on never sees it

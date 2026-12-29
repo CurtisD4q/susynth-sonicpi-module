@@ -67,7 +67,8 @@ class SusynthThread
   # how often it has changed each sound since it last slept (__change_at)
   attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
-  attr_accessor :fx, :next_fx
+  attr_accessor :quiet_round # a loop that tells nobody of its rounds (auto_cue: false)
+  attr_accessor :fx, :last_ctx # last_ctx is what is set above a loop in the newest run, and block_ctx in the one it began in
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :seq, :start, :beat, :path, :told, :starts, :pass_told, :synced, :synced_to, :gave, :pass_gave, :began, :pass_beat,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -76,7 +77,6 @@ class SusynthThread
 end
 
 $__deck = 0      # the set being played; older numbers are the old set
-$__swap = true   # mode swap (false: a changed loop starts on its next pass)
 
 # __silent? is true while a new version of a loop catches up with the old one:
 # it runs, but nothing it plays, cues or prints is sent.
@@ -456,9 +456,8 @@ def __finish(th)
   key = [th.deck, th.name]
   $__loops.delete(key) if th.kind == :loop && $__loops[key].equal?(th)
   __end_fiber(th)
-  fx, nxt, th.fx, th.next_fx = th.fx, th.next_fx, nil, nil
+  fx, th.fx = th.fx, nil
   __fx_drop(fx)
-  __fx_drop(nxt)
 end
 
 # __end_fiber ends a finished thread's fiber where it stopped (at a sleep or
@@ -729,22 +728,23 @@ def live_loop(name = nil, **opts, &blk)
   rng = parent.ctx[:rng].child
   rng.seed, rng.idx, rng.nidx = opts[:seed], 0, 0 if opts[:seed]
   if cur && cur.alive
-    if !$__swap || cur.pass_start.nil?
-      # Sonic Pi's way, and a loop still waiting for its first pass: the new
-      # code starts on the next pass.
+    unless $__section_loops && cur.pass_start
+      # As in Sonic Pi: the round that has begun is played to its end, and the next has the new code. The loop is the
+      # one it was: its ticks, its chances, its synth and the effects it began in.
+      cur.old = nil
+      cur.quiet_round = !opts.fetch(:auto_cue, true)
       cur.next_block, cur.next_ctx, cur.next_run = blk, parent.ctx.dup, parent.run_id
-      was, cur.next_fx = cur.next_fx, __fx_hold(parent.ctx[:bus])
-      __fx_drop(was)
       return nil
     end
+    # A section of a song begins at its time, whatever round the loop is in.
     # The new version starts where the old one's pass started and is heard
-    # from now (this run starts on the beat or bar the change waits for).
+    # from now.
     cur.retire_at = parent.time
     $__retiring << cur
     __loop_version(name, blk, parent.ctx.dup, parent, cur.pass_start, prev: cur, mute_until: parent.time)
     return nil
   end
-  __loop_version(name, blk, parent.ctx.dup, parent, parent.time, opts: opts, rng: rng)
+  __loop_version(name, blk, parent.ctx.dup, parent, parent.time, opts: opts, rng: rng).quiet_round = !opts.fetch(:auto_cue, true)
   nil
 end
 
@@ -752,7 +752,7 @@ end
 # prev's pass: the same ticks, random numbers and pass number.
 def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until: nil, rng: nil)
   th = __loop_thread(name, parent, at, __inherit(pctx, rng), opts)
-  th.block, th.block_ctx, th.mute_until, th.prev = blk, pctx, mute_until, prev
+  th.block, th.block_ctx, th.last_ctx, th.mute_until, th.prev = blk, pctx, pctx, mute_until, prev
   if prev
     th.ctx[:ticks] = prev.pass_ticks.dup if prev.pass_ticks
     th.ctx[:rng] = prev.pass_rng.dup if prev.pass_rng
@@ -789,22 +789,17 @@ def __loop_body(me, opts)
   __first_sync(opts[:sync], opts[:sync_bpm])
   loop do
     if me.next_block
-      me.block, me.block_ctx = me.next_block, me.next_ctx
-      me.run_id = me.next_run if me.next_run
-      nc = __inherit(me.next_ctx, nil)
-      nc[:rng], nc[:ticks] = me.ctx[:rng], me.ctx[:ticks]
-      me.ctx = nc
-      was, me.fx, me.next_fx = me.fx, me.next_fx, nil
-      nc[:bus] = me.fx
-      __fx_drop(was)
-      me.next_block = nil
+      me.good_ctx = __inherit(me.ctx, nil) # what the one that worked had, if this one fails
+      __loop_changed(me)
+      me.block, me.run_id = me.next_block, me.next_run
+      me.next_block = me.next_ctx = nil
     end
     me.pass_start, me.pass_beat = me.time, me.beat
     me.pass_ticks = me.ctx[:ticks].dup
     me.pass_rng = me.ctx[:rng].dup
     me.pass_iter, me.pass_gave = me.iteration, me.gave
     me.pass_told = me.told
-    if opts.fetch(:auto_cue, true)
+    unless me.quiet_round
       __cue("/live_loop/#{__segment(me.name)}", [].freeze, ROUND)
       me.told += 1
     end
@@ -820,12 +815,32 @@ def __loop_body(me, opts)
       return
     end
     me.iteration += 1
-    me.good_block, me.good_ctx, me.good_run = me.block, me.block_ctx, me.run_id
+    me.good_block, me.good_run = me.block, me.run_id
     # a pass has worked, so the version this one took over from is never
     # gone back to (__loop_fallback): let it go
     me.prev = nil
   end
 end
+
+# __loop_changed is what a set that is run again sets for a loop that plays on, above it and round it. The tempo is taken: susynth counts
+# its bars by it. The rest is not, as in Sonic Pi, and that is said.
+BEGAN_WITH = { synth: "synth", sdef: "synth defaults", smpdef: "sample defaults", transpose: "transpose", octave: "octave", cents: "tuning", tuning: "tuning" }.freeze
+def __loop_changed(me)
+  began, was, now = me.block_ctx, me.last_ctx, me.next_ctx
+  me.last_ctx = now
+  if was[:base] != now[:base] || was[:link] != now[:link]
+    __bpm(me.ctx, now[:base], link: now[:link])
+    me.ctx[:unset] = now[:unset]
+  end
+  other = BEGAN_WITH.filter_map { |k, v| v if now[k] != was[k] && now[k] != began[k] }.uniq
+  round = __fx_round(now[:bus])
+  other << "effects" if round != __fx_round(was[:bus]) && round != __fx_round(began[:bus])
+  return if other.empty?
+  __undone("began #{me.name}", ":#{me.name} plays on with the #{other.join(" and the ")} it began with, as in Sonic Pi: to hear the new, stop the loop or play from the start")
+end
+
+# __fx_round is what the effects round a thing are, as the set has them.
+def __fx_round(fx) = fx ? __fx_round(fx.into) + [[fx.name, fx.set]] : []
 
 # __loop_fallback keeps a loop playing when a new version of it fails: the old
 # version carries on if it has not handed over yet, otherwise the last version
@@ -846,9 +861,10 @@ def __loop_fallback(me)
   return if gb.nil? || gb.equal?(me.block) || me.pass_start.nil?
   at = me.pass_start
   fb = __loop_thread(me.name, me, at, __inherit(me.good_ctx, nil), {})
-  fb.block, fb.block_ctx, fb.run_id = gb, me.good_ctx, me.good_run
+  fb.block, fb.block_ctx, fb.last_ctx, fb.run_id = gb, me.block_ctx, me.last_ctx, me.good_run
   fb.mute_until = me.time
   fb.path, fb.told = me.path, me.pass_told
+  fb.quiet_round = me.quiet_round
   fb.start, fb.beat, fb.gave = me.start, me.pass_beat, me.pass_gave
   fb.ctx[:ticks] = me.pass_ticks.dup
   fb.ctx[:rng] = me.pass_rng.dup
@@ -980,9 +996,10 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
   rng = parent.ctx[:rng].child(seed) # before the name check, as in Sonic Pi
   return nil if name && $__stopped[n.to_s]
   if name && (cur = __threads.find { |t| t.name == n })
-    parent.starts += 1 unless cur.old
-    return nil unless cur.old # one of this name is playing
-    __finish(cur) # the set before's: the new one takes its place
+    # one of this name is playing, and plays on, as in Sonic Pi
+    parent.starts += 1
+    cur.old = nil
+    return nil
   end
   th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
     sleep(delay) if delay.to_f > 0
@@ -1851,7 +1868,7 @@ def __with_fx_unit(name, reps, opts, &blk)
   end
   __check_options("fx_#{name}", "the effect :#{name}", num)
   num = FX_OWN[name.to_s].merge(num) if __arg_bpm(c) != 60 && FX_OWN.key?(name.to_s)
-  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil)
+  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil, nil, nil, num)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
   c[:bus] = __fx_hold(fx)
@@ -1877,8 +1894,8 @@ end
 # what a new version of a loop opens as it catches up is told with the first note
 # that is heard. again is the one that took its place, where a loop whose effect
 # has ended comes back. sounds is the part that has played into it, or true where that
-# has been said to be several. at is when it opens.
-SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at)
+# has been said to be several. at is when it opens, and set its options as the set has them.
+SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at, :set)
 
 # The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
 FX_BEATS = %w[phase max_phase decay].freeze
