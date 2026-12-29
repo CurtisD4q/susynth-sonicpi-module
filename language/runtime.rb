@@ -381,7 +381,7 @@ end
 def __inherit(c, rng)
   { bpm: c[:bpm], base: c[:base], unset: c[:unset], link: c[:link], lpos: c[:lpos], synth: c[:synth], sfz: c[:sfz], plugin: c[:plugin], sends: c[:sends], bus: c[:bus], sdef: c[:sdef].dup, smpdef: c[:smpdef].dup,
     transpose: c[:transpose], octave: c[:octave], rng: rng || SPRng.new, ticks: {}, density: c[:density],
-    last: c[:last], cents: c[:cents], tuning: c[:tuning], seconds: c[:seconds], osc: c[:osc] }
+    last: c[:last], cents: c[:cents], tuning: c[:tuning], seconds: c[:seconds], checks: c[:checks], osc: c[:osc] }
 end
 
 def __buffer_line(locs)
@@ -644,11 +644,11 @@ def __lists(paths) = paths.is_a?(Regexp) ? $__told_of.filter_map { |k, v| v if p
 def sync(*names, bpm_sync: false, **_opts)
   th = __need_thread("sync")
   raise "sync cannot wait within a time_warp" if th.ctx[:warp]
-  raise ArgumentError, "sync needs a name, as :drums" if names.first.nil?
+  __warn_once("sync nil", "sync has no name to wait for: it waits for ever, as in Sonic Pi") if names.first.nil?
   th.slept = true
   th.deltas = nil
   from = th.synced || __place(th)
-  paths = __paths(names.first)
+  paths = names.first.nil? ? [].freeze : __paths(names.first)
   e = __lists(paths).filter_map { |l| (i = l.bsearch_index { |x| (x.at <=> from).positive? }) && l[i] }.min_by(&:at)
   if e then __woken(th, e)
   else
@@ -785,8 +785,8 @@ end
 # A pass is given what the one before gave, and the first init:, or 0.
 def __loop_body(me, opts)
   me.gave = opts.fetch(:init, 0) if me.gave.nil?
+  sleep(opts[:delay]) if opts[:delay] # first, and then what it waits for, as in Sonic Pi
   __first_sync(opts[:sync], opts[:sync_bpm])
-  sleep(opts[:delay]) if opts[:delay]
   loop do
     if me.next_block
       me.block, me.block_ctx = me.next_block, me.next_ctx
@@ -985,8 +985,8 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
     __finish(cur) # the set before's: the new one takes its place
   end
   th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
-    __first_sync(sync, sync_bpm)
     sleep(delay) if delay.to_f > 0
+    __first_sync(sync, sync_bpm)
     blk.call
   end
   th.block = blk # where it is in the set, for what is said of it
@@ -1509,6 +1509,7 @@ end
 
 # A tick is kept as what look gives and what the next tick begins from.
 def tick_counter_advance(k, o = {})
+  k = k.to_sym if k.is_a?(String)
   t = __ctx[:ticks]
   step = o[:step] || 1
   at = (t[k] ? t[k][1] : 0) + step - 1
@@ -1516,7 +1517,7 @@ def tick_counter_advance(k, o = {})
   at + (o[:offset] || 0)
 end
 
-def __looked(k, offset = nil) = (__ctx[:ticks][k]&.first || 0) + (offset || 0)
+def __looked(k, offset = nil) = (__ctx[:ticks][k.is_a?(String) ? k.to_sym : k]&.first || 0) + (offset || 0)
 
 class Array
   def ring = Ring.new(self)
@@ -1533,7 +1534,7 @@ end
 
 def tick(k = :___default, **o) = tick_counter_advance(k.is_a?(Symbol) ? k : k.to_s.to_sym, o)
 def look(k = :___default, offset: nil, **_o) = __looked(k.to_s.to_sym, offset)
-def tick_reset(k = :___default) = __ctx[:ticks].delete(k) && nil
+def tick_reset(k = :___default) = __ctx[:ticks].delete(k.to_s.to_sym) && nil
 def tick_reset_all = __ctx[:ticks].clear && nil
 def tick_set(k, v = nil)
   k, v = :___default, k if v.nil?
@@ -1748,6 +1749,7 @@ def all_sample_names = Ring.new($__samples.map(&:to_sym))
 def fx_names = $__fxunits.map(&:to_sym)
 
 SOUND_IN = %w[sound_in sound_in_stereo].freeze
+LIVE_IN = "what comes in from outside is not heard here: live_audio and the synth :sound_in are silent"
 SAMPLE_PLAYERS = %w[mono_player stereo_player basic_mono_player basic_stereo_player].freeze
 
 # __synth_name is the name of a synth, as a set gives it. One that there is none of
@@ -1772,27 +1774,47 @@ end
 
 def __silent_words(kind, n) = "the #{kind} :#{n} isn't in this module; it is silent"
 
-def use_synth_defaults(**o) = __top_set(:sdef, o)
-def use_merged_synth_defaults(**o) = __top_set(:sdef, __ctx[:sdef].merge(o))
-def with_synth_defaults(**o, &blk) = __with(:sdef, o, &blk)
-def with_merged_synth_defaults(**o, &blk) = __with(:sdef, __ctx[:sdef].merge(o), &blk)
-def use_sample_defaults(**o) = __top_set(:smpdef, o)
-def use_merged_sample_defaults(**o) = __top_set(:smpdef, __ctx[:smpdef].merge(o))
-def with_sample_defaults(**o, &blk) = __with(:smpdef, o, &blk)
+# __hashed is options that may have come in a hash of their own, as play 60, {amp: 0.5} or play 60, o has them, or by a text ("amp" => 0.5).
+def __hashed(rest, opts)
+  opts = rest.last.merge(opts) if rest.last.is_a?(Hash)
+  opts.any? { |k, _| k.is_a?(String) } ? opts.transform_keys(&:to_sym) : opts
+end
+
+# __opts_given is that with each value as Sonic Pi takes it: what a lambda gives, and 1 and 0 for true and false. What is read
+# as it is written keeps its own.
+AS_WRITTEN = %i[on slice onset path synth].freeze
+def __opts_given(rest, opts)
+  opts = __hashed(rest, opts)
+  return opts unless opts.any? { |_, v| v.is_a?(Proc) || v == true || v == false }
+  opts.to_h do |k, v|
+    next [k, v] if AS_WRITTEN.include?(k)
+    v = v.call if v.is_a?(Proc)
+    [k, v == true ? 1 : (v == false ? 0 : v)]
+  end
+end
+
+def use_synth_defaults(*h, **o) = __top_set(:sdef, __hashed(h, o))
+def use_merged_synth_defaults(*h, **o) = __top_set(:sdef, __ctx[:sdef].merge(__hashed(h, o)))
+def with_synth_defaults(*h, **o, &blk) = __with(:sdef, __hashed(h, o), &blk)
+def with_merged_synth_defaults(*h, **o, &blk) = __with(:sdef, __ctx[:sdef].merge(__hashed(h, o)), &blk)
+def use_sample_defaults(*h, **o) = __top_set(:smpdef, __hashed(h, o))
+def use_merged_sample_defaults(*h, **o) = __top_set(:smpdef, __ctx[:smpdef].merge(__hashed(h, o)))
+def with_sample_defaults(*h, **o, &blk) = __with(:smpdef, __hashed(h, o), &blk)
 def use_transpose(n) = __top_set(:transpose, n)
 def with_transpose(n, &blk) = __with(:transpose, n, &blk)
 def current_transpose = __ctx[:transpose]
 def use_octave(n) = __top_set(:octave, n)
 def with_octave(n, &blk) = __with(:octave, n, &blk)
 
-def with_fx(name, reps: 1, **opts, &blk)
+def with_fx(name, *rest, **opts, &blk)
   name = if name.is_a?(Symbol)
            $__fxname[name] ||= name.to_s.sub(/\A:/, "").sub(/\Afx_/, "").to_sym
          else
            name.to_s.sub(/\A:/, "").sub(/\Afx_/, "").to_sym
          end
-  opts = opts.dup
-  if name == :none || __off?(opts)
+  opts = __opts_given(rest, opts).dup
+  reps = opts.delete(:reps) || 1
+  if name == :none || (opts.key?(:on) && !__true?(opts[:on])) # here nil is no, as in Sonic Pi, where a sound with on: nil plays
     node = SusynthNode.new(:fx, name, nil, [], opts)
     r = nil
     reps.to_i.times { r = blk.call(node) }
@@ -1845,6 +1867,7 @@ def __with_fx_unit(name, reps, opts, &blk)
     line = __buffer_line(caller_locations(1, 3))
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
+  __check_options("fx_#{name}", "the effect :#{name}", num)
   fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
@@ -1955,8 +1978,8 @@ def __told(id) = __silent?($__cur) ? [] : [id]
 # so code that keeps hold of one (s = play 60 ... control s, note: 65) runs.
 class SusynthNode
   attr_reader :kind, :name, :t_end, :ids, :opts
+  attr_accessor :player # of a sample: the one of Sonic Pi's that plays it there
   attr_accessor :gone # it was killed: nothing changes it any more
-  attr_accessor :player # which of Sonic Pi's players a sample has (__player)
   def initialize(kind, name, t_end, ids = [], opts = nil)
     @kind, @name, @t_end, @ids, @opts = kind, name, t_end, ids, opts
   end
@@ -1979,11 +2002,12 @@ class SusynthNode
 end
 
 def play(n = :__none, *rest, **opts, &_blk)
-  opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
   if n.is_a?(Hash)
     opts = n.merge(opts)
     n = :__none
   end
+  opts = __opts_given(rest, opts)
+  n = n.call if n.is_a?(Proc)
   if (blk = _blk) # what is to be done with the sound goes on beside the set
     node = play(n, **opts)
     in_thread { blk.call(node) } if node
@@ -2002,7 +2026,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   none = n == :__none
   n = 52 if none
   c = __ctx
-  o = c[:sdef].merge(opts)
+  o = c[:sdef].empty? ? opts : __opts_given([], c[:sdef].merge(opts))
   return nil if __off?(o)
   o = o.compact if o.any? { |k, v| v.nil? && k != :note }
   sn = o.delete(:synth) || c[:synth]
@@ -2018,10 +2042,11 @@ def play(n = :__none, *rest, **opts, &_blk)
   end
   s = __synth_name(sn)
   return nil unless __synth?(s.name)
+  o = __lasting(o, 1, $__ndef[s.to_s] || {}) if o.key?(:duration)
   o = $__ndef[s.to_s].merge(o) if $__ndef.key?(s.to_s)
   if SOUND_IN.include?(s.to_s)
     unless __cap?(:sound_in)
-      __warn_once("sndin", "synth #{s.inspect} needs live audio input; turn on Audio input in Settings (Linux, for now). It is skipped")
+      __warn_once("sndin", LIVE_IN)
       return nil
     end
     # Sonic Pi's sound_in holds for its sustain (1 beat) with no release
@@ -2036,7 +2061,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   nn = __tuned(nn + __moved(c) + o[:pitch].to_f, c)
   bpm = __arg_bpm(c)
   tm = __timed(s.name)
-  o = __lasting(o, 1) if o.key?(:duration)
+  __check_options(s.name, ":#{s}", o.key?(:note) ? o : o.merge(note: nn))
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, pan: (o[:pan] || 0).to_f }
   # written out, not walked: this runs for every note
   k = tm.beats.key?(:attack) ? 60.0 / bpm : 1.0 # the drum machine's are in seconds
@@ -2072,16 +2097,16 @@ def play(n = :__none, *rest, **opts, &_blk)
 end
 
 def synth(name, *rest, **opts, &blk)
-  opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
+  opts = __opts_given(rest, opts)
   return play(**opts, &blk) if name.nil?
   play(opts.key?(:note) ? opts[:note] : :__none, synth: name, **opts.except(:note), &blk)
 end
 
-# __lasting is a sound's options with duration: as the sustain: that makes it that long.
-def __lasting(o, release)
+# __lasting is a sound's options with duration: as the sustain: that makes it that long. own is what its synth has where the set names nothing.
+def __lasting(o, release, own = {})
   o = o.dup
   d = o.delete(:duration)
-  o[:sustain] = [0, d - (o[:attack] || 0) - (o[:decay] || 0) - (o[:release] || release)].max if d && !o.key?(:sustain)
+  o[:sustain] = [0, d - (o[:attack] || own[:attack] || 0) - (o[:decay] || own[:decay] || 0) - (o[:release] || own[:release] || release)].max if d && !o.key?(:sustain)
   o
 end
 
@@ -2227,13 +2252,17 @@ def sample(name = nil, *rest, **opts, &blk)
     in_thread { blk.call(node) } if node
     return node
   end
+  opts = __opts_given(rest, opts)
+  rest = rest[..-2] if rest.last.is_a?(Hash)
   idx = rest.first.is_a?(Integer) ? rest.first : nil
   c = __ctx
-  o = c[:smpdef].merge(opts)
+  o = c[:smpdef].empty? ? opts : __opts_given([], c[:smpdef].merge(opts))
   return nil if __off?(o)
   o = o.compact if o.any? { |_, v| v.nil? }
   o = __lasting(o, 0) if o.key?(:duration)
   name = name.first if name.is_a?(Array) && name.size == 1
+  # several names are to be all of them the sample's, as in Sonic Pi, which plays nothing then
+  return __sample_picked([*name, *rest]) && nil if name.is_a?(Array) || (name.is_a?(Symbol) && rest.any? { |x| x.is_a?(Symbol) || x.is_a?(String) })
   case name
   when SusynthBuffer
     n = name.sample_name
@@ -2263,6 +2292,8 @@ def sample(name = nil, *rest, **opts, &blk)
   __warn_once("outbus", "out_bus: / in_bus: aren't in susynth; the sound goes to the main mix") if o.key?(:out_bus) || o.key?(:in_bus)
   bpm = __arg_bpm(c)
   st, fi = __sample_region(o)
+  player = __player_of(o)
+  __check_options(player, "the sample #{n}", o)
   # the player has a pre_amp: before its compressor; susynth's own voice has none
   before = $__voices.empty? ? (o[:pre_amp] || 1).to_f : 1.0
   ev = { amp: (o[:amp] || 1).to_f * before, pan: (o[:pan] || 0).to_f, rate: __sample_rate(n, o, c[:bpm]) }
@@ -2302,7 +2333,7 @@ def sample(name = nil, *rest, **opts, &blk)
   __fx(ev, bpm, sample: true, pitch: pitch)
   # the rest are the player's: how options slide, its filters' envelopes, norm:,
   # compress: and so on
-  tm = __timed(__player(o))
+  tm = __timed(player)
   o.each do |k, v|
     v = v ? 1 : 0 if v == true || v == false
     ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
@@ -2311,17 +2342,16 @@ def sample(name = nil, *rest, **opts, &blk)
   ev[:id] = id
   __slides(o, ev, tm, 60.0 / bpm, 1.0)
   __emit("s", n, ev)
-  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev) })
-  c[:last].player = __player(o)
-  c[:last]
+  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev) }).tap { |x| x.player = player }
 end
 
-# __player is which of Sonic Pi's two players a sample gets: the plain one where a set gives
-# nothing but these.
-PLAIN_PLAYER = (%w[amp pan cutoff lpf hpf].flat_map { |o| [o, "#{o}_slide", "#{o}_slide_shape", "#{o}_slide_curve"] } +
-                %w[rate slide beat_stretch rpitch attack decay sustain release attack_level decay_level sustain_level env_curve])
-               .to_h { |o| [o.to_sym, true] }.freeze
-def __player(o) = o.all? { |k, _| PLAIN_PLAYER.key?(k) } ? "basic_stereo_player" : "stereo_player"
+# The options with which Sonic Pi has its plain player play a sample (simple_sampler_args in lang/sound.rb), which has
+# fewer rules.
+PLAIN = %i[amp amp_slide amp_slide_shape amp_slide_curve pan pan_slide pan_slide_shape pan_slide_curve cutoff cutoff_slide cutoff_slide_shape
+           cutoff_slide_curve lpf lpf_slide lpf_slide_shape lpf_slide_curve hpf hpf_slide hpf_slide_shape hpf_slide_curve rate slide beat_stretch rpitch
+           attack decay sustain release attack_level decay_level sustain_level env_curve on].to_h { |k| [k, true] }.freeze
+
+def __player_of(o) = o.each_key.all? { |k| PLAIN.key?(k) } ? "basic_stereo_player" : "stereo_player"
 
 # what sample has made its own of, or is only for it to read
 SAMPLE_DONE = %i[amp pan cutoff lpf hpf res attack decay sustain release rate rpitch pitch start finish slice
@@ -2376,7 +2406,7 @@ def __sample_rate(n, o, bpm)
 end
 
 # __off? is whether on: says that a thing is not to be.
-def __off?(o) = o.key?(:on) && !__true?(o[:on])
+def __off?(o) = !o[:on].nil? && !__true?(o[:on])
 
 def __sample_seconds(name)
   name = name.to_s.sub(/\A:/, "")
@@ -2436,10 +2466,63 @@ end
 
 def __args(ev) = __options(ev).transform_keys(&:to_sym)
 
+# What Sonic Pi lets each option be (ranges.txt): by the synth, stereo_player for a sample, or an effect with fx_
+# before its name; then by the option.
+$__ranges = {}
+
+def __rules(name, k) = $__ranges.dig(name, k == :cutoff && name.end_with?("_player") ? :lpf : k)
+
+# __fault is what is wrong with an option by Sonic Pi's rules, in words, or nil.
+def __fault(name, k, v, all = {}, change: false)
+  return ("0 or above" if v.is_a?(Numeric) && v.negative?) if k.end_with?("_slide")
+  if !change && name.end_with?("_player") && v.is_a?(Numeric) && (%i[beat_stretch pitch_stretch].include?(k) || (k == :num_slices && all[:slice]))
+    return (k == :num_slices ? v.round : v).positive? ? nil : "above 0"
+  end
+  rules = __rules(name, k) or return
+  v = v == true ? 1 : (v == false ? 0 : v)
+  return unless v.is_a?(Numeric)
+  rules.each do |kind, a, b|
+    case kind
+    when "fixed" then return FIXED if change
+    when ">=" then return "#{a.zero? ? "0 or above" : "#{a} or above"}" if v < a
+    when ">" then return "above #{a}" if v <= a
+    when "<=" then return "#{b} at the most" if v > b
+    when "<" then return "below #{b}" if v >= b
+    when ".." then return "from #{a} to #{b}" unless v.between?(a, b)
+    when "<>" then return "between #{a} and #{b}" unless v > a && v < b
+    when "one" then return "one of #{a.join(", ")}" unless a.include?(v)
+    when "not" then return "not #{a}" if v == a
+    when "or" then return "0 or above, or #{a}" if v.negative? && v != a
+    when "with" then return "with #{a}: #{b} at the most" if all[a.to_sym].is_a?(Numeric) && v + all[a.to_sym] > b
+    end
+  end
+  nil
+end
+
+# Sonic Pi stops the thread at an option that is out of its range. Here the set plays on with it, and is told,
+# once for each; with use_arg_checks true it is as there, and with false nobody is told.
+PLAYS_ON = "Sonic Pi ends the loop there; here it plays on"
+FIXED = "fixed"
+def __faulty(k, v, called, fault)
+  return "#{k}: of #{called} cannot be changed while it sounds" if fault == FIXED
+  "#{k}: #{v} for #{called} is out of its range, which is #{fault}"
+end
+def __check_options(name, called, o, change: false)
+  checks = __ctx[:checks]
+  return if checks == false || !$__ranges.key?(name) || __silent?($__cur)
+  o.each do |k, v|
+    next unless (fault = __fault(name, k, v, o, change: change))
+    raise ArgumentError, __faulty(k, v, called, fault) if checks
+    __warn_once("range #{name} #{k}", "#{__faulty(k, v, called, fault)}. #{PLAYS_ON}")
+  end
+end
+def use_arg_checks(on = true) = __top_set(:checks, !!on)
+def with_arg_checks(on = true, &blk) = __with(:checks, !!on, &blk)
+
 # control changes a sound that is playing: its note, amp, pan, cutoff or
 # (for a sample) rate, gliding over the *_slide time.
 def control(node = :__last, *rest, **opts)
-  opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
+  opts = __opts_given(rest, opts)
   node = __ctx[:last] if node == :__last # the last sound of the thread, or of the one it began in
   return nil if node.nil? || __off?(opts)
   return node.to_a.each { |x| control(x, **opts) } if node.is_a?(Array) || node.is_a?(Ring)
@@ -2448,7 +2531,8 @@ def control(node = :__last, *rest, **opts)
     num = opts.select { |_, v| v.is_a?(Numeric) || v == true || v == false }
     num = num.transform_values { |v| v == true ? 1 : (v == false ? 0 : v.to_f) }
     node.opts&.merge!(opts)
-    __fx_change(node.fx, num, __arg_bpm(__ctx)) if $__cur && !__silent?($__cur)
+    __check_options("fx_#{node.name}", "the effect :#{node.name}", num, change: true)
+    __fx_change(node.fx, num, __ctx[:bpm]) if $__cur && !__silent?($__cur)
     return node
   end
   if node.kind == :fx
@@ -2457,7 +2541,7 @@ def control(node = :__last, *rest, **opts)
     return nil
   end
   th = __need_thread("control")
-  bpm = __arg_bpm(th.ctx)
+  bpm = th.ctx[:bpm] # use_arg_bpm_scaling is of what a sound begins with, and not of its changes, as in Sonic Pi
   ev = {}
   notes = opts[:notes] || (opts.key?(:note) ? opts[:note] || :r : nil)
   notes = (notes.is_a?(Array) || notes.is_a?(Ring) ? notes.to_a : [notes]).map { |x| x == :r || x == :rest ? 0 : (x = note(x)) && __tuned(x + __moved(th.ctx) + opts[:pitch].to_f, th.ctx) }
@@ -2471,6 +2555,7 @@ def control(node = :__last, *rest, **opts)
     ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v
   end
   __slides(opts, ev, tm, 60.0 / bpm, 60.0 / bpm)
+  __check_options(node.player || node.name.to_s, node.kind == :sample ? "the sample #{node.name}" : ":#{node.name}", opts, change: true)
   # the notes of a chord go to those of the new one, in their order and round again
   node.ids.each_with_index do |id, i|
     one = ev.merge(id: id)
@@ -2615,7 +2700,7 @@ def __ext_cue(path, t, val)
   __tell_event(path, SusynthTold.new([(t * 1e9).round, 0, OUTSIDE, $__came_in = ($__came_in || 0) + 1], t, val, __grid_beat(t), :link))
 end
 
-%i[use_debug use_arg_checks use_timing_guarantees use_real_time use_sched_ahead_time
+%i[use_debug use_timing_guarantees use_real_time use_sched_ahead_time
    set_sched_ahead_time! use_midi_defaults set_audio_latency!].each do |m|
   define_method(m) { |*_a, **_o| nil }
 end
@@ -2874,12 +2959,11 @@ def current_random_source = __ctx[:rng].src
 def current_sched_ahead_time = 0.5
 def current_time = Time.at(0) + ($__cur ? $__cur.time : 0)
 def current_debug = false
-def current_arg_checks = false
+def current_arg_checks = __ctx[:checks] != false
 def current_cent_tuning = __ctx[:cents] || 0
 def current_volume = 1
 def current_drive = 0
 def current_midi_defaults = {}
-def current_track = nil
 # SPVersion is what version gives: its parts, and a word for it.
 SPVersion = Struct.new(:major, :minor, :patch) do
   include Comparable
@@ -3405,18 +3489,32 @@ def __buffer_of(v)
 end
 
 # MIDI, recording, Link audio and tracks need Sonic Pi's own
-# app and devices; here they quietly do nothing.
+# app and devices; here they do nothing, and it is said, by check too (TRACKS).
+TRACKS = %i[live_track use_track with_track with_send tracks current_track track_control track_midi track_midi_all_notes_off track_midi_cc track_midi_note_off
+            track_midi_note_on track_midi_pitch_bend].freeze
+def __needs_app(m) = "#{m} needs Sonic Pi's app or a device; #{m.start_with?("with_") ? "the block plays without it" : "it does nothing in susynth"}"
+
 def midi_pc(program, **o) = midi_program_change(program, **o)
 
 %i[midi_local_control_off midi_local_control_on midi_mode midi_sysex
    recording_start recording_stop recording_save recording_delete
-   link_audio live_track use_track
+   link_audio live_track use_track current_track
    track_control track_midi track_midi_all_notes_off track_midi_cc track_midi_note_off
    track_midi_note_on track_midi_pitch_bend].each do |m|
   define_method(m) do |*_a, **_o|
-    __warn_once("io#{m}", "#{m} needs Sonic Pi's app or a device; it does nothing in susynth")
+    __warn_once("io#{m}", __needs_app(m))
     nil
   end
+end
+%i[with_track with_send].each do |m|
+  define_method(m) do |*_a, **_o, &blk|
+    __warn_once("io#{m}", __needs_app(m))
+    blk&.call
+  end
+end
+def tracks
+  __warn_once("iotracks", __needs_app(:tracks))
+  Ring.new([])
 end
 
 # invert_chord moves the lowest note up an octave (shift > 0) or the highest
@@ -3518,7 +3616,6 @@ def with_tempo(*a, **o, &blk) = with_bpm(*a, **o, &blk)
 
 def midi_notes(*a) = Ring.new(a.map { |x| note(x) })
 def midi_clock_sources = Ring.new([])
-def tracks = Ring.new([])
 def midi_sync(*_a, **_o) = nil
 
 %i[set_recording_bit_depth!
@@ -3527,9 +3624,9 @@ def midi_sync(*_a, **_o) = nil
 end
 
 # with_* settings that only matter to Sonic Pi's app: the block runs as it is.
-%i[with_arg_checks with_debug with_merged_midi_defaults
+%i[with_debug with_merged_midi_defaults
    with_midi_defaults with_midi_logging with_osc_logging with_real_time with_sched_ahead_time
-   with_send with_timing_guarantees with_track].each do |m|
+   with_timing_guarantees].each do |m|
   define_method(m) { |*_a, **_o, &blk| blk&.call }
 end
 
@@ -3571,14 +3668,15 @@ end
 def use_tuning(t, first = :c) = __top_set(:tuning, __tuning(t, first))
 def with_tuning(t, first = :c, &blk) = __with(:tuning, __tuning(t, first), &blk)
 
-# clear puts back what a set begins with, and reset what the thread began with, but for its place in time.
+# clear puts back what a set begins with, and reset what the thread began with, but for its place in time and its tempo.
 def clear = __back_to(__default_ctx)
 def reset = __back_to($__cur&.began || __default_ctx)
 def __back_to(was)
   c = __ctx
-  was = was.reject { |k, _| %i[bus link lpos last].include?(k) }
+  was = was.reject { |k, _| %i[bus link lpos last bpm base unset].include?(k) }
   c.update(was, sdef: was[:sdef].dup, smpdef: was[:smpdef].dup, rng: was[:rng].dup, ticks: {})
-  %i[cents tuning seconds sfz].each { |k| c[k] = was[k] }
+  __density(c, was[:density]) # and the tempo is what it was, but for a density
+  %i[cents tuning seconds checks sfz].each { |k| c[k] = was[k] }
   nil
 end
 
