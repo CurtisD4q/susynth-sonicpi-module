@@ -95,7 +95,7 @@ func TestWhatIsGivenIsNothing(t *testing.T) {
 		}
 	}()
 	sets := []string{"folders", "file " + file, "file " + filepath.Base(file), "write " + filepath.Join(folder, "new"), "write new", "input", "output", "world", "others " + ln.Addr().String()}
-	shut := opens(t, Open(at(guestFile), guestSum), "")
+	shut := opens(t, Open(at(guestFile), guestSum, nil), "")
 	for _, set := range sets {
 		if g, err := got(t, shut, set, 10*time.Second); err != nil || len(g) > 0 {
 			t.Errorf("%s: it got %q (%v)", set, g, err)
@@ -132,7 +132,7 @@ func TestWhatIsGivenIsNothing(t *testing.T) {
 // One that does not end is stopped at its time, one that takes all the memory
 // there is stops at 512 MB, and neither costs another copy anything.
 func TestWhatDoesNotEndIsStopped(t *testing.T) {
-	open := Open(at(guestFile), guestSum)
+	open := Open(at(guestFile), guestSum, nil)
 	other := opens(t, open, "")
 	for _, x := range []struct {
 		set  string
@@ -157,7 +157,7 @@ func TestWhatDoesNotEndIsStopped(t *testing.T) {
 func TestTheFileIsTheOneItWasBuiltFor(t *testing.T) {
 	dir := t.TempDir()
 	file, cache := filepath.Join(dir, "guest.wasm"), filepath.Join(dir, "cache")
-	open := Open(at(file), guestSum)
+	open := Open(at(file), guestSum, nil)
 	if _, err := open(t.Context(), ""); err == nil || !strings.Contains(err.Error(), "no such file") {
 		t.Errorf("no file: %v", err)
 	}
@@ -175,17 +175,17 @@ func TestTheFileIsTheOneItWasBuiltFor(t *testing.T) {
 	for _, k := range kept { // and what is kept is spoiled
 		os.WriteFile(k, []byte("not that"), 0o644)
 	}
-	l := opens(t, Open(at(file), guestSum), cache)
+	l := opens(t, Open(at(file), guestSum, nil), cache)
 	if _, err := got(t, l, "world", 5*time.Second); err != nil {
 		t.Errorf("with its cache spoiled: %v", err)
 	}
-	opens(t, Open(at(file), guestSum), "/dev/null/none")
+	opens(t, Open(at(file), guestSum, nil), "/dev/null/none")
 	if _, err := os.Stat("/dev/null/none"); err == nil {
 		t.Error("a folder in /dev/null")
 	}
 	ctx, done := context.WithCancel(t.Context())
 	done()
-	if _, err := Open(at(file), guestSum)(ctx, ""); err != context.Canceled {
+	if _, err := Open(at(file), guestSum, nil)(ctx, ""); err != context.Canceled {
 		t.Errorf("nobody waits any more: %v", err)
 	}
 }

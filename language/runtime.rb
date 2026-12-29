@@ -295,7 +295,8 @@ end
 # SPRng is Sonic Pi's random stream (SonicPi::Core::SPRand): every random
 # number is read from a fixed table of 441000 values, at seed + index, so the
 # same code makes the same choices each time. The tables are this module's own
-# (chance/); with Sonic Pi's the choices are Sonic Pi's. Each thread has its own;
+# (chance/), or those of a person's own Sonic Pi (__take_tables, answer.rb): then
+# the choices are Sonic Pi's. Each thread has its own;
 # nidx counts the threads it has started, which seeds them.
 $__rstreams = {}
 class SPRng
@@ -314,6 +315,7 @@ class SPRng
   end
 
   def rand!(max = 1)
+    __say_tables unless $__tables_said
     i = @idx
     @idx += 1
     peek(max, i)
