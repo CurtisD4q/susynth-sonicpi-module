@@ -72,7 +72,9 @@ another, and has no such wall: it opens memory to share with susynth as it goes.
 **The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
 (`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
 Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
-A sample of the person's own is played by its name, by susynth.
+A sample of the person's own is played by its name as Sonic Pi plays one: with all its options, at its level, through every `with_fx`
+around it. susynth reads the file and hands over the sound (64 MB of it at the most: a longer one susynth plays itself, louder and without
+effects). One that has the name of a sample of Sonic Pi's is the one that is meant.
 
 ## What a set may do
 
@@ -97,8 +99,8 @@ A sample of the person's own is played by its name, by susynth.
   has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
   sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,
   `:normaliser`, `:octaver`, `:tanh`): the set is told of those, once.
-- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A sample
-  of the person's own, or a loop that plays an instrument by a comment, plays without the effects round it. Each is said.
+- **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A
+  loop that plays an instrument by a comment plays without the effects round it.
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
