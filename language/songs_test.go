@@ -73,7 +73,8 @@ end
 	},
 	{
 		Name: "what waits and what comes in",
-		Code: `live_loop :beat do
+		Code: `use_bpm 60
+live_loop :beat do
   sample :bd_haus
   sleep 0.5
 end
@@ -166,7 +167,8 @@ play chord(:c4, :major7), pan: -0.5
 	},
 	{
 		Name: "by chance",
-		Code: `use_random_seed 42
+		Code: `use_bpm 60
+use_random_seed 42
 %i[white pink light_pink dark_pink perlin].each_with_index do |source, i|
   in_thread do
     use_random_source source
@@ -208,5 +210,5 @@ end
 		Change: "live_loop :lead do\n  with_fx :slicer do\n    s = play 50\n    sleep 0.3\n    kill s\n  end\nend",
 		Wrong:  "with_fx :reverb do\n",
 	},
-	{Name: "a great many", Seconds: 1, Code: "live_loop :flood do\n  play rrand(50, 90)\n  sleep 0.004\nend\n"},
+	{Name: "a great many", Seconds: 1, Code: "use_bpm 60\nlive_loop :flood do\n  play rrand(50, 90)\n  sleep 0.004\nend\n"},
 }

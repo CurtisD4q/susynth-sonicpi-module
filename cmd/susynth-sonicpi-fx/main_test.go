@@ -120,7 +120,7 @@ func plays(t *testing.T, c copied, at float64, code string) (events []lang.Event
 	return g.Events, err
 }
 
-const good = "live_loop :a do\n  play 60\n  sleep 0.25\nend"
+const good = "use_bpm 60\nlive_loop :a do\n  play 60\n  sleep 0.25\nend"
 
 func playing(t *testing.T, c copied, at float64) {
 	t.Helper()
