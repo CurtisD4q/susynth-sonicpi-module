@@ -337,6 +337,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
       $__back = late + $__back > BACK + 0.001 ? FAR_BACK : BACK
     end
     __push(th.time + delay, e)
+    __fx_plays(fx, th.time + delay) if fx
   when "c"
     # susynth's own voices take no change of a note
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
@@ -382,6 +383,7 @@ end
 # __fx_sooner has an effect open by a time, and those round it: a thread that goes back (sleep -0.1) has a
 # sound play into one that it opened later than that, and what plays into one that is not open is not heard through it.
 def __fx_sooner(fx, at)
+  at = [at, __settle].max # nothing comes before that, and what is there at that time keeps its order
   return if fx.nil? || fx.at <= at
   __fx_sooner(fx.into, at)
   i = $__queue.index { |x| x[2][:fx].equal?(fx) && x[2][:kind] == "effect" } or return
@@ -414,10 +416,20 @@ def __fx_shared(fx, part)
   end
 end
 
+# __fx_plays is that an effect, and those round it, have something to play at a time: none is to end before it.
+def __fx_plays(fx, at)
+  while fx
+    fx.last = at if fx.last.nil? || at > fx.last
+    fx = fx.into
+  end
+end
+
 # __fx_ended is of an effect that nothing plays into any more: at the time of the
-# thread that runs, or the scheduler's where a thread is ended from outside.
+# thread that runs, or the scheduler's where a thread is ended from outside; or at that of
+# the last sound in it, where that is still to come (a time_warp ahead).
 def __fx_ended(fx)
-  __push($__cur ? $__cur.time : $__now, { kind: "effect-end", part: fx.part, id: fx.id, fx: fx })
+  at = $__cur ? $__cur.time : $__now
+  __push(fx.last && fx.last > at ? fx.last : at, { kind: "effect-end", part: fx.part, id: fx.id, fx: fx })
 end
 
 def __fx_change(fx, num, bpm)
