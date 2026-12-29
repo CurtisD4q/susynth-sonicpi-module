@@ -410,7 +410,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   __room_for_a_thread if kind != :run
   th = SusynthThread.new
   th.name, th.kind, th.alive = name, kind, true
-  th.time = parent ? at : __clock(at)
+  th.time = parent ? at : __clock_from(at)
   th.told, th.starts, th.path = 0, 0, parent ? __branch(parent) : [$__taken_runs || 0]
   th.start, th.beat = parent ? [parent.start, parent.beat] : [at, 0.0]
   th.seq = ($__seq += 1)
@@ -588,7 +588,9 @@ end
 # the tempo, and whether a sync hears a cue of that very moment, or waits for the next, goes by it. The time of day is
 # always this one here, so that a set plays the same each time.
 CLOCK = 1_800_000_000.0
+CLOCK_STEP = 2.0**-22
 def __clock(t) = (CLOCK + t) - CLOCK
+def __clock_from(t) = (c = __clock(t)) < t ? c + CLOCK_STEP : c # the first there is, from then on
 
 # __later moves a thread so many beats on. At the tempo a set has where it says none the time is worked out from the beat, as Sonic Pi
 # has it from its clock, in millionths.

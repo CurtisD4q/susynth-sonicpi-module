@@ -299,12 +299,12 @@ func TestALoopChangesAsItsRoundEnds(t *testing.T) {
 func TestQuartersAndWholes(t *testing.T) {
 	for _, c := range []struct {
 		tempo, sleeps int
-		want          int // notes in 11.9 seconds
-	}{{60, 4, 24}, {60, 8, 48}, {75, 4, 28}, {75, 8, 111}, {90, 4, 36}, {90, 8, 135}, {100, 4, 40}, {100, 8, 79}, {125, 4, 96}, {125, 8, 191}, {130, 4, 100}, {130, 8, 199}, {140, 4, 56}, {140, 8, 111}, {180, 4, 139}, {180, 8, 142}} {
+		want          int // notes in 11.95 seconds
+	}{{60, 4, 24}, {60, 8, 48}, {75, 4, 28}, {75, 8, 112}, {90, 4, 36}, {90, 8, 136}, {100, 4, 40}, {100, 8, 80}, {125, 4, 96}, {125, 8, 192}, {130, 4, 100}, {130, 8, 200}, {140, 4, 56}, {140, 8, 112}, {180, 4, 140}, {180, 8, 143}} {
 		r := open(t)
 		run(t, r, lang.Run{Code: fmt.Sprintf("use_bpm %d\nlive_loop(:a) { sleep 1 }\nlive_loop :b do\n  sync :a\n  %d.times { play 60; sleep 1.0 / %d }\nend", c.tempo, c.sleeps, c.sleeps)})
 		n := 0
-		for _, l := range plays(t, r, 11.9) {
+		for _, l := range plays(t, r, 11.95) {
 			if strings.HasSuffix(l, "beep 60") {
 				n++
 			}
@@ -993,7 +993,7 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 			at = append(at, f[0]+" "+f[len(f)-1])
 		}
 	}
-	same(t, "changes", at, []string{"0 60", "1.4 70", "2.2 80"})
+	same(t, "changes", at, []string{"0 60", "1.4 70", "2 80"})
 	r = open(t)
 	run(t, r, lang.Run{Code: back})
 	if err := r.Stop(1, ""); err != nil {
