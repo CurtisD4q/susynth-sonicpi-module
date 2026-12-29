@@ -364,14 +364,27 @@ end
 # __fx_give tells susynth of an effect that something is to play into, and of those
 # round it first, where it has not been told.
 def __fx_give(fx, th)
-  return if fx.nil? || fx.given
+  return if fx.nil?
+  return __fx_sooner(fx, th.time) if fx.given
   __fx_give(fx.into, th)
   $__work += NOTE_WORK
   __undone("fx#{fx.name}", "with_fx :#{fx.name} is not heard with susynth's own voice: its block plays without it") if $__voices.empty?
   fx.given = true
   e = { kind: "effect", part: fx.part, line: fx.line, voice: fx.name, id: fx.id, options: fx.opts.dup, fx: fx }
   e[:into] = fx.into.id if fx.into
+  fx.at = th.time
   __push(th.time, e)
+end
+
+# __fx_sooner has an effect open by a time, and those round it: a thread that goes back (sleep -0.1) has a
+# sound play into one that it opened later than that, and what plays into one that is not open is not heard through it.
+def __fx_sooner(fx, at)
+  return if fx.nil? || fx.at <= at
+  __fx_sooner(fx.into, at)
+  i = $__queue.index { |x| x[2][:fx].equal?(fx) && x[2][:kind] == "effect" } or return
+  e = $__queue.delete_at(i)[2]
+  fx.at = at
+  __push(at, e)
 end
 
 # The effects that go by how loud a sound is: two loops in one are not the two in one
