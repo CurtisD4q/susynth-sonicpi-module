@@ -675,7 +675,7 @@ def __run_set(code, run)
   got[:synths].each { |n, _| warned["synth #{n}"] = true }
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
-    $__own_sdur = (run["lengths"] || {}).transform_values(&:to_f)
+    $__own_sdur = (run["lengths"] || []).each_with_index.to_h { |d, i| [(run["samples"] || [])[i].to_s, d.to_f] }
     __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end

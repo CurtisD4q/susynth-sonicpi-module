@@ -587,7 +587,7 @@ func TestHowLongTheirOwnSamplesAre(t *testing.T) {
 	const set = "use_bpm 120\nsample :mine, beat_stretch: 2\nsample :bd_tek, beat_stretch: 2\nsample :bd_zum, beat_stretch: 2\nsample :mine, pitch_stretch: 2\nsample :mine, slice: 1, num_slices: 4\nputs sample_duration(:mine), sample_duration(:mine, rate: 2)\nsample :odd, beat_stretch: 2\nputs sample_duration(:mine, beat_stretch: 3)"
 	for i, long := range []float64{3, 5} {
 		at := float64(i)
-		run(t, r, lang.Run{Code: set, At: at, Afresh: true, Samples: []string{"mine", "odd", "bd_tek", "bd_zum"}, Lengths: map[string]float64{"mine": long, "bd_tek": 8, "odd": 0}})
+		run(t, r, lang.Run{Code: set, At: at, Afresh: true, Samples: []string{"mine", "bd_tek", "odd", "bd_tek", "bd_zum"}, Lengths: []float64{long, 8, 0}})
 		g, err := r.Until(at+1, 0)
 		if err != nil {
 			t.Fatal(err)
