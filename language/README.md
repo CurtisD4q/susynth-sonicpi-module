@@ -4,11 +4,11 @@
 asks any language. It reads a set (`.rb`), says what is wrong in it, and gives its notes ahead of time
 (`lang.NotePlayer`, in susynth's `kit/lang/ahead.go`). It makes no sound.
 
-**It is not given out yet,** and susynth 2.0.3 does not take a module with it: it needs a later one, which knows `module.json`'s form 2. To try it:
+It is in the module from 0.2.0 on, which needs susynth 2.1.0 or newer (one that knows `module.json`'s form 2), on Linux. To build it and try it:
 
 ```sh
-./build.sh whole
-susynth modules add dist/whole/sonicpi         # -replace where the effects are added: they are in it too
+./build.sh
+susynth modules add dist/sonicpi               # -replace where the effects are added: they are in it too
 susynth modules check sonicpi song.rb
 ```
 
@@ -71,7 +71,7 @@ On two cores of a 2.3 GHz Xeon, in the module's helper, asked by susynth:
 | | |
 | --- | --- |
 | the file | 40 MB; 23 MB zipped |
-| compiling it, once for each version, as the module is added | 11 s, which susynth keeps (76 MB) |
+| compiling it, once for each version, as the module is added | 11 to 17 s, which susynth keeps (79 MB) |
 | each start after | 0.4 s, and 20 ms for each copy more |
 | memory | about 200 MB, with a copy that reads and a copy that plays, after a minute of `acid` |
 | reading a set of 55 lines | 13 to 15 ms |
@@ -84,7 +84,7 @@ Memory did not grow in those hours.
 
 ## In the helper, shut in
 
-susynth is to run the language in this module's helper program, beside itself and not inside. `susynth-sonicpi-fx
+susynth runs the language in this module's helper program, beside itself and not inside. `susynth-sonicpi-fx
 language` is that: it runs the `reader.wasm` that lies beside it, and no other file than the one it was built for.
 
 **The helper is not shut in, and a set is.** The helper is a program with the rights of whoever plays. What runs
@@ -100,7 +100,7 @@ open no file, start no program and call nowhere, whatever became of the sandbox,
 system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
 another, and has no such wall: it opens memory to share with susynth as it goes.
 
-**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
+**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 42 synths
 (`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
 Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
 A sample of the person's own is played by its name as Sonic Pi plays one: with all its options, at its level, through every `with_fx`
@@ -145,7 +145,12 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - **In a `with_fx`,** `sidechain:` is not heard, and `:record`, `:sound_out` and `:chorus` are not there: what is in them plays without. A
   loop that plays an instrument by a comment plays without the effects round it.
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
-- MIDI and OSC are not sent. That is said once as the set plays, and by `check`.
+- **MIDI and OSC** go out by susynth, and the sandbox reaches nothing. MIDI goes to the output chosen in its Settings, whatever `port:` says, and
+  `use_midi_ports` does nothing. `midi_sysex` is not sent, as it can change what an instrument has stored, and `midi_raw` sends one whole message to a
+  channel, or clock, start, continue or stop. OSC is off until you turn on "OSC from sets" in Settings: then it goes to
+  programs on this computer, and to one address more if you allow it there. To Sonic Pi's own port,
+  4560 on this computer, which is where `osc` goes unless a set says, it comes back as the cue `/osc:127.0.0.1:4560/...`, and nothing is sent.
+  From a set's first MIDI message on, its `play`s are not sent to the MIDI output as well.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
 - **A sample by a file's path** (`sample "~/loops/break.wav"`) is the person's own of that name in susynth's samples folder, for
   a set reads no files: `break`, and `my_break` for `My Break.wav`. One that is not there is silent, and it is said; a sample of Sonic Pi's by that name does not stand in for it.
@@ -164,6 +169,26 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   (`live_audio`, `:sound_in`); `use_bpm :midi` (the set's own tempo goes on) and what comes from a gamepad; what reads a file (`run_file`, `load_example`,
   `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `with_send`, `tracks`, `use_plugin`), which a set's
   comment lines do in susynth.
+
+## When a sync is in time
+
+Two loops that count the same beats do not come to one moment at every tempo: Sonic Pi adds up times that are held in steps of a quarter of a millionth of a second, so four quarters end a little before
+or after one whole, and whether a `sync` hears the cue of that moment, or waits for the next, goes by it. This module adds them up in the same way, to the last
+bit, from one fixed time of day, so that a set has the notes it has in Sonic Pi, the same each time, and in a render.
+
+## A set that is run again
+
+As in Sonic Pi, a `live_loop` that plays is not interrupted: the round that has begun is played to its end, and the next one has the new code. A run that comes as a round
+begins is in time for it, and of two runs within a round the last counts. The loop is the one it was, with its `tick`, its chances, its synth and the effects round it; `sync:`,
+`delay:`, `init:` and `seed:` are only for a loop that begins. A new loop begins at the run. A function (`define`) is new at once. An `in_thread` with a `name:` plays on as it is.
+
+Four things are otherwise here, on purpose:
+
+- **A loop that is taken out of the set ends** as the set is run. One that waits for its rounds (`sync:`) and has another to wait for now does so at once. In Sonic Pi it plays on until all is stopped; here its track is gone.
+- **What plays outside a loop**, and in a thread with no name, begins again, and what the run before had of it ends. In Sonic Pi both play at once.
+- **A `use_bpm` that is changed above the loops** is taken by each at its next round: susynth counts its bars by it. A synth, defaults or effects that are changed there are not heard by a loop that plays, as in Sonic Pi, and it is said
+  which: stop the loop or play from the start to hear them.
+- **A new version that goes wrong** gives way to the one that worked, which plays that very round where nothing of the new had sounded or slept, and is back where the next would begin where something had, and what is wrong is said. In Sonic Pi the loop ends. This is for a new version's first round: one that has played a whole round has worked, and if it goes wrong later, its loop ends, and that is said, as in Sonic Pi.
 
 ## Held to Sonic Pi's own code
 

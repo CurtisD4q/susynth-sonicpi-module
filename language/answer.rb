@@ -343,8 +343,11 @@ def __event(kind, name, o, th, line, delay = 0.0)
     opts = __options(o)
     opts["note"] = o[:n] if o[:n]
     __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
-  when "m" then __undone("midi", "midi is not sent yet")
-  when "osc" then __undone("osc", "osc is not sent yet")
+  when "m", "osc" # susynth sends it, or says why not
+    $__work += NOTE_WORK
+    e = { kind: kind == "m" ? "midi" : "osc", part: th.part, line: line, **o }
+    e[:text] = name if kind == "osc"
+    __push(th.time + delay, e)
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
@@ -364,14 +367,27 @@ end
 # __fx_give tells susynth of an effect that something is to play into, and of those
 # round it first, where it has not been told.
 def __fx_give(fx, th)
-  return if fx.nil? || fx.given
+  return if fx.nil?
+  return __fx_sooner(fx, th.time) if fx.given
   __fx_give(fx.into, th)
   $__work += NOTE_WORK
   __undone("fx#{fx.name}", "with_fx :#{fx.name} is not heard with susynth's own voice: its block plays without it") if $__voices.empty?
   fx.given = true
   e = { kind: "effect", part: fx.part, line: fx.line, voice: fx.name, id: fx.id, options: fx.opts.dup, fx: fx }
   e[:into] = fx.into.id if fx.into
+  fx.at = th.time
   __push(th.time, e)
+end
+
+# __fx_sooner has an effect open by a time, and those round it: a thread that goes back (sleep -0.1) has a
+# sound play into one that it opened later than that, and what plays into one that is not open is not heard through it.
+def __fx_sooner(fx, at)
+  return if fx.nil? || fx.at <= at
+  __fx_sooner(fx.into, at)
+  i = $__queue.index { |x| x[2][:fx].equal?(fx) && x[2][:kind] == "effect" } or return
+  e = $__queue.delete_at(i)[2]
+  fx.at = at
+  __push(at, e)
 end
 
 # The effects that go by how loud a sound is: two loops in one are not the two in one
@@ -426,7 +442,7 @@ def __forget
   $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
-  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned, $__loaded].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
   $__slots.clear
@@ -438,9 +454,9 @@ def __forget
   $__tables_said = false
 end
 
-# __take has a set play from now on, in place of what plays. A loop that is in
-# both goes on, by the runtime's rule for a loop that changes; what is not in the
-# new set ends once the new set has had its first moment.
+# __take has a set play from now on, in place of what plays. A loop, or a thread with a name, that is in
+# both goes on (live_loop, in_thread); what is not in the new set, and what plays outside of them, ends once the new
+# set has had its first moment.
 def __take(code, tree, armed, parts, samples, afresh, warned)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
@@ -453,7 +469,6 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
   $__main_ctx = __default_ctx
-  $__swap = true
   __threads.each { |th| th.old = true }
   if armed.nil?
     $__traced_runs[id] = true
@@ -468,15 +483,29 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   th.old = :first # its first moment is to come
 end
 
-# __cull ends what the set before left playing: all of it, but for what the new
-# set, at rest at its top, is still to come to.
-def __cull(run)
+# __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
+def __cull
+  gone = []
   __threads.each do |th|
     next unless th.old == true
     next if th.retire_at # a new version takes over from it
-    next if run.alive && th.kind != :run && $__parts.key?(th.name.to_s) && th.part == th.name.to_s
+    next if __stays?(th)
+    gone << th.name if th.kind == :loop
     __finish(th)
   end
+  gone.reject! { |n| $__loops.any? { |(_, name), _| name == n } }
+  __loops_freed(gone) unless gone.empty?
+end
+
+# __stays? is whether a thread of the set before plays on: it, or one that started it, is a loop or a named thread that the
+# new set has.
+def __stays?(th)
+  while th && th.kind != :run
+    return true if th.old != true || (th.part == th.name.to_s && $__parts.key?(th.part))
+    return false if th.kind == :loop
+    th = th.by
+  end
+  false
 end
 
 # __next_thread is the one furthest behind; of those at one time a run, and then the
@@ -605,7 +634,7 @@ def __go_on(th)
   __count(th, before, 1 + $__work - work)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
-    __cull(th)
+    __cull
   end
   return unless th.alive
   # sleep 0 gives way, so the guard on what runs on never sees it
@@ -668,7 +697,8 @@ def __written(at, e)
     when :options
       next if v.empty?
       s << ",\"options\":[" << v.map { |n, x| "{\"name\":#{SusynthJSON.text(n)},\"value\":#{x.finite? ? x : 0}}" }.join(",") << "]"
-    when :fx then next
+    when :pair then v[0] = true
+    when :fx, :off then next
     when :line then s << ",\"line\":#{v}" unless v.zero?
     else s << ",\"#{k}\":#{SusynthJSON.write(v)}" unless v == ""
     end
@@ -750,6 +780,7 @@ def __stop_part(at, part)
     $__queue.reject! do |at, _, e|
       next false unless at >= $__settled && (part.empty? || e[:part] == part)
       next !e[:fx].given if e[:kind] == "effect-end" # one that was told of is to end
+      next !e[:pair][0] if e[:off] # nor is a note that was given left to sound
       e[:fx].given = false if e[:kind] == "effect"
       true
     end
@@ -934,9 +965,7 @@ end
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
   live_audio: LIVE_IN, **TRACKS.to_h { |w| [w, __needs_app(w)] },
-  osc: "osc is not sent yet", osc_send: "osc is not sent yet",
-  midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
-  midi_cc: "midi is not sent yet", midi_pc: "midi is not sent yet", midi_pitch_bend: "midi is not sent yet",
+  midi_sysex: "midi_sysex is not sent: it can change what an instrument has stored",
   run_file: "run_file cannot read a file from here", eval_file: "eval_file cannot read a file from here",
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
@@ -948,6 +977,7 @@ def __not_done(word, args)
   return NOT_DONE[word] if NOT_DONE.key?(word)
   of = __literal(args[0])
   case word
+  when :osc_send, :use_osc, :with_osc then __osc_off(args)
   when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
   when :synth, :use_synth, :with_synth then LIVE_IN if SOUND_IN.include?(of.to_s)
   when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
@@ -1003,6 +1033,19 @@ def __nobodys(got, code)
     next if own.key?(word) || word == :it || respond_to?(word, true)
     { "Line" => line, "Text" => "there is no word #{word} here: what comes to it ends with a mistake", "Warning" => true }
   end
+end
+
+# __osc_off is said where a set sends OSC to a program: whether it goes is the person's to say, and
+# a set cannot know. What goes to Sonic Pi's own port stays in the set as a cue, and an osc with no
+# use_osc is such a one. An address that is not written out is taken for another.
+def __osc_off(args)
+  host, port = __literal(args[0]), args[1] ? __literal(args[1]) : OSC_OWN[1]
+  to = host && port && begin
+    __osc_to(host, port)
+  rescue ArgumentError
+    nil # said as the set runs
+  end
+  "OSC goes out only where OSC from sets is on, in susynth's Settings. It is off until you turn it on" unless to && __osc_own?(*to)
 end
 
 # __read_set reads a set. susynth asks several things of one text, one after
@@ -1094,7 +1137,7 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] +
+    "Cannot" => ["read a file of yours: susynth finds the samples"] +
                 ($__tables == "sonic-pi" ? [] : ["choose by chance as Sonic Pi does without Sonic Pi's tables of random numbers, which it finds where Sonic Pi is installed, or in the folder sonicpi-tables"]) }
 end
 
