@@ -111,6 +111,7 @@ first sound of `lorezzed`. So this comparison finds what has changed, and no lon
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |
+| `apprentice/haunted`, `illusionist/jungle`, `illusionist/reich_phase`, `magician/echo_drama`, and others that differ in more | when | by 0.05 ms at the most in two minutes: the language adds times up in Sonic Pi's steps ([`language/`](../language/README.md#when-a-sync-is-in-time)), and the older program did not | the language |
 | `illusionist/filtered_dnb`, `magician/idm_breakbeat`, `magician/compus_beats` | all, from the second round on | by 0.09 ms at the most in two minutes | the language |
 | `incubation/dark_neon` | 30 samples (line 14) | `window_size:` and `time_dis:` of the sample are told | the language |
 | `algomancer/blockgame`, `incubation/syncer`, `incubation/mod_303_phade` | many | half a second or a round later or earlier: which cue a `sync` hears of those at one time | the language |
