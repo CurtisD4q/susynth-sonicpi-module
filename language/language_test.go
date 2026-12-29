@@ -176,12 +176,12 @@ func TestWhatIsSaidOfASet(t *testing.T) {
 		}
 		return strings.Join(out, "\n")
 	}
-	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nmidi 60"
+	const set = "use_synth :saww\nsample :bd_house\nwith_fx :reverb do\n  play 60\nend\nsample :bd_haus\nlive_audio :mic"
 	// which samples of the person's own there are it is not told here
 	if got := ask(modwire.AskMistakes, set); got != "1 true there is no synth :saww: it is silent" {
 		t.Errorf("mistakes:\n%s", got)
 	}
-	if got := ask(modwire.AskHints, set); got != "7 true midi is not sent yet" {
+	if got := ask(modwire.AskHints, set); got != "7 true what comes in from outside is not heard here: live_audio and the synth :sound_in are silent" {
 		t.Errorf("hints:\n%s", got)
 	}
 	if _, err := r.Ask(modwire.Question{Ask: "sing"}); err == nil || !strings.Contains(err.Error(), "does not answer") {
@@ -285,6 +285,7 @@ func TestALoopChangesAsItsRoundEnds(t *testing.T) {
 		{"the tempo above it", two(60, 61), []then{{0.5, "use_bpm 120\n" + two(70, 71)}}, 4, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 120", "1 a beep 61", "2 a beep 70", "2.5 a beep 71", "3 a beep 70", "3.5 a beep 71"}},
 		{"a loop that is gone", two(60, 61) + "live_loop :b do\n  play 40\n  sleep 1\nend", []then{{0.5, two(60, 61)}}, 3, []string{"0 tempo 60", "0 a beep 60", "0 b beep 40", "0.5 tempo 60", "1 a beep 61", "2 a beep 60"}},
 		{"what plays outside a loop", "4.times { play 60; sleep 1 }", []then{{1.5, "4.times { play 70; sleep 1 }"}}, 4, []string{"0 tempo 60", "0 main beep 60", "1 main beep 60", "1.5 tempo 60", "1.5 main beep 70", "2.5 main beep 70", "3.5 main beep 70"}},
+		{"one that goes wrong after a round", two(60, 61), []then{{0.5, "live_loop :a do\n  play 70\n  sleep 1\n  nil.sing if tick == 1\nend"}}, 6, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 60", "1 a beep 61", "2 a beep 70", "3 a beep 70", "4 a mistake: live_loop :a: NoMethodError: undefined method 'sing' for nil"}},
 		{"a new one that goes wrong at once", two(60, 61), []then{{0.5, "live_loop :a do\n  nil.sing\n  play 70\n  sleep 1\nend"}}, 5, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 60", "1 a beep 61", "2 a mistake: live_loop :a: NoMethodError: undefined method 'sing' for nil", "2 a said: :a went back to the version that worked", "2 a beep 60", "3 a beep 61", "4 a beep 60"}},
 		{"a new one that goes wrong", two(60, 61), []then{{0.5, "live_loop :a do\n  play 70\n  sleep 1\n  nil.sing\nend"}}, 6, []string{"0 tempo 60", "0 a beep 60", "0.5 tempo 60", "1 a beep 61", "2 a beep 70", "3 a mistake: live_loop :a: NoMethodError: undefined method 'sing' for nil", "3 a said: :a went back to the version that worked", "4 a beep 60", "5 a beep 61"}},
 	} {
@@ -870,6 +871,7 @@ func TestTheWordsOfSonicPi(t *testing.T) {
 		{"an effect round a sound that is asked for before it", "with_fx :reverb do\n  sleep 1\n  with_fx :echo do\n    with_fx :compressor do\n      sleep -0.1\n      with_fx(:lpf) { play 60 }\n    end\n  end\nend", 2, []string{"mix"}, []string{"0 reverb", "0.9 echo", "0.9 compressor", "0.9 lpf", "0.9 beep 60", "0.9 ", "0.9 ", "0.9 ", "0.9 "}},
 		{"what is no number", "play 60, pan: 0.0 / 0\nuse_synth :mod_saw\nplay 61, mod_wave: 0.0 / 0, amp: 0.5\nplay 0.0 / 0\nplay_chord [62, 63], {amp: 0.5}", 1, []string{"amp"}, []string{"0 pan: NaN is no number that can be played, and is left out", "0 beep 60 amp=1", "0 mod_wave: NaN is no number that can be played, and is left out", "0 mod_saw 61 amp=0.5", "0 a note of NaN has no pitch, and is silent", "0 mod_saw 62 amp=0.25", "0 mod_saw 63 amp=0.25"}},
 		{"which samples are loaded", "puts sample_loaded?(:break)\nsample :break\nputs sample_loaded?(:break)\nsleep 1\nputs sample_loaded?(:break), sample_loaded?(:other)\nload_sample :other\nputs sample_loaded?(:other)", 2, nil, []string{"0 false", "0 break", "0 false", "1 true false", "1 true"}},
+		{"threads by a name", "in_thread { 2.times { play 50; sleep 1 } }\nin_thread(name: :main) { play 60; sleep 1 }\nin_thread(name: :thread) { play 61; sleep 1 }\nin_thread(name: :a) { play 62; sleep 1 }\nin_thread(name: :a) { play 63 }\nlive_loop(:a) { play 64; sleep 2 }", 1.5, nil, []string{"0 beep 50", "0 beep 60", "0 beep 61", "0 beep 62", "0 beep 64", "1 beep 50"}},
 		{"a loop in a density", "density 2 do\n  live_loop(:a) { play 60; sleep 1 }\nend", 1, []string{"release"}, []string{"0 beep 60 release=0.5", "0.5 beep 60 release=0.5"}},
 		{"what is made once", "defonce(:x) { use_synth :saw; sleep 2; 5 }\nplay 60 + x\ndefonce(:x) { 6 }\nplay 60 + x", 1, nil, []string{"0 beep 65", "0 beep 65"}},
 		{"a sound that is held", "s = play 60, sustain: 3\nwith_bpm(120) { s = play 61, sustain: 3 }\nputs s.args[:sustain], s.args[:note]\nkill s\ncontrol s, note: 70", 1, nil, []string{"0 beep 60", "0 beep 61", "0 1.5 61.0", "0.005  kill=1"}},

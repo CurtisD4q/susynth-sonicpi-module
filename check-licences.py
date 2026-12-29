@@ -4,8 +4,8 @@
   ./build.sh && tar -C dist -czf /tmp/sonicpi.tar.gz sonicpi
   ./check-licences.py /tmp/sonicpi.tar.gz
 
-  ./build.sh whole && tar -C dist/whole -czf /tmp/whole.tar.gz sonicpi
-  ./check-licences.py /tmp/whole.tar.gz
+  ./build.sh effects && tar -C dist/effects -czf /tmp/effects.tar.gz sonicpi
+  ./check-licences.py /tmp/effects.tar.gz
 
 It opens the archive that is given out and looks at what is in it:
 

@@ -3,33 +3,44 @@
 # computer, what it needs beside it, the licences, and a module.json that names
 # each file with its SHA-256.
 #
-#   ./build.sh            # the effects: dist/sonicpi
-#   ./build.sh whole      # the effects and Sonic Pi the language: dist/whole/sonicpi
+#   ./build.sh            # the module: dist/sonicpi
+#   ./build.sh effects    # its effects alone: dist/effects/sonicpi
+#   ./build.sh whole      # the module too, by its name of before: dist/whole/sonicpi
 #
 # Then: susynth modules add FOLDER
 #
-# The effects are what is given out, and what susynth 2.0.3 takes. The whole module
-# is of module.json's form 2, which needs a susynth later than that: an earlier one
-# says so. It is one program and two files more: the helper is the effects, the
+# The module is of module.json's form 2, which susynth takes from 2.1.0 on: an earlier
+# one refuses it, and takes the effects alone, as they are now. The module is one program
+# and two files more: the helper is the effects, the
 # language, or what sounds the language's notes, by how susynth starts it;
 # reader.wasm is what the language is, and samples.zip has Sonic Pi's samples. They
 # are not packed into the helper, nor made smaller: what is in them can be read
 # (check-licences.py).
 #
-# It needs go. The whole module needs node too and the internet (language/build,
+# It needs go and the internet, and the language needs node too (language/build,
 # samples). SAMPLES names an archive that go run ./samples made, to use it as it is.
+#
+# The version is that of RELEASE-NOTES.md with -dev after it, for what is built here is not
+# the release of that number and may sound other than it. release.yml, which makes the
+# releases, gives VERSION.
 set -eu
 cd "$(dirname "$0")"
+next=$(sed -n '1s/^# Sonic Pi module //p' RELEASE-NOTES.md)
+[ -n "$next" ] || {
+	echo "build.sh: the first line of RELEASE-NOTES.md names no version" >&2
+	exit 1
+}
+version=${VERSION:-$next-dev}
 case ${1:-} in
-"")
-	whole= out=dist/sonicpi version=${VERSION:-0.1.1}
+effects)
+	whole= out=dist/effects/sonicpi
 	head='"susynth": 1,
   "name": "sonicpi",
   "kind": "effects",'
 	about="The effects ported from Sonic Pi's: reverb, echo, distortion, the filters and the rest."
 	;;
-whole)
-	whole=yes out=dist/whole/sonicpi version=${VERSION:-0.2.0}
+"" | whole)
+	whole=yes out=dist/${1:+$1/}sonicpi
 	head='"susynth": 2,
   "name": "sonicpi",
   "kind": "both",
@@ -38,7 +49,7 @@ whole)
 	about="Sonic Pi: the language, its synths and samples, and its effects: reverb, echo, distortion and the rest."
 	;;
 *)
-	echo "usage: build.sh [whole]" >&2
+	echo "usage: build.sh [effects]" >&2
 	exit 2
 	;;
 esac
