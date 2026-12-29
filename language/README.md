@@ -125,6 +125,8 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.
+- **Its effects hold 256 MB together at the most,** each counted as what it holds. An effect for which there is no room as it begins is left out, and that
+  is said at its line. What an effect that is over held is used for the next, so that a set can open them for hours.
 - **It has no files, no network and no programs.**
 
 ## Not yet, or not as Sonic Pi

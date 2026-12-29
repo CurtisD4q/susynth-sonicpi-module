@@ -24,7 +24,7 @@ type PitchShift struct {
 func NewPitchShift(window, sr float64, seed uint32) *PitchShift {
 	window, n := shiftLen(window, sr)
 	frame := (int(float32(window)*float32(sr)) + 2) &^ 3
-	p := &PitchShift{buf: make([]float32, n), mask: n - 1, frame: max(4, frame), stage: 3, window: window, rate: sr, rnd: seed*2654435761 + 12345}
+	p := &PitchShift{buf: Line32(n), mask: n - 1, frame: max(4, frame), stage: 3, window: window, rate: sr, rnd: seed*2654435761 + 12345}
 	p.slope = 2 / float32(p.frame)
 	p.count = p.frame >> 2
 	p.ramp = [4]float32{0.5, 1, 0.5, 0}
