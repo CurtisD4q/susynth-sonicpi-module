@@ -71,7 +71,7 @@ On two cores of a 2.3 GHz Xeon, in the module's helper, asked by susynth:
 | | |
 | --- | --- |
 | the file | 40 MB; 23 MB zipped |
-| compiling it, once for each version, as the module is added | 11 to 17 s, which susynth keeps (79 MB) |
+| compiling it, once for each version, as the module is added | from ten seconds to under a minute, which susynth keeps (79 MB) |
 | each start after | 0.4 s, and 20 ms for each copy more |
 | memory | about 200 MB, with a copy that reads and a copy that plays, after a minute of `acid` |
 | reading a set of 55 lines | 13 to 15 ms |
