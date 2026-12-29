@@ -23,10 +23,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: build.sh whole
-        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh whole
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: build.sh
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
       - name: One archive
-        run: tar -C dist/whole -czf "sonicpi-${GITHUB_REF_NAME#v}.tar.gz" sonicpi
+        run: tar -C dist -czf "sonicpi-${GITHUB_REF_NAME#v}.tar.gz" sonicpi
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

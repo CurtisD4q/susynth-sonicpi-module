@@ -4,11 +4,11 @@
 asks any language. It reads a set (`.rb`), says what is wrong in it, and gives its notes ahead of time
 (`lang.NotePlayer`, in susynth's `kit/lang/ahead.go`). It makes no sound.
 
-**It is not given out yet,** and susynth 2.0.3 does not take a module with it: it needs a later one, which knows `module.json`'s form 2. To try it:
+It is in the module from 0.2.0 on, which needs susynth 2.1.0 or newer (one that knows `module.json`'s form 2), on Linux. To build it and try it:
 
 ```sh
-./build.sh whole
-susynth modules add dist/whole/sonicpi         # -replace where the effects are added: they are in it too
+./build.sh
+susynth modules add dist/sonicpi               # -replace where the effects are added: they are in it too
 susynth modules check sonicpi song.rb
 ```
 
@@ -53,7 +53,7 @@ Memory did not grow in those hours.
 
 ## In the helper, shut in
 
-susynth is to run the language in this module's helper program, beside itself and not inside. `susynth-sonicpi-fx
+susynth runs the language in this module's helper program, beside itself and not inside. `susynth-sonicpi-fx
 language` is that: it runs the `reader.wasm` that lies beside it, and no other file than the one it was built for.
 
 **The helper is not shut in, and a set is.** The helper is a program with the rights of whoever plays. What runs
@@ -69,7 +69,7 @@ open no file, start no program and call nowhere, whatever became of the sandbox,
 system will not have it, the sandbox is what there is, as in susynth. The process that makes the effects' sound is
 another, and has no such wall: it opens memory to share with susynth as it goes.
 
-**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 41 synths
+**The notes sound as Sonic Pi's own synths and samples**, those of them that have a clear licence: 42 synths
 (`voices/`) and 195 samples (`SAMPLES.md`). They are in a third process of the same helper. A synth or a sample of Sonic
 Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
 A sample of the person's own is played by its name, by susynth.

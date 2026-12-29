@@ -34,13 +34,13 @@ jobs:
         run: ./license-texts.sh && git diff --exit-code -- LICENSE-TEXTS.txt
       - name: RELEASE-NOTES.md can be a release's text
         run: ./release-notes.sh > /dev/null
-      - name: build.sh
-        run: ./build.sh
+      - name: build.sh effects
+        run: ./build.sh effects
       # in the archive as release.yml makes it
       - name: Everything given out has an entry in the lists of licences
         run: |
-          tar -C dist -czf "$RUNNER_TEMP/sonicpi.tar.gz" sonicpi
-          ./check-licences.py "$RUNNER_TEMP/sonicpi.tar.gz"
+          tar -C dist/effects -czf "$RUNNER_TEMP/effects.tar.gz" sonicpi
+          ./check-licences.py "$RUNNER_TEMP/effects.tar.gz"
 
   # Sonic Pi the language: Ruby is built into a reader, which is held to the
   # sum in language/shut/reader.sha256, and asked all that susynth will ask it, in
@@ -55,17 +55,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: build.sh whole
-        run: ./build.sh whole
+      - name: build.sh
+        run: ./build.sh
+      # what is no release never has a release's number, and it is the whole module
+      - name: The module calls itself what it is
+        run: |
+          jq -e '(.version | endswith("-dev")) and .kind == "both" and .voices' dist/sonicpi/module.json
+          test "$(jq -r .version dist/sonicpi/module.json)" = "$(sed -n '1s/^# Sonic Pi module //p' RELEASE-NOTES.md)-dev"
       - name: built again, it is the same module
         run: |
-          mv dist/whole "$RUNNER_TEMP/first"
-          ./build.sh whole
-          diff -r "$RUNNER_TEMP/first" dist/whole
+          mv dist/sonicpi "$RUNNER_TEMP/first"
+          ./build.sh
+          diff -r "$RUNNER_TEMP/first" dist/sonicpi
       - name: go test
-        run: READER="$PWD/dist/whole/sonicpi/reader.wasm" go test -count=1 -v ./language ./cmd/susynth-sonicpi-fx
-      # it is not given out yet; this is what would be
+        run: READER="$PWD/dist/sonicpi/reader.wasm" go test -count=1 -v ./language ./cmd/susynth-sonicpi-fx
+      # in the archive as release.yml makes it
       - name: Everything in it has an entry in the lists of licences
         run: |
-          tar -C dist/whole -czf "$RUNNER_TEMP/whole.tar.gz" sonicpi
-          ./check-licences.py "$RUNNER_TEMP/whole.tar.gz"
+          tar -C dist -czf "$RUNNER_TEMP/sonicpi.tar.gz" sonicpi
+          ./check-licences.py "$RUNNER_TEMP/sonicpi.tar.gz"

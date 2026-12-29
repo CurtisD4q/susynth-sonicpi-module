@@ -3,10 +3,11 @@
 What [susynth](https://github.com/CurtisD4q/susynth) has that comes from Sonic Pi, as a
 module you add to susynth and take away again.
 
-**Where this is.** Version 0.1.1 holds the **effects**: reverb, echo, distortion, the
-filters and the rest, 40 of them. Most follow Sonic Pi's designs, and some do not in every part:
-see [Where an effect is not as in Sonic Pi](#where-an-effect-is-not-as-in-sonic-pi). Sonic Pi the language is to
-follow, into this same repository.
+**Where this is.** Version 0.2.0 holds Sonic Pi **the language**, for sets in files that end in `.rb`
+([language/README.md](language/README.md)), with 42 of its **synths** and 195 of its **samples**, and the **effects**: reverb,
+echo, distortion, the filters and the rest, 40 of them. Most effects follow Sonic Pi's designs, and some do not in every part:
+see [Where an effect is not as in Sonic Pi](#where-an-effect-is-not-as-in-sonic-pi). It needs susynth 2.1.0 or newer. Version 0.1.1 holds
+the effects alone, some of which sound otherwise there, and is the one for susynth 2.0.3.
 
 susynth holds none of these effects itself: a set that asks for one is played only with
 this module added, and susynth's own tests run with it.
@@ -19,8 +20,8 @@ program of susynth's own that runs CLAP and VST3 plug-ins beside it). susynth ma
 block at a time, a few thousand samples; it hands the program each block and waits for the
 answer, so the effects sound exactly as they did compiled in, and are never late.
 
-That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language, which
-is to follow, runs in it too, in a process of its own, and its synths and samples in a third. Where the language runs the sets are shut in: [language/README.md](language/README.md).)
+That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language
+runs in it too, in a process of its own, and its synths and samples in a third. Where the language runs the sets are shut in: [language/README.md](language/README.md).)
 susynth says so when you add the module, and will not run a helper whose file is not the one
 `module.json` names by its SHA-256.
 
@@ -28,18 +29,19 @@ Linux only for now (amd64 and arm64).
 
 ## Add it
 
-Ready-built, from [this repository's releases](https://github.com/CurtisD4q/susynth-sonicpi-module/releases):
+Ready-built, from [this repository's releases](https://github.com/CurtisD4q/susynth-sonicpi-module/releases). Update susynth to
+2.1.0 first (`susynth version` says which you have):
 
 ```sh
-curl -fLO https://github.com/CurtisD4q/susynth-sonicpi-module/releases/download/v0.1.1/sonicpi-0.1.1.tar.gz
-tar xzf sonicpi-0.1.1.tar.gz
-susynth modules add sonicpi
+curl -fLO https://github.com/CurtisD4q/susynth-sonicpi-module/releases/download/v0.2.0/sonicpi-0.2.0.tar.gz
+tar xzf sonicpi-0.2.0.tar.gz
+susynth modules add sonicpi        # add -replace sonicpi, if you have an older one
 susynth modules check sonicpi      # lists its 40 effects
 susynth modules remove sonicpi     # takes it away
 ```
 
-Or build it yourself, with Go 1.26 and the internet (the build fetches susynth's kit: the
-Go packages in susynth's `kit/` folder, which a module is written with):
+Or build it yourself, with Go 1.26, Node.js 22 and the internet (the build fetches susynth's kit, which is the
+Go packages in susynth's `kit/` folder that a module is written with, and Ruby and the samples):
 
 ```sh
 git clone https://github.com/CurtisD4q/susynth-sonicpi-module
@@ -48,17 +50,20 @@ cd susynth-sonicpi-module
 susynth modules add dist/sonicpi
 ```
 
+What you build calls itself `0.2.0-dev`, and not by a release's number, as it may sound other than the release.
+`./build.sh effects` builds the effects alone, into `dist/effects/sonicpi`. It needs no Node.js, and susynth 2.0.3 takes it.
+
 ## What is in it
 
 | Path | What it is |
 | --- | --- |
 | `effects/` | the effects, and `effects.Source`, which gives them as susynth asks for effects |
 | `cmd/susynth-sonicpi-fx/` | the helper program: a few lines round susynth's `kit/fxhelp` and, for the language and its sounds, `kit/langhelp` and `kit/voicehelp` |
-| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are given out with the language, and not with the effects alone: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
-| `build.sh` | builds the module as susynth takes it, into `dist/sonicpi` |
+| `samples/`, `SAMPLES.md` | the 195 samples of Sonic Pi's that have a clear licence, which are given out with the language: a table of them, and what fetches and packs them (`go run ./samples`). The sounds themselves are not in this repository |
+| `build.sh` | builds the module as susynth takes it, into `dist/sonicpi`, or its effects alone |
 | `WHAT-CROSSES.md` | what passes between susynth and the helper: every line, and every byte of the memory they share |
 | `THIRD-PARTY.md`, `LICENSE-TEXTS.txt` | what the module is made from, and those licences; `license-texts.sh` writes the second |
-| `language/` | Sonic Pi the language, which is not given out yet: [language/README.md](language/README.md). `./build.sh whole` builds the module with it, and with its synths and samples |
+| `language/` | Sonic Pi the language: [language/README.md](language/README.md) |
 | `ugens/` | two units of SuperCollider's that the effects and the synths share |
 | `voices/` | the sound of 42 of Sonic Pi's synths, and its sample player, which are given out with the language: [voices/THIRD-PARTY.md](voices/THIRD-PARTY.md) says what each follows, and which are left out. `voices/play` plays them as susynth asks for the notes of a set |
 | `against/` | what holds the module to Sonic Pi itself: its own compiled designs, played by SuperCollider (`go run ./against`). Not in the module |
