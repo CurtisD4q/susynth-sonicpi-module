@@ -1122,6 +1122,48 @@ func TestTheEffectsOfASet(t *testing.T) {
 	}
 }
 
+// Whatever plays into an effect does so while it is open: it is told of before the first, and ends after the last, where a set
+// goes back in time or ahead of it too.
+func TestWhatPlaysIntoAnEffectFindsItOpen(t *testing.T) {
+	for _, code := range []string{
+		"live_loop :a do\n  with_fx :level, amp: 0 do\n    time_warp 0.25 do\n      play 60\n    end\n  end\n  sleep 1\nend",
+		"live_loop :a do\n  with_fx(:reverb) { with_fx(:echo) { time_warp([0.5, 1.25, 0.1]) { play 60 } } }\n  sleep 0.5\nend",
+		"with_fx :reverb do\n  play 50\n  time_warp(-0.1) { play 60 }\n  with_fx(:echo) { time_warp(-0.1) { play 61 } }\nend\nsleep 2",
+		"live_loop :a do\n  with_fx :reverb do\n    play 50\n    sleep -0.1\n    with_fx(:echo) { play 60; sleep 1 }\n  end\n  sleep 0.1\nend",
+		"with_fx(:reverb) { at([0.5, 1]) { play 60 } }\nwith_fx(:echo) { in_thread { sleep 1; play 61 } }\nsleep 3",
+		"live_loop :a do\n  with_fx(:reverb) { with_swing(0.1, pulse: 1) { play 60 }; play_pattern_timed [60, 62], 0.25 }\nend",
+	} {
+		r := open(t)
+		run(t, r, lang.Run{Code: code, Voices: []string{"beep"}})
+		open, notes := map[int64]bool{0: true}, 0
+		for upTo := 0.0; upTo < 4; {
+			g, err := r.Until(4, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			upTo = g.UpTo
+			for _, e := range g.Events {
+				switch e.Kind {
+				case lang.EventEffectEnd:
+					delete(open, e.ID)
+				case lang.EventEffect, lang.EventNote:
+					if !open[e.Into] {
+						t.Errorf("at %.2f a %s plays into what is not open, of\n%s", e.At, e.Kind, code)
+					}
+					if e.Kind == lang.EventEffect {
+						open[e.ID] = true
+					} else {
+						notes++
+					}
+				}
+			}
+		}
+		if notes == 0 {
+			t.Errorf("no notes, of\n%s", code)
+		}
+	}
+}
+
 // A name that is nobody's is said at its line, and is silent: nothing else plays in
 // its place. A sample of the person's own is one.
 func TestANameThatIsNobodysIsSilent(t *testing.T) {
