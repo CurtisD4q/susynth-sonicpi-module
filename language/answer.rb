@@ -469,7 +469,7 @@ end
 # __take has a set play from now on, in place of what plays. A loop, or a thread with a name, that is in
 # both goes on (live_loop, in_thread); what is not in the new set, and what plays outside of them, ends once the new
 # set has had its first moment.
-def __take(code, tree, armed, parts, samples, afresh, warned)
+def __take(code, tree, armed, parts, samples, afresh, warned, tempo)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
   id = $__taken_runs
@@ -480,20 +480,23 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__parts = parts
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
-  $__main_ctx = __default_ctx
+  $__main_ctx = __default_ctx.merge(bpm: tempo, base: tempo)
   __threads.each { |th| th.old = true }
   if armed.nil?
     $__traced_runs[id] = true
     code = __arm_spins(code)
   end
   th = __spawn(:run, :main, nil, $__now) do
-    __tempo(BPM) # until the code's own use_bpm: Sonic Pi's tempo
+    __tempo(tempo) # until the code's own use_bpm
     b = TOPLEVEL_BINDING.dup
     __eval_armed(armed, code, "buffer", 1, id, b)
   end
   th.run_id = id
   th.old = :first # its first moment is to come
 end
+
+# __tempo_of is the tempo that a set begins at whose text names none: the program's, which has it from a line of its own (# bpm 90), or Sonic Pi's.
+def __tempo_of(run) = (t = run["tempo"].to_f).between?(MIN_TEMPO, MAX_TEMPO) ? t : BPM
 
 # __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
 def __cull
@@ -740,7 +743,7 @@ def __run_set(code, run)
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
     $__own_sdur = (run["lengths"] || []).each_with_index.to_h { |d, i| [(run["samples"] || [])[i].to_s, d.to_f] }
-    __take(source, tree, armed, parts, samples, run["afresh"], warned)
+    __take(source, tree, armed, parts, samples, run["afresh"], warned, got[:tempo].zero? ? __tempo_of(run) : BPM) # one that the code names is the code's to set, where it stands
     $__back = back
   end
   $__taken = true
@@ -859,6 +862,78 @@ def __inside_texts(lines)
   text
 end
 
+# What begins a set's time, what has a thread or a tempo of its own, and what has its block done once, there and then.
+BEGINS = %i[play play_chord play_pattern play_pattern_timed play_tuned synth sample sleep wait sync sync_bpm live_loop in_thread at time_warp live_audio].to_h { |w| [w, true] }.freeze
+APART = %i[live_loop in_thread at time_warp with_bpm comment].to_h { |w| [w, true] }.freeze
+ONCE = %i[with_fx with_synth with_synth_defaults with_sample_defaults with_merged_synth_defaults with_merged_sample_defaults with_transpose with_octave
+          with_cent_tuning with_tuning with_random_seed with_random_source uncomment].to_h { |w| [w, true] }.freeze
+MAYBE = %i[IF UNLESS CASE CASE2 CASE3 WHILE UNTIL FOR AND OR RESCUE LAMBDA].to_h { |t| [t, true] }.freeze
+CALLS = { FCALL: true, VCALL: true }.freeze
+
+# __tempo_read is the tempo a set's text says it is in, which the bars are counted at, and 0 where it says none: the last
+# use_bpm with a number before anything sounds or sleeps, or else the first after. One that a condition or a number of times decides about, or
+# that is in a function, is not counted, and one in a thread of its own is that thread's. With it comes the line that makes the bars
+# and the notes part, if one does, and whether that is a number: [60.0, [12, true]].
+def __tempo_read(tree)
+  tempo, unsteady, begun, defs = 0.0, nil, false, {}
+  has = lambda do |node, words|
+    found = false
+    __walk(node, nil, CALLS, ->(n, _, type, kids) { found ||= words.key?(__call_of(n, type, kids || n.children)[0]) }) if node.is_a?(SusynthNode_)
+    found
+  end
+  define = ->(name, body) { defs[name] = [has.(body, { use_bpm: true }), has.(body, BEGINS)] }
+  look = lambda do |node, sure|
+    return node.each { |n| look.(n, sure) } if node.is_a?(Array)
+    return unless node.is_a?(SusynthNode_)
+    type, kids = node.type, node.children
+    case type
+    when :DEFN then return define.(kids[0], kids[1])
+    when :ITER
+      word, args = kids[0].is_a?(SusynthNode_) ? __call_of(kids[0]) : nil
+      if %i[define defonce ndefine].include?(word)
+        define.(__literal(args[0]), kids[1])
+      elsif APART.key?(word)
+        begun ||= word != :comment && (word != :with_bpm || has.(kids[1], BEGINS))
+      else
+        look.(kids[0], sure)
+        look.(kids[1], sure && ONCE.key?(word))
+      end
+      return
+    when :FCALL, :VCALL
+      word, args = __call_of(node, type, kids)
+      look.(args, sure)
+      if word == :use_bpm
+        v = __literal(args[0])
+        if !v.is_a?(Numeric) || !sure
+          unsteady ||= [node.first_lineno, false] unless v.is_a?(Symbol)
+        elsif !begun
+          tempo, unsteady = v.to_f, nil
+        elsif v.to_f != tempo
+          unsteady ||= [node.first_lineno, true]
+          tempo = v.to_f if tempo.zero?
+        end
+      elsif (d = defs[word])
+        unsteady ||= [node.first_lineno, false] if d[0]
+        begun ||= d[1]
+      end
+      begun ||= BEGINS.key?(word)
+      return
+    end
+    kids.each { |k| look.(k, sure && !MAYBE.key?(type)) }
+  end
+  look.(tree, true)
+  [tempo, unsteady]
+end
+
+# __unsteady is what is said of a tempo that the bars can't go by.
+def __unsteady(got)
+  line, number = got[:unsteady]
+  return [] unless line
+  at = got[:tempo].zero? ? "#{BPM.to_i}, or at what a # bpm line says" : got[:tempo].to_s.delete_suffix(".0")
+  why = number ? "the tempo changes as the set plays" : "the tempo is worked out as the set runs"
+  [{ "Line" => line, "Text" => "#{why}: the notes go by it, and the bars are counted at #{at}", "Warning" => true }]
+end
+
 # READ are the nodes that __reading looks at.
 READ = PLANTED.merge(%i[STR DSTR XSTR DXSTR DREGX FCALL VCALL].to_h { |t| [t, true] }).freeze
 
@@ -902,15 +977,12 @@ def __reading(code, source, tree)
           got[:synths] << [args[0].children[0].to_s, node.first_lineno] if __literal(args[0]).is_a?(Symbol)
           got[:input] ||= SOUND_IN.include?(__literal(args[0]).to_s)
         when :live_audio then got[:input] = true
-        when :use_bpm
-          v = __literal(args[0])
-          got[:tempo] = v.to_f if inside.nil? && got[:tempo].zero? && v.is_a?(Numeric)
         end
         main << node.first_lineno if inside.nil? && !QUIET.include?(word) && !(%i[live_loop in_thread].include?(word) && loops.any? { |l| l[1] == node.first_lineno })
       end
       inside
     end)
-    got[:tempo] = BPM if got[:tempo].zero? # a set of Sonic Pi's that says none
+    got[:tempo], got[:unsteady] = __tempo_read(tree) if got[:calls].any? { |w, _, _| w == :use_bpm }
   else
     lines.each_with_index do |l, i|
       if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
@@ -1106,7 +1178,7 @@ def __hints(code)
   unless code.match?(/\b(use|with)_arg_checks\b/) # which says otherwise
     said += got[:calls].flat_map { |w, args, line| __out_of_range(w, args, line) }
   end
-  (said + __nobodys(got, code)).uniq.sort_by { |m| m["Line"] }
+  (said + __unsteady(got) + __nobodys(got, code)).uniq.sort_by { |m| m["Line"] }
 end
 
 MIN_TEMPO = 10
@@ -1118,7 +1190,7 @@ def __description
   end
   { "Name" => "sonicpi", "Title" => "Sonic Pi", "Kind" => "notes", "Version" => "0.2.0", "Versions" => [],
     "Extensions" => [".rb"], "CommentMark" => "#", "PartWord" => "loop", "NotesWord" => "play",
-    "MinTempo" => MIN_TEMPO, "MaxTempo" => MAX_TEMPO,
+    "MinTempo" => MIN_TEMPO, "MaxTempo" => MAX_TEMPO, "start_tempo" => BPM,
     "Groups" => [{ "Name" => "play", "About" => "what makes a sound" }, { "Name" => "time", "About" => "when it is made" },
                  { "Name" => "notes", "About" => "notes, scales and lists" }, { "Name" => "chance", "About" => "by chance, the same each time" }],
     "Words" => words.("play", {
