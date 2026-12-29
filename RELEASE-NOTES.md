@@ -39,7 +39,7 @@ port the set names, and OSC, which is off until you turn it on there, to program
 What is not here yet is said at the line that asks for it, such as `live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 
 **A set's effects hold 256 MB of memory together, at the most.** The busiest of Sonic Pi's examples comes nowhere near that. An effect for which there is no
-room is left out, and that is said with its line: the longest `echo` (`max_phase: 60`) takes 64 MB, and most take well under 1.
+room is left out, and that is said with its line: the longest `echo` (`max_phase: 60`) takes 64 MB at 60 beats a minute, and most take well under 1.
 
 **42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
 licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.
@@ -98,6 +98,8 @@ as words and numbers, or makes a bus that chains share:
 // keys through reverb room 0.8 mix 0.5
 // bus space reverb room 0.9
 ```
+
+In a `.rb` set, write `#` in place of `//`.
 
 `susynth modules check sonicpi` lists all 40, and susynth's Sounds page has an example of each.
 They were inside susynth up to 1.5.2, and sounded there as in module 0.1.1. Which of them are different now is said above.
