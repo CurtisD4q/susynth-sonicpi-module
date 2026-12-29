@@ -175,11 +175,10 @@ A time is compared to a millionth of a second, any other number to five places.
 
 The page of the 34 examples ([`EXAMPLES-HERE.md`](EXAMPLES-HERE.md)) does not go by the older program. Its sets are those of Sonic Pi 5.1.0 (`68a38d0`), and
 `against/sonicpi.rb` plays them with that Sonic Pi's own language, with its sound server stood in for. What it asks for in two minutes is held to what the language here gives:
-every note, sample and effect with all of its options, what it goes through, every `control`, and what is printed. What still differs there, and why:
+every note, sample and effect with all of its options, what it goes through, every `control`, and what is printed. **32 of the 34 are the same.** What differs in the other two, and why:
 
 | What differs | Where | Why |
 | --- | --- | --- |
-| `release` of samples | `cloud_beat`, `dark_neon`, `acid`, `idm_breakbeat`, `shufflit` | Sonic Pi has a sample's times in seconds, and the language here has them in beats. It is mended in #85, and the page is to be written again with it |
 | the options of all 40 notes | `ocean` | the set names `amp:` twice, with a random number each. The Ruby 3.3 that ran Sonic Pi's language works out the one that is not used after the next option's, and Ruby 4.0, which is in `reader.wasm`, in the order they are written. So each option has its neighbour's number. The notes are at the same times |
 | the first note, and two effects round it | `lorezzed` | it goes back 48 ms before anything has played (`sleep -t`). Nothing sounds before a set begins here: the note comes at its start |
 | when 59 effects open | `lorezzed` | its compressor opens after what plays into it, by those 48 ms. In Sonic Pi they are lost; here the compressor opens as much sooner, and they are heard |
