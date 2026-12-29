@@ -90,7 +90,7 @@ func examples(s server, record bool) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		y, ends, err := playedHere(src, got.events)
+		y, ends, holds, err := playedHere(src, got.events)
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
@@ -107,7 +107,7 @@ func examples(s server, record bool) error {
 		whole := sound.Whole(y) - sound.Whole(x)
 		got.silent = sound.Whole(x) < -100 && sound.Whole(y) < -100
 		at, most := widest(x, y)
-		fmt.Printf("%-32s %+6.2f dB as a whole, %+6.2f dB in the band at %.0f Hz\n", name, whole, most, at)
+		fmt.Printf("%-32s %+6.2f dB as a whole, %+6.2f dB in the band at %.0f Hz; its effects hold %d MB at the most\n", name, whole, most, at, holds>>20)
 		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s | %s |", name, same[name], soundCell(got, whole, most, at), saidCell(got)))
 	}
 	if !record {
@@ -224,10 +224,15 @@ type voiced struct {
 	into *unit
 }
 
-// playedHere gives the sound of a set's events, and the block after which each effect has rung out.
-func playedHere(src *notes.Source, events []lang.Event) ([][2]float32, map[int64]int, error) {
+// playedHere gives the sound of a set's events, the block after which each effect has rung out, and the most bytes that
+// its effects are counted as holding at once.
+func playedHere(src *notes.Source, events []lang.Event) ([][2]float32, map[int64]int, int64, error) {
 	p := src.Open(rate)
-	makes := p.(voicehelp.Effects)
+	makes := p.(interface {
+		voicehelp.Effects
+		Holds(ev lang.Event) int64
+	})
+	var most int64
 	out := make([][2]float32, examplesLast*rate)
 	master := make([]float32, 2*block)
 	fx, sounds, ends := map[int64]*opened{}, map[int64]voicehelp.Voice{}, map[int64]int{}
@@ -281,16 +286,21 @@ func playedHere(src *notes.Source, events []lang.Event) ([][2]float32, map[int64
 			case lang.EventNote:
 				v, err := p.Start(e)
 				if err != nil {
-					return nil, nil, err
+					return nil, nil, 0, err
 				}
 				u, err := unitOf(e.Into, e.Part, b)
 				if err != nil {
-					return nil, nil, err
+					return nil, nil, 0, err
 				}
 				sounds[e.ID] = v
 				live = append(live, voiced{v, u})
 			}
 		}
+		var held int64
+		for _, u := range units {
+			held += makes.Holds(u.of.ev)
+		}
+		most = max(most, held)
 		clear(master)
 		left := live[:0]
 		for _, n := range live {
@@ -329,7 +339,7 @@ func playedHere(src *notes.Source, events []lang.Event) ([][2]float32, map[int64
 			out[b*block+i] = [2]float32{master[2*i], master[2*i+1]}
 		}
 	}
-	return out, ends, nil
+	return out, ends, most, nil
 }
 
 // merged is options with others put in their place.

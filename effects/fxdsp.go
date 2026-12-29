@@ -45,19 +45,32 @@ var fxDefaultMix = map[string]float64{"reverb": 0.4}
 // NewFX makes the effect name at sample rate sr, or nil: when there is none
 // of that name, or no room for it (limits.go).
 func NewFX(name string, sr float64, o map[string]float64) FX {
-	mk, ok := fxMakers[name]
-	if !ok {
+	if fxMakers[name] == nil {
 		return nil
 	}
 	mem := together.take(name, holds(name, sr, o))
 	if mem == nil {
 		return nil
 	}
+	return made(name, sr, o, mem)
+}
+
+// NewCounted is NewFX for whoever counts what the effects hold itself (Holds): it is made whatever
+// the others hold.
+func NewCounted(name string, sr float64, o map[string]float64) FX {
+	if fxMakers[name] == nil {
+		return nil
+	}
+	alone := &budget{most: math.MaxInt64}
+	return made(name, sr, o, alone.take(name, holds(name, sr, o)))
+}
+
+func made(name string, sr float64, o map[string]float64, mem *share) FX {
 	var f FX
 	if name == "pitch_shift" && o["quality"] >= 1 && o["pitch_dis"] <= 0 && o["time_dis"] <= 0 {
 		f = newPVShift(sr, o) // pvshift.go
 	} else {
-		f = mk(sr)
+		f = fxMakers[name](sr)
 		f.Set(o)
 	}
 	if s, ok := f.(*simpleFX); ok {

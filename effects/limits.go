@@ -16,7 +16,7 @@ import (
 // is many times what any set has been seen to use.
 
 // MostMemory is the most bytes all effects hold together.
-const MostMemory = 1 << 30
+const MostMemory = 256 << 20
 
 // eachHolds is what an effect is counted as holding before its own delay
 // lines: the sound it shares with susynth, its thread, and what little
@@ -145,6 +145,20 @@ func holds(name string, sr float64, o map[string]float64) int64 {
 		window := 0.2
 		upd(o, "window_size", &window)
 		n += 2 * ugens.PitchShiftHolds(sr, window)
+	}
+	return n
+}
+
+// Holds is how many bytes the effect called name is counted as holding in a set of Sonic Pi's, made with
+// the options o. The two that can grow as they play are counted as grown: a gverb as one of the largest room, and a
+// pitch_shift as one whose window is a second.
+func Holds(name string, sr float64, o map[string]float64) int64 {
+	n := holds(name, sr, o)
+	switch name {
+	case "gverb":
+		n = max(n, gverbHolds(sr, gvRoom))
+	case "pitch_shift":
+		n = max(n, eachHolds+2*ugens.PitchShiftHolds(sr, 1))
 	}
 	return n
 }

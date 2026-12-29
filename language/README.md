@@ -119,6 +119,8 @@ A sample of the person's own is played by its name, by susynth.
 - **What Ruby cannot be stopped in,** one long sum or a loop that catches every error, is stopped by the
   limit susynth gives with each question: two seconds for a set that plays. susynth then gives the set to a new copy from the
   moment that has come, and leaves it stopped after three times in a row.
+- **Its effects hold 256 MB together at the most,** counted by what each may come to. That is ten times what the most of Sonic Pi's examples
+  hold (26 MB, `lorezzed`). An effect for which there is no room as it begins is left out, and that is said at its line.
 - **It has no files, no network and no programs.**
 
 ## Not yet, or not as Sonic Pi
