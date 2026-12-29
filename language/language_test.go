@@ -2,6 +2,7 @@ package language_test
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -355,6 +356,87 @@ func TestASetWithNoTempoThatIsRunLater(t *testing.T) {
 			t.Errorf("%s: before it %q played", c.what, played)
 		}
 		same(t, c.what, plays(t, r, c.to), c.want)
+	}
+}
+
+// Sets that name no tempo, or name one later, and are changed as they play: at the 120 that such a set has, and at one that susynth
+// gives (# bpm). The notes in testdata/run-later.json are those that Sonic Pi's own language (68a38d0) gives when it is run at the same
+// moments, with what is on purpose otherwise here done to it: what is taken out ends, and a loop takes the set's new tempo at its next round.
+// And what each is in the end, begun afresh at a later moment, is what it is from 0, so much later.
+func TestSetsWithoutATempoAreAsInSonicPi(t *testing.T) {
+	type run struct {
+		At, Tempo float64
+		Code      string
+	}
+	var sets []struct {
+		run
+		What, Notes string
+		Then        []run
+	}
+	b, err := os.ReadFile("testdata/run-later.json")
+	if err == nil {
+		err = json.Unmarshal(b, &sets)
+	}
+	if err != nil || len(sets) == 0 {
+		t.Fatal(len(sets), err)
+	}
+	type note struct{ at, pitch float64 }
+	notes := func(r reader, from, to float64) (out []note) {
+		for up := 0.0; up < to; {
+			g, err := r.Until(to, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for up = g.UpTo; len(g.Events) > 0; g.Events = g.Events[1:] {
+				if e := g.Events[0]; e.Kind == lang.EventNote && e.At < to-0.01 {
+					out = append(out, note{e.At - from, e.Pitch})
+				}
+			}
+		}
+		return out
+	}
+	alike := func(what string, got, want []note) {
+		t.Helper()
+		for _, l := range [][]note{got, want} { // two at one moment are in no order
+			slices.SortFunc(l, func(a, b note) int {
+				return cmp.Or(cmp.Compare(math.Round(a.at*250), math.Round(b.at*250)), cmp.Compare(a.pitch, b.pitch))
+			})
+		}
+		if !slices.EqualFunc(got, want, func(a, b note) bool { return math.Abs(a.at-b.at) < 0.0012 && a.pitch == b.pitch }) {
+			t.Errorf("%s:\n  %.4v\nwant\n  %.4v", what, got, want)
+		}
+	}
+	for _, s := range sets {
+		r := open(t)
+		for _, n := range append([]run{s.run}, s.Then...) {
+			if _, err := r.Run(lang.Run{Code: n.Code, At: n.At, Tempo: n.Tempo}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var want []note
+		for _, f := range strings.Fields(s.Notes) {
+			var n note
+			if _, err := fmt.Sscanf(f, "%g:%g", &n.at, &n.pitch); err != nil {
+				t.Fatal(err)
+			}
+			want = append(want, n)
+		}
+		alike(s.What, notes(r, 0, 9), want)
+
+		last := s.Then[len(s.Then)-1]
+		var first []note
+		for _, at := range []float64{0, 0.25, 4.29, 61.37} {
+			r := open(t)
+			if _, err := r.Run(lang.Run{Code: last.Code, At: at, Tempo: last.Tempo, Afresh: true}); err != nil {
+				t.Fatal(err)
+			}
+			got := notes(r, at, at+5)
+			if at == 0 {
+				first = got
+				continue
+			}
+			alike(fmt.Sprintf("%s, begun at %g", s.What, at), got, slices.Clone(first))
+		}
 	}
 }
 
