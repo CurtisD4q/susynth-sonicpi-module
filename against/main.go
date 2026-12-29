@@ -5,6 +5,7 @@
 //	go run ./against synths     # how loud each synth is, in long and short notes: voices/testdata/sonicpi.tsv
 //	go run ./against slides     # each option that a synth can have changed as it sounds: voices/testdata/sonicpi-slides.tsv
 //	                            # and that an effect can: effects/testdata/sonicpi-slides.tsv
+//	go run ./against options    # whether each option that Sonic Pi lets control change is heard to: voices/testdata/sonicpi-control.tsv
 //	go run ./against effects    # seventeen of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
 //	go run ./against round      # what each effect has round it, and effects in each other
@@ -40,6 +41,7 @@ var commands = map[string]func(server, bool) error{
 	"samples": samplePlayers,
 	"mixer":   mixers,
 	"slides":  slides,
+	"options": changes,
 	"round":   roundEffects,
 }
 
@@ -62,7 +64,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, round, samples or mixer")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, options, effects, round, samples or mixer")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {
