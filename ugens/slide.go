@@ -99,8 +99,9 @@ func (g *Segments) Begin(to, blocks float64, shape int, curve float64) {
 		g.Level = to
 	case 8: // where it was, until the end
 		g.Level = before
-	case 2:
-		g.grow = math.Pow(to/from, 1/n)
+	case 2: // it neither begins nor ends at nothing
+		g.Level = nonZero(from, to)
+		g.grow = math.Pow(nonZero(to, g.Level)/g.Level, 1/n)
 	case 3:
 		w := math.Pi / n
 		g.a2, g.b1, g.y1 = (to+from)*0.5, 2*math.Cos(w), (to-from)*0.5
@@ -119,8 +120,8 @@ func (g *Segments) Begin(to, blocks float64, shape int, curve float64) {
 		a := (to - from) / (1 - math.Exp(curve))
 		g.a2, g.b1, g.grow = from+a, a, math.Exp(curve/n)
 	case 6:
-		g.y1 = math.Sqrt(from)
-		g.grow = (math.Sqrt(to) - g.y1) / n
+		g.y1 = root(from)
+		g.grow = (root(to) - g.y1) / n
 	case 7:
 		g.y1 = math.Cbrt(from)
 		g.grow = (math.Cbrt(to) - g.y1) / n
@@ -129,7 +130,24 @@ func (g *Segments) Begin(to, blocks float64, shape int, curve float64) {
 	}
 }
 
-// next is the level now, and a control block on.
+// Shapes 2, 6 and 7 are as Sonic Pi's own engine has them (SuperSonic 0.107.1, at 99e5cdc, dsp/scsynth/synth/plugins/LFUGens.cpp), and
+// not as SuperCollider's: that takes the root of a negative number, which is none, and stays at 0 where it starts there.
+
+// root is the square root of x, with its sign.
+func root(x float64) float64 { return math.Copysign(math.Sqrt(math.Abs(x)), x) }
+
+// nonZero is x, or for 0 so little that it is not heard, on the side of the other end.
+func nonZero(x, other float64) float64 {
+	switch {
+	case x != 0:
+		return x
+	case other < 0:
+		return -1e-4
+	}
+	return 1e-4
+}
+
+// Next is the level now, and a control block on.
 func (g *Segments) Next() float64 {
 	was := g.Level
 	g.Count--
@@ -150,9 +168,9 @@ func (g *Segments) Next() float64 {
 		g.Level = g.a2 - g.b1
 	case 6:
 		g.y1 += g.grow
-		g.Level = g.y1 * g.y1
+		g.Level = g.y1 * math.Abs(g.y1)
 	case 7:
-		g.y1 = max(0, g.y1+g.grow)
+		g.y1 += g.grow
 		g.Level = g.y1 * g.y1 * g.y1
 	default:
 		g.Level += g.grow

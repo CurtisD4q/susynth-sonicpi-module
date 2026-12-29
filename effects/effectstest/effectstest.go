@@ -158,7 +158,10 @@ var SlideSettings = func() (out []Setting) {
 		Setting{"slicer", o{}, o{"wave": 2, "invert_wave": 1}},
 		Setting{"distortion", o{}, o{"distort": 0.95}},
 		Setting{"echo", o{}, o{"phase": 0.4}},
-		Setting{"wobble", o{}, o{"wave": 1, "filter": 0}})
+		Setting{"wobble", o{}, o{"wave": 1, "filter": 0}},
+		Setting{"pan", o{}, o{"pan": -1, "pan_slide": 2, "pan_slide_shape": 6}},
+		Setting{"pan", o{"pan": -1}, o{"pan": 1, "pan_slide": 2, "pan_slide_shape": 7}},
+		Setting{"whammy", o{"transpose": 0}, o{"transpose": -5, "transpose_slide": 2, "transpose_slide_shape": 2}})
 }()
 
 // Input is the sound: notes that begin and fade, bursts of noise, and quiet between them.

@@ -95,7 +95,7 @@ measures it again and says how far the sounds themselves are apart.
 
 **An option that is changed as the effect sounds** (`Change`, for `control` in a `with_fx`) goes there as in Sonic Pi: over its `_slide`,
 by its `_slide_shape` and `_slide_curve`, a value for each control block of 64 frames. Which options slide is in `effects/slide.go`, and
-others are at once what they are changed to. `effects/testdata/sonicpi-slides.tsv` has how loud Sonic Pi's are on the way, 109 changes in
+others are at once what they are changed to. `effects/testdata/sonicpi-slides.tsv` has how loud Sonic Pi's are on the way, 112 changes in
 36 of the effects, and `go run ./against slides` measures it again: what differs is 28 dB or more under the sound, and in a
 tenth of a second at most 0.8 dB. `bitcrusher` is not in it, as its sums are our own. A filter whose
 cutoff jumps lets out less than SuperCollider's.

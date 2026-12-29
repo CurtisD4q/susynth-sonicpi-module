@@ -2015,12 +2015,15 @@ SAMPLE_EXT = /\.(wav|wave|aif|aiff|flac|ogg|oga|mp3)\z/i
 # than filtering the built-in sample names.
 def __sample_path?(s) = s.include?("/") || s.include?("\\") || s.start_with?("~") || s.match?(SAMPLE_EXT)
 
-# __sample_file is the sample a file's path means: the one of its name, as a set has no files of its own.
-# nil, and it is said, for one there is not.
+# __file_name is the name susynth gives a file in the samples folder: My Loop.wav is my_loop.
+def __file_name(path) = path.tr("\\", "/").split("/").last.to_s.downcase.sub(SAMPLE_EXT, "").gsub(" ", "_").gsub("#", "_sharp_")
+
+# __sample_file is the sample a file's path means: the person's own of its name, as a set has no files
+# of its own. nil, and it is said, for one there is not: a sample of Sonic Pi's by that name is another sound.
 def __sample_file(path)
-  n = path.tr("\\", "/").split("/").last.to_s.sub(SAMPLE_EXT, "")
-  return n if $__sampleset.key?(n) || ($__samples.empty? && !n.empty?)
-  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files. Put it in susynth's samples folder, and it plays by its name, here too; it is skipped")
+  n = __file_name(path)
+  return n if $__own_sdur.key?(n) || ($__sampleset.key?(n) && !$__names[:samples].key?(n))
+  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files. Put it in susynth's samples folder, and it plays, by this path or as :#{n}; it is silent")
   nil
 end
 
@@ -2654,7 +2657,11 @@ end
 def __above_0(word, m)
   raise ArgumentError, "#{word} needs a number above 0" unless m.is_a?(Numeric) && m.positive?
 end
-def __sample_bpm(name, beats) = (d = __sample_seconds(name)) ? beats.to_f * 60.0 / d : current_bpm
+
+def __sample_bpm(name, beats)
+  name = __sample_file(name) if name.is_a?(String) && __sample_path?(name)
+  (d = name && __sample_seconds(name)) ? beats.to_f * 60.0 / d : current_bpm
+end
 def use_sample_bpm(name, num_beats: 1, **_o) = use_bpm(__sample_bpm(name, num_beats))
 def with_sample_bpm(name, num_beats: 1, **_o, &blk) = with_bpm(__sample_bpm(name, num_beats), &blk)
 def with_merged_sample_defaults(**o, &blk) = __with(:smpdef, __ctx[:smpdef].merge(o), &blk)
