@@ -85,7 +85,7 @@ compressor. `ReadSample` reads the FLAC files that Sonic Pi has them as. [`SAMPL
 | `player.go` | **Design:** `overtone/sonic-pi/src/sonic_pi/samplers.clj` and, for options that slide, `core.clj`, read at `68a38d0`, with the compiled players where they say otherwise. Which of the two is used: `app/server/ruby/lib/sonicpi/lang/sound.rb`. **SuperCollider's** units, read at `0f84e2c`: **PlayBuf, BufRd and PitchShift** (`DelayUGens.cpp`); **EnvGen and Line** (`LFUGens.cpp`); **LPF, HPF, Normalizer and Compander** (`FilterUGens.cpp`); **Pan2 and Balance2** (`PanUGens.cpp`) | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
 | `../samples/flac/flac.go` | the FLAC reader of `github.com/CurtisD4q/min-media` at `2be61e5a001d`, copied, with a note at its head and no other change | "Apache License, Version 2.0" (its `LICENSE`, which names no holder; the text is in `LICENSE-TEXTS.txt`) |
 
-**Measured** against Sonic Pi's compiled players (SuperCollider 3.13.0, its `LFUGens` plug-in built from `0f84e2c`): 92 ways to play a sound made for
+**Measured** against Sonic Pi's compiled players (SuperCollider 3.13.0, its `LFUGens` plug-in built from `0f84e2c` with what Sonic Pi's own engine mends in it): 92 ways to play a sound made for
 it, one side and two, differ by 57 dB or more under the sound; the 195 samples, played plainly, by 146 dB or more. `go run ./against samples` measures it
 again, and `testdata/sonicpi-samples.tsv` holds the tests to it.
 
@@ -103,6 +103,7 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence.
 | `blit.go` | SuperCollider's **Saw and Pulse** (`OscUGens.cpp`), and the two tables they read (`common/Samp.cpp`), read at `0f84e2c` | GPL, "either version 2 of the License, or (at your option) any later version" |
 | `voice.go`, `control.go`, `sweep.go`, `tables.go`, `synths.go` | the note itself, `control`, and tables of waves without harmonics too high for the sample rate. No source is named for them | ours: this module's, GPL 3.0 |
 | `live.go`, `../ugens/slide.go` | how an option goes to another value: **`varlag`** in `overtone/sonic-pi/src/sonic_pi/core.clj` and, for which options have it and what is made of them before it, the compiled designs (`etc/synthdefs/compiled`), read at `68a38d0`; SuperCollider's **EnvGen** (`LFUGens.cpp`), read at `0f84e2c` | **Design:** "Made available under the terms of the Eclipse Public License 2.0". **SuperCollider's:** GPL, "either version 2 of the License, or (at your option) any later version" |
+| `../ugens/slide.go`, a slide of shape 2, 6 or 7 | Sonic Pi's own engine, SuperSonic 0.107.1, as `68a38d0` has it: `dsp/scsynth/synth/plugins/LFUGens.cpp` at `99e5cdc`, which mends these shapes for negative numbers and for 0 | the file's own notice: GPL, "either version 2 of the License, or (at your option) any later version" |
 
 ## How an option slides
 
@@ -110,7 +111,7 @@ Sonic Pi's compressor lets a burst through as a sound begins after near silence.
 straight, 2 by equal parts, 3 a sine, 4 welch, 5 by `_slide_curve`, 6 squared, 7 cubed, 8 held until the end), and at once where it has none. `noise:` of `hollow` and
 `dark_ambience`, and what an envelope is made of, stay as the note began.
 
-**Measured:** 171 changes, each option of each synth among them, by `go run ./against slides`. From the change on what differs is 26 dB or more under the sound, for most 60 or more, and no tenth of
+**Measured:** 178 changes, each option of each synth among them, by `go run ./against slides`. From the change on what differs is 26 dB or more under the sound, for most 60 or more, and no tenth of
 a second is more than 0.2 dB louder or softer (1.5 for `wave:` of `tb303`); `testdata/sonicpi-slides.tsv` holds the tests to it. Synths with chance in them are compared by the mean of 30 notes, and are within 3 dB.
 
 Some designs do it their own way, and ours follow them:
