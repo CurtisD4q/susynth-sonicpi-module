@@ -651,6 +651,8 @@ func judge(names []string, was map[string]verdict, again []verdict) error {
 		default:
 			fmt.Printf("DIFFERS %s: the language's notes are not what they were, nor the older program's\n", name)
 		}
+		// so that the line can be put right from what a workflow says, where the older program cannot be run
+		fmt.Printf("    its line in %s would have %s and %s\n", languageFile, a.older, a.language)
 		other++
 	}
 	fmt.Printf("%d of %d examples: the language has the same notes as the older program\n", same, len(names))
