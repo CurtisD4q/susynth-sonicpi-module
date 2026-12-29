@@ -39,6 +39,10 @@ func TestTheSetsOfTheReadme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ranges, err := os.ReadFile("ranges.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
 	have, synths := []string{"break"}, voices.Names()
 	for l := range strings.Lines(string(list)) {
 		if name, _, _ := strings.Cut(l, "\t"); !strings.HasPrefix(name, "#") {
@@ -90,12 +94,22 @@ func TestTheSetsOfTheReadme(t *testing.T) {
 		if len(s.Words) > 0 {
 			t.Errorf("susynth takes %+v for words, of\n%s", s.Words, code)
 		}
+		has := func(effect string, options map[string]float64) {
+			for name := range options { // ranges.txt has a line for each that an effect of these has
+				if !regexp.MustCompile(`(?m)^` + name + `\t.*\bfx_` + effect + `\b`).Match(ranges) {
+					t.Errorf("%s has no %s, of\n%s", effect, name, code)
+				}
+			}
+		}
 		for _, b := range s.Buses {
-			if b.Bad != "" {
+			if has(b.FX, b.Opts); b.Bad != "" {
 				t.Errorf("a bus with %q, of\n%s", b.Bad, code)
 			}
 		}
 		for _, p := range s.Plugs {
+			if p.Builtin {
+				has(p.Name, p.Opts)
+			}
 			if p.Bad != "" || notes[p.Part] == 0 {
 				t.Errorf("%+v, of\n%s", p, code)
 			}
