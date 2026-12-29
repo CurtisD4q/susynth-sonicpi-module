@@ -21,10 +21,40 @@ susynth modules check sonicpi song.rb
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
 | `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
-| `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's,** so a set that leaves something to chance plays the same each time, and other notes than in Sonic Pi |
+| `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's**; `put.go` finds a person's own, and checks them: see "Random numbers" |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
 | `THIRD-PARTY.md` | where every part is from, and its licence |
+
+## Random numbers
+
+In Sonic Pi `rrand`, `choose`, `shuffle` and the rest read their numbers from five tables that never change, so a set plays the same each time.
+So it does here, but the tables are this module's own, and **a set that leaves something to chance plays other notes than in Sonic Pi.** Sonic Pi's
+page names no licence for its tables: this module does not have them, and does not fetch them.
+
+**Have you Sonic Pi on the computer? Then its tables play, and the notes are Sonic Pi's.** Nothing has to be done where it is
+installed from Sonic Pi's own `.deb` (`/usr/lib/sonic-pi`) or from Flathub.
+
+Otherwise put it where susynth has its modules, once. `susynth modules folder` says where that is: a folder that ends in `modules`. Beside it make
+one called `sonicpi-tables`, as a link to the folder of your Sonic Pi:
+
+```sh
+ln -s /where/sonic-pi/is ~/.local/share/susynth/sonicpi-tables
+```
+
+or as a folder with the five files `rand-stream.wav`, `rand-stream-pink.wav`, `rand-stream-light-pink.wav`, `rand-stream-dark-pink.wav` and
+`rand-stream-perlin.wav`, which are in Sonic Pi's `etc/buffers`. This folder comes before a Sonic Pi that is installed. Start susynth again after it.
+
+**Which tables play is said** as a set first leaves something to chance, in the log and by `render` and `check`: Sonic Pi's (known by their
+SHA-256), others that are in the folder, or this module's own, and that the folder's cannot be read where that is so.
+
+The helper reads the files, before it gives up its rights, and not the sandbox. Each has to be a WAV file of 441,000 whole numbers of
+16 bits, one side, and all five have to be there. They are written over this module's own in the memory of each new copy, which are as long; the
+sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
+
+**Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
+each of the five. Of Sonic Pi's 34 examples 30 have the same notes, for two minutes, as the older program with the same tables;
+what differs in the other four is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
 
 ## The same file every time
 
@@ -74,7 +104,8 @@ another, and has no such wall: it opens memory to share with susynth as it goes.
 Pi's that is left out is silent, nothing plays in its place, and it is said, at its line, as the set is run.
 A sample of the person's own is played by its name as Sonic Pi plays one: with all its options, at its level, through every `with_fx`
 around it. susynth reads the file and hands over the sound (64 MB of it at the most: a longer one susynth plays itself, louder and without
-effects). One that has the name of a sample of Sonic Pi's is the one that is meant.
+effects). One that has the name of a sample of Sonic Pi's is the one that is meant. What goes by a
+sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by the file's, as it is when the set is run.
 
 ## What a set may do
 

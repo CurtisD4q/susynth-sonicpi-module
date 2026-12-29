@@ -7,8 +7,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -65,9 +63,8 @@ var Kept = []string{"US-ASCII>UTF-8", "UTF-16BE>UTF-8", ">universal_newline", ">
 var Gems = []string{"js-2.10.1", "logger-1.7.0", "power_assert-2.0.3", "test-unit-3.6.2"}
 
 // Program is what Ruby evaluates before its memory is kept, one part after
-// another. tables is a folder with other tables of random numbers than the
-// module's own (white.s16 and the rest), or "".
-func Program(tables string) ([]string, error) {
+// another.
+func Program() []string {
 	// a program's own files are -e/ in what Ruby says of a mistake, so that a
 	// set's lines are told from them
 	file := func(name, code string) string {
@@ -77,21 +74,11 @@ func Program(tables string) ([]string, error) {
 	out := []string{file("stdlib.rb", stdlib), file("runtime.rb", runtime), file("answer.rb", answer),
 		"__take_names(" + quoted(names) + ".unpack1('m').force_encoding('UTF-8'))"}
 	for _, n := range chance.Names {
-		b := chance.Table(n)
-		if tables != "" {
-			var err error
-			if b, err = os.ReadFile(filepath.Join(tables, n+".s16")); err != nil {
-				return nil, err
-			}
-			if len(b) != 2*chance.Len {
-				return nil, fmt.Errorf("%s.s16 has %d bytes, and a table has %d", n, len(b), 2*chance.Len)
-			}
-		}
-		out = append(out, fmt.Sprintf("$__rstreams[:%s] = %s.unpack1('m').freeze", n, quoted(string(b))))
+		out = append(out, fmt.Sprintf("$__rstreams[:%s] = %s.unpack1('m').freeze", n, quoted(string(chance.Table(n)))))
 	}
 	// what is loaded is not loaded again: Ruby finds no such converter, and says so
 	gone := slices.Sorted(maps.Keys(LeftOut))
-	return append(out, "$LOADED_FEATURES.concat(%w["+strings.Join(gone, " ")+"].map { |n| \"enc/trans/#{n}.so\" })", "$__born = __born; GC.start"), nil
+	return append(out, "$LOADED_FEATURES.concat(%w["+strings.Join(gone, " ")+"].map { |n| \"enc/trans/#{n}.so\" })", "$__born = __born; GC.start")
 }
 
 // quoted is bytes as Ruby reads them out of a text of plain letters.

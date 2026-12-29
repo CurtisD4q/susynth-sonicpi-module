@@ -412,6 +412,7 @@ def __forget
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
+  $__tables_said = false
 end
 
 # __take has a set play from now on, in place of what plays. A loop that is in
@@ -665,6 +666,7 @@ def __run_set(code, run)
   got[:synths].each { |n, _| warned["synth #{n}"] = true }
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
+    $__own_sdur = (run["lengths"] || {}).transform_values(&:to_f)
     __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end
@@ -964,7 +966,8 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] +
+                ($__tables == "sonic-pi" ? [] : ["choose by chance as Sonic Pi does without Sonic Pi's tables of random numbers, which it finds where Sonic Pi is installed, or in the folder sonicpi-tables"]) }
 end
 
 # The effects of this module, by which a set's comments can put a part, or a bus,
@@ -979,7 +982,34 @@ EFFECTS = %w[
 
 # ---- the answer ----------------------------------------------------------------------
 
+# A person's own tables of random numbers (chance/put.go): the helper puts them in the
+# place of this module's in a new copy's memory (shut/shut.go), and says here whose they
+# are, before anything else is asked: tables, a tab, and one of these.
+$__tables = nil # whose they are; nil: this module's
+TABLES_SAY = {
+  nil => "what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's",
+  "sonic-pi" => "what is left to chance is as in Sonic Pi: its own tables of random numbers play",
+  "others" => "what is left to chance is by the tables of random numbers in the folder sonicpi-tables, which are not Sonic Pi's",
+  "faulty" => "the folder sonicpi-tables has no tables of random numbers that can be read: this module's own play, and other notes than in Sonic Pi"
+}.freeze
+
+def __take_tables(question)
+  raise "a set has been run" if $__taken
+  whose = question.chomp.delete_prefix("tables\t")
+  raise "tables of nobody" unless TABLES_SAY.key?(whose)
+  $__tables = whose
+  "{}"
+end
+
+# __say_tables says once which tables play, as a set first leaves something to chance.
+def __say_tables
+  return unless $__cur
+  $__tables_said = true
+  __said(TABLES_SAY[$__tables])
+end
+
 def __ask(question)
+  return __take_tables(question) if question.start_with?("tables\t")
   q = SusynthJSON.read(question)
   play = q["play"] || {}
   code = (q["code"] || "").dup

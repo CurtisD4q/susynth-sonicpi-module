@@ -17,6 +17,7 @@
 package shut
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	_ "embed"
@@ -25,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 
@@ -34,6 +36,8 @@ import (
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 
 	"github.com/CurtisD4q/susynth/kit/langhelp"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/language/chance"
 )
 
 // maxPages is the most memory a copy may have, in pages of 64 KB: 512 MB.
@@ -56,6 +60,13 @@ func Beside() langhelp.Open {
 			return "", err
 		}
 		return filepath.Join(filepath.Dir(self), File), nil
+	}, find: func() *chance.Tables {
+		self, err := os.Executable()
+		if err != nil {
+			return nil
+		}
+		home, _ := os.UserHomeDir()
+		return chance.Find(self, home)
 	}, then: func() {
 		// where it cannot be, the sandbox is what it is everywhere
 		_ = giveUp()
@@ -65,8 +76,9 @@ func Beside() langhelp.Open {
 
 // Open opens copies of the reader in the file that where gives, whose SHA-256 is
 // sum. The file is read and compiled once, when the first copy is asked for.
-func Open(where func() (string, error), sum string) langhelp.Open {
-	l := &loading{where: where, sum: sum}
+// tables are of random numbers, in place of the module's own; nil: none.
+func Open(where func() (string, error), sum string, tables *chance.Tables) langhelp.Open {
+	l := &loading{where: where, sum: sum, find: func() *chance.Tables { return tables }}
 	return l.open
 }
 
@@ -74,7 +86,8 @@ func Open(where func() (string, error), sum string) langhelp.Open {
 type loading struct {
 	where func() (string, error)
 	sum   string
-	then  func() // done once the file is read and compiled, before a copy is opened; nil: nothing
+	find  func() *chance.Tables // a person's own tables of random numbers, read here and not in the sandbox; nil: none
+	then  func()                // done once the file is read and compiled, before a copy is opened; nil: nothing
 
 	mu   sync.Mutex
 	last *loaded // the last try; nil: none, or it failed
@@ -86,6 +99,11 @@ type loaded struct {
 	rt   wazero.Runtime
 	mod  wazero.CompiledModule
 	err  error
+
+	tables *chance.Tables // a person's own, for each copy; nil: none
+	placed sync.Mutex
+	own    map[string][]byte // the module's own
+	at     map[string][]int  // and where in a new copy's memory each is
 }
 
 func (l *loading) open(ctx context.Context, cache string) (langhelp.Language, error) {
@@ -99,7 +117,13 @@ func (l *loading) open(ctx context.Context, cache string) (langhelp.Language, er
 		go func() {
 			defer close(f.done)
 			defer debug.FreeOSMemory() // the file, and what compiling took
-			if f.rt, f.mod, f.err = l.load(cache); f.err == nil && l.then != nil {
+			if f.rt, f.mod, f.err = l.load(cache); f.err != nil {
+				return
+			}
+			if l.find != nil {
+				f.tables = l.find()
+			}
+			if l.then != nil {
 				l.then()
 			}
 		}()
@@ -118,19 +142,84 @@ func (l *loading) open(ctx context.Context, cache string) (langhelp.Language, er
 		l.mu.Unlock()
 		return nil, f.err
 	}
-	return opened(ctx, f.rt, f.mod, given())
+	c, err := opened(ctx, f.rt, f.mod, given())
+	if err != nil {
+		return nil, err
+	}
+	if f.tables == nil {
+		return c, nil
+	}
+	// before anything of a set is in it
+	if err := f.give(ctx, c); err != nil {
+		c.Close()
+		return nil, fmt.Errorf("it does not take the tables of random numbers: %w", err)
+	}
+	return c, nil
+}
+
+// give gives a new copy a person's tables: each is written over the module's own, which is as long, wherever that is
+// in the copy's memory, and nothing else of the memory is touched. The copy has no file for it and no function that it had not. Then it is
+// told, by a question like any other, whose tables they are.
+func (f *loaded) give(ctx context.Context, c copied) error {
+	f.placed.Lock()
+	defer f.placed.Unlock()
+	if f.at == nil {
+		f.own, f.at = map[string][]byte{}, map[string][]int{}
+	}
+	for _, name := range chance.Names {
+		numbers := f.tables.Table(name)
+		if numbers == nil {
+			continue
+		}
+		if f.own[name] == nil {
+			f.own[name] = chance.Table(name)
+		}
+		own, mem := f.own[name], c.m.Memory()
+		if len(numbers) != len(own) {
+			return fmt.Errorf("%s is %d bytes, and not %d", name, len(numbers), len(own))
+		}
+		all, ok := mem.Read(0, mem.Size())
+		if !ok {
+			return errors.New("its memory cannot be read")
+		}
+		at := f.at[name] // the same in every new copy: looked for once
+		is := func(i int) bool { return i+len(own) <= len(all) && bytes.Equal(all[i:i+len(own)], own) }
+		if len(at) == 0 || slices.ContainsFunc(at, func(i int) bool { return !is(i) }) {
+			at = nil
+			for from := 0; ; {
+				i := bytes.Index(all[from:], own)
+				if i < 0 {
+					break
+				}
+				at, from = append(at, from+i), from+i+len(own)
+			}
+			f.at[name] = at
+		}
+		if len(at) == 0 {
+			return fmt.Errorf("it has no table %s", name)
+		}
+		for _, i := range at {
+			if !mem.Write(uint32(i), numbers) {
+				return errors.New("its memory cannot be written")
+			}
+		}
+	}
+	if said, err := c.Ask(ctx, f.tables.Question()); err != nil || string(said) != "{}" {
+		return errors.Join(errors.New("it does not know whose they are"), err)
+	}
+	return nil
 }
 
 // opened starts a copy of a reader, which is given what world has.
-func opened(ctx context.Context, rt wazero.Runtime, mod wazero.CompiledModule, world wazero.ModuleConfig) (langhelp.Language, error) {
+func opened(ctx context.Context, rt wazero.Runtime, mod wazero.CompiledModule, world wazero.ModuleConfig) (copied, error) {
 	m, err := rt.InstantiateModule(inPlace(ctx), mod, world)
 	if err != nil {
-		return nil, firstLine(err)
+		return copied{}, firstLine(err)
 	}
 	c := copied{m: m, alloc: m.ExportedFunction("susynth_alloc"), call: m.ExportedFunction("susynth_call"), free: m.ExportedFunction("susynth_free")}
 	if c.alloc == nil || c.call == nil || c.free == nil || m.Memory() == nil {
 		c.Close()
-		return nil, errors.New("it does not export susynth_alloc, susynth_call and susynth_free")
+		return copied{}, errors.New("it does not export susynth_alloc, susynth_call and susynth_free")
 	}
 	return c, nil
 }

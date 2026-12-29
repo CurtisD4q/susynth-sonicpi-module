@@ -21,6 +21,7 @@ $__samples = []
 $__sampleset = {} # $__samples, to look up
 $__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
 $__sdur = {}
+$__own_sdur = {} # and the person's own samples, as they are now
 $__warned = {}
 $__store = {}
 $__caps = []
@@ -295,7 +296,8 @@ end
 # SPRng is Sonic Pi's random stream (SonicPi::Core::SPRand): every random
 # number is read from a fixed table of 441000 values, at seed + index, so the
 # same code makes the same choices each time. The tables are this module's own
-# (chance/); with Sonic Pi's the choices are Sonic Pi's. Each thread has its own;
+# (chance/), or those of a person's own Sonic Pi (__take_tables, answer.rb): then
+# the choices are Sonic Pi's. Each thread has its own;
 # nidx counts the threads it has started, which seeds them.
 $__rstreams = {}
 class SPRng
@@ -314,6 +316,7 @@ class SPRng
   end
 
   def rand!(max = 1)
+    __say_tables unless $__tables_said
     i = @idx
     @idx += 1
     peek(max, i)
@@ -2085,7 +2088,11 @@ def __sample_seconds(name)
   if name.start_with?("@rec") && (b = $__buffers.values.find { |x| x.sample_name == name })
     return b.seconds
   end
-  $__sdur[name]
+  # the person's own is the one that is meant; 0 is one whose length nobody knows
+  d = $__own_sdur.fetch(name) { return $__sdur[name] }
+  return d if d.positive?
+  __warn_once("len#{name}", "how long the sample :#{name} is, its file does not say: what goes by its length (beat_stretch:, pitch_stretch:) does nothing, and sample_duration is 1")
+  nil
 end
 
 # sample_duration is how many beats a sample plays for at the current bpm,

@@ -580,6 +580,52 @@ func TestWhatASynthHasOfItsOwn(t *testing.T) {
 	}
 }
 
+// What goes by a sample's length goes by that of the person's own file, as it was when the set was run, also where
+// it has the name of a sample of Sonic Pi's.
+func TestHowLongTheirOwnSamplesAre(t *testing.T) {
+	r := open(t)
+	const set = "use_bpm 120\nsample :mine, beat_stretch: 2\nsample :bd_tek, beat_stretch: 2\nsample :bd_zum, beat_stretch: 2\nsample :mine, pitch_stretch: 2\nsample :mine, slice: 1, num_slices: 4\nputs sample_duration(:mine), sample_duration(:mine, rate: 2)\nsample :odd, beat_stretch: 2\nputs sample_duration(:mine, beat_stretch: 3)"
+	for i, long := range []float64{3, 5} {
+		at := float64(i)
+		run(t, r, lang.Run{Code: set, At: at, Afresh: true, Samples: []string{"mine", "odd", "bd_tek", "bd_zum"}, Lengths: map[string]float64{"mine": long, "bd_tek": 8, "odd": 0}})
+		g, err := r.Until(at+1, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rates, starts, pitches []float64
+		var said []string
+		for _, e := range g.Events {
+			if e.Kind == lang.EventSaid {
+				said = append(said, e.Text)
+			}
+			if e.Kind != lang.EventNote {
+				continue
+			}
+			o := map[string]float64{"start": 0, "finish": 1}
+			for _, x := range e.Options {
+				o[x.Name] = x.Value
+			}
+			rates, starts, pitches = append(rates, o["rate"]), append(starts, o["start"], o["finish"]), append(pitches, o["pitch"])
+		}
+		// two beats at 120 are a second, and bd_zum lasts 0.13159
+		want := []float64{long, 8, 0.13159, long, 1, 1}
+		if len(rates) != len(want) {
+			t.Fatalf("%d samples, and not %d: %v", len(rates), len(want), said)
+		}
+		for k := range want {
+			if math.Abs(rates[k]-want[k]) > 1e-6 {
+				t.Errorf("%v s: sample %d plays at %v, and not %v", long, k, rates[k], want[k])
+			}
+		}
+		if math.Abs(pitches[3]+12*math.Log2(long)) > 1e-3 || starts[8] != 0.25 || starts[9] != 0.5 {
+			t.Errorf("%v s: pitch_stretch: moves the pitch by %v, and a slice is from %v to %v", long, pitches[3], starts[8], starts[9])
+		}
+		if len(said) != 3 || said[0] != fmt.Sprintf("%.1f %.1f", 2*long, long) || !strings.Contains(said[1], "how long the sample :odd is") || said[2] != "3.0" {
+			t.Errorf("%v s: it says %q", long, said)
+		}
+	}
+}
+
 // What a sound's options are called, and that their times are in seconds.
 func TestASoundsOptions(t *testing.T) {
 	r := open(t)
@@ -803,7 +849,8 @@ func TestANameThatIsNobodysIsSilent(t *testing.T) {
 func TestAsSonicPiDoes(t *testing.T) {
 	r := open(t)
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
-	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
+	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808",
+		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
 }
 
 // Ruby's converters whose tables state no licence are not there, nor are the
