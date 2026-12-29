@@ -170,6 +170,26 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `with_send`, `tracks`, `use_plugin`), which a set's
   comment lines do in susynth.
 
+## When a sync is in time
+
+Two loops that count the same beats do not come to one moment at every tempo: Sonic Pi adds up times that are held in steps of a quarter of a millionth of a second, so four quarters end a little before
+or after one whole, and whether a `sync` hears the cue of that moment, or waits for the next, goes by it. This module adds them up in the same way, to the last
+bit, from one fixed time of day, so that a set has the notes it has in Sonic Pi, the same each time, and in a render.
+
+## A set that is run again
+
+As in Sonic Pi, a `live_loop` that plays is not interrupted: the round that has begun is played to its end, and the next one has the new code. A run that comes as a round
+begins is in time for it, and of two runs within a round the last counts. The loop is the one it was, with its `tick`, its chances, its synth and the effects round it; `sync:`,
+`delay:`, `init:` and `seed:` are only for a loop that begins. A new loop begins at the run. A function (`define`) is new at once. An `in_thread` with a `name:` plays on as it is.
+
+Four things are otherwise here, on purpose:
+
+- **A loop that is taken out of the set ends** as the set is run. One that waits for its rounds (`sync:`) and has another to wait for now does so at once. In Sonic Pi it plays on until all is stopped; here its track is gone.
+- **What plays outside a loop**, and in a thread with no name, begins again, and what the run before had of it ends. In Sonic Pi both play at once.
+- **A `use_bpm` that is changed above the loops** is taken by each at its next round: susynth counts its bars by it. A synth, defaults or effects that are changed there are not heard by a loop that plays, as in Sonic Pi, and it is said
+  which: stop the loop or play from the start to hear them.
+- **A new version that goes wrong** gives way to the one that worked, which plays that very round where nothing of the new had sounded or slept, and is back where the next would begin where something had, and what is wrong is said. In Sonic Pi the loop ends. This is for a new version's first round: one that has played a whole round has worked, and if it goes wrong later, its loop ends, and that is said, as in Sonic Pi.
+
 ## Held to Sonic Pi's own code
 
 On 29 December 2026 the language of Sonic Pi itself (`68a38d0`, its sound server stood in for) and this one each played the 655 examples of
