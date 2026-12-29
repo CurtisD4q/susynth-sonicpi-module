@@ -482,12 +482,16 @@ end
 
 # __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
 def __cull
+  gone = []
   __threads.each do |th|
     next unless th.old == true
     next if th.retire_at # a new version takes over from it
     next if __stays?(th)
+    gone << th.name if th.kind == :loop
     __finish(th)
   end
+  gone.reject! { |n| $__loops.any? { |(_, name), _| name == n } }
+  __loops_freed(gone) unless gone.empty?
 end
 
 # __stays? is whether a thread of the set before plays on: it, or one that started it, is a loop or a named thread that the
