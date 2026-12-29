@@ -11,6 +11,8 @@ in this module ([`language/`](../language)) is compared with it. Nothing in this
 | `levels.tsv` | for each, a SHA-256 of the list of its levels: how loud each second is, left and right, to a hundredth of a dB |
 | `language.tsv` | for each, a SHA-256 of what the language here can say of the older program's notes, and one of the language's own notes, or `the same` |
 | [`EXAMPLES.md`](EXAMPLES.md) | which examples have random numbers, with_fx, options that slide, and samples |
+| [`EXAMPLES-HERE.md`](EXAMPLES-HERE.md) | the same 34 as this module plays them: their notes, their sound against Sonic Pi's own, and what is left out |
+| [`TESTS.md`](TESTS.md) | the older program's own tests: which are asked again of the language here, which pass, and where the others went |
 | `*.go` | the script that makes all of it, and checks it |
 
 **The lists and the sound are made, and not kept.** The owner chose so: the notes and the levels follow the
@@ -27,6 +29,7 @@ go run ./older check                    # makes it all again and compares: ends 
 go run ./older notes -work /tmp/older   # writes the lists of notes to /tmp/older/notes, to read: a minute
 go run ./older check -work /tmp/older   # a check that keeps notes/, levels/ and sound/ in /tmp/older
 go run ./older make                     # writes this folder's checksums anew, but for language.tsv
+go run ./older tests                    # asks the older program's own tests of the language here: a minute
 go run ./older language                 # holds the language here to the older program's notes: a minute and a half
 ```
 

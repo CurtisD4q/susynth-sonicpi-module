@@ -8,6 +8,7 @@
 //	go run ./against effects    # seventeen of the effects: effects/testdata/sonicpi.tsv
 //	go run ./against samples    # the sample player: voices/testdata/sonicpi-samples.tsv
 //	go run ./against round      # what each effect has round it, and effects in each other
+//	go run ./against examples   # the 34 examples that come with Sonic Pi, whole: older/EXAMPLES-HERE.md, which says how
 //	go run ./against mixer      # what the mixers do to a part, but for the limiter
 //
 // SuperCollider 3.13.0 starts its slow waves (LFSaw, LFPulse, LFTri) one step on, which was mended
@@ -35,12 +36,13 @@ const (
 )
 
 var commands = map[string]func(server, bool) error{
-	"synths":  synths,
-	"effects": throughEffects,
-	"samples": samplePlayers,
-	"mixer":   mixers,
-	"slides":  slides,
-	"round":   roundEffects,
+	"synths":   synths,
+	"effects":  throughEffects,
+	"samples":  samplePlayers,
+	"mixer":    mixers,
+	"slides":   slides,
+	"examples": examples,
+	"round":    roundEffects,
 }
 
 func main() {
@@ -51,6 +53,9 @@ func main() {
 	flag.StringVar(&s.wav, "wav", "", "a `folder` to keep the sounds in: Sonic Pi's and this module's")
 	flag.StringVar(&s.samples, "samples", "", "with samples: a `folder` with Sonic Pi's samples, to play each of them too")
 	flag.StringVar(&s.only, "only", "", "with slides or effects: only the settings that `begin` so")
+	flag.StringVar(&s.sonicpi, "sonicpi", "", "with examples: a `folder` with Sonic Pi's etc")
+	flag.StringVar(&s.reader, "reader", "", "with examples: a `file` that go run ./language/build made")
+	flag.StringVar(&s.archive, "archive", "", "with examples: a samples.zip, a `file` that go run ./samples made")
 	record := flag.Bool("write", false, "write the file in testdata anew")
 	flag.Parse()
 	if err := run(s, flag.Arg(0), *record); err != nil {
@@ -62,7 +67,7 @@ func main() {
 func run(s server, name string, record bool) error {
 	command, ok := commands[name]
 	if !ok {
-		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, round, samples or mixer")
+		return fmt.Errorf("what to hold against Sonic Pi: synths, slides, effects, round, samples, mixer or examples")
 	}
 	dir, err := os.MkdirTemp("", "against-")
 	if err != nil {

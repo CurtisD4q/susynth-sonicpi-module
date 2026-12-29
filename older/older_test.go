@@ -22,7 +22,7 @@ func TestWhatIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range files {
-		if !slices.Contains([]string{"notes.tsv", "sound.tsv", "levels.tsv", "language.tsv", "EXAMPLES.md", "README.md", "into"}, f.Name()) && filepath.Ext(f.Name()) != ".go" {
+		if !slices.Contains([]string{"notes.tsv", "sound.tsv", "levels.tsv", "language.tsv", "EXAMPLES.md", "EXAMPLES-HERE.md", "TESTS.md", "README.md", "into"}, f.Name()) && filepath.Ext(f.Name()) != ".go" {
 			t.Errorf("%s: the lists that the script makes do not go in the repository", f.Name())
 		}
 	}
