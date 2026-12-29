@@ -67,7 +67,10 @@ class SusynthThread
   # how often it has changed each sound since it last slept (__change_at)
   attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
-  attr_accessor :fx, :next_fx
+  attr_accessor :sounded # whether a loop has played anything in its round
+  attr_accessor :good_len # how long the last round of a loop that worked was: [seconds, beats]
+  attr_accessor :quiet_round # a loop that tells nobody of its rounds (auto_cue: false)
+  attr_accessor :fx, :last_ctx # last_ctx is what is set above a loop in the newest run, and block_ctx in the one it began in
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
                 :slept, :alive, :wait_from, :seq, :start, :beat, :path, :told, :starts, :pass_told, :synced, :synced_to, :gave, :pass_gave, :began, :pass_beat,
                 :deck, :run_id, :next_run, :mute_until, :retire_at, :prev, :block_ctx,
@@ -76,7 +79,6 @@ class SusynthThread
 end
 
 $__deck = 0      # the set being played; older numbers are the old set
-$__swap = true   # mode swap (false: a changed loop starts on its next pass)
 
 # __silent? is true while a new version of a loop catches up with the old one:
 # it runs, but nothing it plays, cues or prints is sent.
@@ -410,7 +412,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   __room_for_a_thread if kind != :run
   th = SusynthThread.new
   th.name, th.kind, th.alive = name, kind, true
-  th.time = at
+  th.time = parent ? at : __clock_from(at)
   th.told, th.starts, th.path = 0, 0, parent ? __branch(parent) : [$__taken_runs || 0]
   th.start, th.beat = parent ? [parent.start, parent.beat] : [at, 0.0]
   th.seq = ($__seq += 1)
@@ -456,9 +458,8 @@ def __finish(th)
   key = [th.deck, th.name]
   $__loops.delete(key) if th.kind == :loop && $__loops[key].equal?(th)
   __end_fiber(th)
-  fx, nxt, th.fx, th.next_fx = th.fx, th.next_fx, nil, nil
+  fx, th.fx = th.fx, nil
   __fx_drop(fx)
-  __fx_drop(nxt)
 end
 
 # __end_fiber ends a finished thread's fiber where it stopped (at a sleep or
@@ -572,8 +573,7 @@ def sleep(beats)
     # in step with the shared grid: so many of its beats on from here
     __grid_move(th, __grid_pos(th) + b / th.ctx[:density])
   else
-    th.time += b * 60.0 / th.ctx[:bpm]
-    th.beat += b / th.ctx[:density]
+    __later(th, b)
   end
   th.deltas = nil unless b.zero?
   th.synced = nil
@@ -583,6 +583,23 @@ def sleep(beats)
   th.slept = true
   Fiber.yield(:sleep)
   nil
+end
+
+# The time of a thread is as Sonic Pi has it, to the last bit: each sleep is added to the time of day in seconds, which a number of
+# this kind holds in steps of a quarter of a millionth. So four quarters of a beat end now a step before one whole, now one after it, by
+# the tempo, and whether a sync hears a cue of that very moment, or waits for the next, goes by it. The time of day is
+# always this one here, so that a set plays the same each time.
+CLOCK = 1_800_000_000.0
+CLOCK_STEP = 2.0**-22
+def __clock(t) = (CLOCK + t) - CLOCK
+def __clock_from(t) = (c = __clock(t)) < t ? c + CLOCK_STEP : c # the first there is, from then on
+
+# __later moves a thread so many beats on. At the tempo a set has where it says none the time is worked out from the beat, as Sonic Pi
+# has it from its clock, in millionths.
+def __later(th, b)
+  c = th.ctx
+  th.beat += b / c[:density]
+  th.time = c[:unset] ? __clock((th.beat * 60.0 / BPM).round(6)) : (CLOCK + th.time + b * (60.0 / c[:bpm])) - CLOCK
 end
 
 def wait(beats) = beats.is_a?(Symbol) ? sync(beats) : sleep(beats)
@@ -729,22 +746,23 @@ def live_loop(name = nil, **opts, &blk)
   rng = parent.ctx[:rng].child
   rng.seed, rng.idx, rng.nidx = opts[:seed], 0, 0 if opts[:seed]
   if cur && cur.alive
-    if !$__swap || cur.pass_start.nil?
-      # Sonic Pi's way, and a loop still waiting for its first pass: the new
-      # code starts on the next pass.
+    unless $__section_loops && cur.pass_start
+      # As in Sonic Pi: the round that has begun is played to its end, and the next has the new code. The loop is the
+      # one it was: its ticks, its chances, its synth and the effects it began in.
+      cur.old = nil
+      cur.quiet_round = !opts.fetch(:auto_cue, true)
       cur.next_block, cur.next_ctx, cur.next_run = blk, parent.ctx.dup, parent.run_id
-      was, cur.next_fx = cur.next_fx, __fx_hold(parent.ctx[:bus])
-      __fx_drop(was)
       return nil
     end
+    # A section of a song begins at its time, whatever round the loop is in.
     # The new version starts where the old one's pass started and is heard
-    # from now (this run starts on the beat or bar the change waits for).
+    # from now.
     cur.retire_at = parent.time
     $__retiring << cur
     __loop_version(name, blk, parent.ctx.dup, parent, cur.pass_start, prev: cur, mute_until: parent.time)
     return nil
   end
-  __loop_version(name, blk, parent.ctx.dup, parent, parent.time, opts: opts, rng: rng)
+  __loop_version(name, blk, parent.ctx.dup, parent, parent.time, opts: opts, rng: rng).quiet_round = !opts.fetch(:auto_cue, true)
   nil
 end
 
@@ -752,7 +770,7 @@ end
 # prev's pass: the same ticks, random numbers and pass number.
 def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until: nil, rng: nil)
   th = __loop_thread(name, parent, at, __inherit(pctx, rng), opts)
-  th.block, th.block_ctx, th.mute_until, th.prev = blk, pctx, mute_until, prev
+  th.block, th.block_ctx, th.last_ctx, th.mute_until, th.prev = blk, pctx, pctx, mute_until, prev
   if prev
     th.ctx[:ticks] = prev.pass_ticks.dup if prev.pass_ticks
     th.ctx[:rng] = prev.pass_rng.dup if prev.pass_rng
@@ -760,7 +778,7 @@ def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until:
     th.path, th.told = prev.path, prev.pass_told || prev.told
     th.start, th.beat, th.gave = prev.start, prev.pass_beat || prev.beat, prev.pass_gave
     # what prev was playing until now is what to go back to if this fails
-    th.good_block, th.good_ctx, th.good_run = prev.block, prev.block_ctx, prev.run_id
+    th.good_block, th.good_ctx, th.good_run, th.good_len = prev.block, prev.block_ctx, prev.run_id, prev.good_len
   end
   $__loops[[th.deck, name]] = th
   th
@@ -789,26 +807,21 @@ def __loop_body(me, opts)
   __first_sync(opts[:sync], opts[:sync_bpm])
   loop do
     if me.next_block
-      me.block, me.block_ctx = me.next_block, me.next_ctx
-      me.run_id = me.next_run if me.next_run
-      nc = __inherit(me.next_ctx, nil)
-      nc[:rng], nc[:ticks] = me.ctx[:rng], me.ctx[:ticks]
-      me.ctx = nc
-      was, me.fx, me.next_fx = me.fx, me.next_fx, nil
-      nc[:bus] = me.fx
-      __fx_drop(was)
-      me.next_block = nil
+      me.good_ctx = __inherit(me.ctx, nil) # what the one that worked had, if this one fails
+      __loop_changed(me)
+      me.block, me.run_id = me.next_block, me.next_run
+      me.next_block = me.next_ctx = nil
     end
     me.pass_start, me.pass_beat = me.time, me.beat
     me.pass_ticks = me.ctx[:ticks].dup
     me.pass_rng = me.ctx[:rng].dup
     me.pass_iter, me.pass_gave = me.iteration, me.gave
     me.pass_told = me.told
-    if opts.fetch(:auto_cue, true)
+    unless me.quiet_round
       __cue("/live_loop/#{__segment(me.name)}", [].freeze, ROUND)
       me.told += 1
     end
-    me.slept = false
+    me.slept = me.sounded = false
     begin
       me.gave = me.block.call(me.gave)
       raise "did not sleep: add a sleep inside the loop" unless me.slept
@@ -820,18 +833,38 @@ def __loop_body(me, opts)
       return
     end
     me.iteration += 1
-    me.good_block, me.good_ctx, me.good_run = me.block, me.block_ctx, me.run_id
+    me.good_block, me.good_run, me.good_len = me.block, me.run_id, [me.time - me.pass_start, me.beat - me.pass_beat]
     # a pass has worked, so the version this one took over from is never
     # gone back to (__loop_fallback): let it go
     me.prev = nil
   end
 end
 
+# __loop_changed is what a set that is run again sets for a loop that plays on, above it and round it. The tempo is taken: susynth counts
+# its bars by it. The rest is not, as in Sonic Pi, and that is said.
+BEGAN_WITH = { synth: "synth", sdef: "synth defaults", smpdef: "sample defaults", transpose: "transpose", octave: "octave", cents: "tuning", tuning: "tuning" }.freeze
+def __loop_changed(me)
+  began, was, now = me.block_ctx, me.last_ctx, me.next_ctx
+  me.last_ctx = now
+  if was[:base] != now[:base] || was[:link] != now[:link]
+    __bpm(me.ctx, now[:base], link: now[:link])
+    me.ctx[:unset] = now[:unset]
+  end
+  other = BEGAN_WITH.filter_map { |k, v| v if now[k] != was[k] && now[k] != began[k] }.uniq
+  round = __fx_round(now[:bus])
+  other << "effects" if round != __fx_round(was[:bus]) && round != __fx_round(began[:bus])
+  return if other.empty?
+  __undone("began #{me.name}", ":#{me.name} plays on with the #{other.join(" and the ")} it began with, as in Sonic Pi: to hear the new, stop the loop or play from the start")
+end
+
+# __fx_round is what the effects round a thing are, as the set has them.
+def __fx_round(fx) = fx ? __fx_round(fx.into) + [[fx.name, fx.set]] : []
+
 # __loop_fallback keeps a loop playing when a new version of it fails: the old
 # version carries on if it has not handed over yet, otherwise the last version
-# that worked starts again from the failed pass's start and is heard from the
-# moment of the error. A version that has worked before and now fails stops,
-# as it always did: starting it again would fail again.
+# that worked is back where its next round would begin; or at once, for this very round,
+# where nothing of it had sounded or slept. A version that has worked
+# before and now fails stops, as it always did: starting it again would fail again.
 def __loop_fallback(me)
   key = [me.deck, me.name]
   return unless $__loops[key].equal?(me)
@@ -844,18 +877,40 @@ def __loop_fallback(me)
   end
   gb = me.good_block
   return if gb.nil? || gb.equal?(me.block) || me.pass_start.nil?
-  at = me.pass_start
-  fb = __loop_thread(me.name, me, at, __inherit(me.good_ctx, nil), {})
-  fb.block, fb.block_ctx, fb.run_id = gb, me.good_ctx, me.good_run
-  fb.mute_until = me.time
-  fb.path, fb.told = me.path, me.pass_told
-  fb.start, fb.beat, fb.gave = me.start, me.pass_beat, me.pass_gave
-  fb.ctx[:ticks] = me.pass_ticks.dup
-  fb.ctx[:rng] = me.pass_rng.dup
-  fb.iteration = me.pass_iter
-  fb.good_block, fb.good_ctx, fb.good_run = gb, me.good_ctx, me.good_run
-  $__loops[key] = fb
+  at, beat = me.pass_start, me.pass_beat
+  if !me.sounded && !me.slept
+    fb = __loop_again(me, gb, me.good_run, at, beat, me.good_ctx, me.pass_ticks, me.pass_rng)
+    fb.told, fb.gave = me.pass_told, me.pass_gave
+    return __said(":#{me.name} went back to the version that worked")
+  end
+  if me.good_len && me.good_len[0] > 1e-6
+    rounds = [((me.time - at) / me.good_len[0] - 1e-6).ceil, 1].max
+    at, beat = at + rounds * me.good_len[0], beat + rounds * me.good_len[1]
+  end
+  at, beat = me.time, me.beat if at < me.time
+  fb = __loop_again(me, gb, me.good_run, at, beat, me.good_ctx, me.ctx[:ticks], me.ctx[:rng])
+  fb.gave = me.pass_gave
   __said(":#{me.name} went back to the version that worked")
+end
+
+# __loop_again has a thread of its own go on with a loop from a time, with a code of its.
+def __loop_again(me, block, run_id, at, beat, ctx, ticks, rng)
+  th = __loop_thread(me.name, me, at, __inherit(ctx, rng.dup), {})
+  th.ctx[:ticks] = ticks.dup
+  th.block, th.run_id, th.block_ctx, th.last_ctx = block, run_id, me.block_ctx, me.last_ctx
+  th.path, th.told, th.start, th.beat, th.gave, th.iteration = me.path, me.told, me.start, beat, me.gave, me.iteration
+  th.quiet_round, th.old = me.quiet_round, nil
+  $__loops[[me.deck, me.name]] = th
+end
+
+# __loops_freed has a loop that waits for a round of one that is gone take its new code now: nothing would wake it.
+def __loops_freed(gone)
+  $__loops.values.each do |me|
+    next unless me.next_block && $__waiting.any? { |paths, l| l.include?(me) && paths.is_a?(Array) && gone.any? { |g| paths.include?("/live_loop/#{__segment(g)}") } }
+    th = __loop_again(me, me.block, me.run_id, [me.time, $__now].max, me.beat + ($__now - me.time) * me.ctx[:bpm] / 60.0 / me.ctx[:density], me.ctx, me.ctx[:ticks], me.ctx[:rng])
+    th.next_block, th.next_ctx, th.next_run = me.next_block, me.next_ctx, me.next_run
+    __finish(me)
+  end
 end
 
 # ---- arrangement ------------------------------------------------------------
@@ -980,9 +1035,10 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
   rng = parent.ctx[:rng].child(seed) # before the name check, as in Sonic Pi
   return nil if name && $__stopped[n.to_s]
   if name && (cur = __threads.find { |t| t.name == n })
-    parent.starts += 1 unless cur.old
-    return nil unless cur.old # one of this name is playing
-    __finish(cur) # the set before's: the new one takes its place
+    # one of this name is playing, and plays on, as in Sonic Pi
+    parent.starts += 1
+    cur.old = nil
+    return nil
   end
   th = __spawn(:thread, n, parent, parent.time, ctx: __inherit(parent.ctx, rng)) do
     sleep(delay) if delay.to_f > 0
@@ -994,14 +1050,18 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
 end
 
 def at(times = [0], values = nil, &blk)
+  raise ArgumentError, "at needs a do ... end block" unless blk
   times = times.is_a?(Numeric) ? [times] : times.to_a
-  vals = values&.to_a
+  vals = (values || times).to_a # with no values, the times
   times.each_with_index do |t, i|
     in_thread do
       sleep(t)
-      if blk.arity.zero? then blk.call
-      elsif vals then blk.call(vals[i % vals.size], i)
-      else blk.call(t, i)
+      case blk.arity
+      when 0 then blk.call
+      when 1 then blk.call(vals[i % vals.size])
+      when 2 then blk.call(t, values ? vals[i % vals.size] : i)
+      when 3 then blk.call(t, vals[i % vals.size], i)
+      else raise ArgumentError, "the block of at takes up to three things: the time, the value and the count"
       end
     end
   end
@@ -1371,10 +1431,13 @@ SCALES = {
   natural_minor: [2, 1, 2, 2, 1, 2, 2], kumai: [2, 1, 4, 2, 3], gong_scale: [2, 2, 3, 2, 3]
 }.freeze
 
-def chord_names = CHORDS.keys.map(&:to_sym)
-def scale_names = SCALES.keys
+# both without the three that are ours alone
+def chord_names = Ring.new((CHORDS.keys - %w[power sus m7b9]).sort)
+def scale_names = Ring.new((SCALES.keys - %i[natural_minor kumai gong_scale]).sort)
 
-def chord(root, name = :major, invert: nil, num_octaves: 1, **_opts)
+# with a name alone, the steps of the chord or scale: they are from 0
+def chord(root, name = nil, invert: nil, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = CHORDS[name.to_s] or raise ArgumentError, "unknown chord #{name.inspect} (try :major :minor :m7 :dom7 :sus4 …)"
   r = note(root)
   notes = (0...num_octaves.to_i).flat_map { |o| iv.map { |i| r + i + 12 * o } }
@@ -1393,7 +1456,8 @@ def chord_invert(notes, shift)
   ring(*n.sort)
 end
 
-def scale(root, name = :major, num_octaves: 1, **_opts)
+def scale(root, name = nil, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = SCALES[name.to_sym] or raise ArgumentError, "unknown scale #{name.inspect} (try :major :minor :minor_pentatonic :dorian …)"
   n = note(root)
   out = [n]
@@ -1618,7 +1682,17 @@ def dice(n = 6) = rrand_i(1, n)
 def one_in(n) = n.to_i < 1 ? false : rrand_i(1, n.to_i) == 1
 
 # on runs its block only when the condition is true (Sonic Pi's `on`).
-def on(cond, &blk) = cond ? blk.call : nil
+def on(cond, &blk) = __true?(cond) ? blk.call : nil
+
+# __true? is what on, and the option on:, take for yes: a number that is not 0, true, and a block
+# that gives one of these.
+def __true?(v)
+  case v
+  when Numeric then v != 0
+  when Proc then __true?(v.call)
+  else v == true
+  end
+end
 def choose(list = nil) = list.nil? ? ->(c) { c.to_a.choose } : list.to_a.choose
 # pick with no list picks from the one it is given then: sample "tabla_", pick
 def pick(list = nil, n = 1, *_a, **o)
@@ -1767,12 +1841,13 @@ end
 AS_WRITTEN = %i[on slice onset path synth].freeze
 def __opts_given(rest, opts)
   opts = __hashed(rest, opts)
-  return opts unless opts.any? { |_, v| v.is_a?(Proc) || v == true || v == false }
-  opts.to_h do |k, v|
+  return opts unless opts.any? { |_, v| v.is_a?(Proc) || v == true || v == false || (v.is_a?(Float) && !v.finite?) }
+  opts.filter_map do |k, v|
     next [k, v] if AS_WRITTEN.include?(k)
     v = v.call if v.is_a?(Proc)
-    [k, v == true ? 1 : (v == false ? 0 : v)]
-  end
+    next [k, v == true ? 1 : (v == false ? 0 : v)] unless v.is_a?(Float) && !v.finite?
+    __warn_once("nan #{k}", "#{k}: #{v} is no number that can be played, and is left out")
+  end.to_h
 end
 
 def use_synth_defaults(*h, **o) = __top_set(:sdef, __hashed(h, o))
@@ -1850,8 +1925,7 @@ def __with_fx_unit(name, reps, opts, &blk)
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
   __check_options("fx_#{name}", "the effect :#{name}", num)
-  num = FX_OWN[name.to_s].merge(num) if __arg_bpm(c) != 60 && FX_OWN.key?(name.to_s)
-  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil)
+  fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil, nil, nil, num)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
   c[:bus] = __fx_hold(fx)
@@ -1877,24 +1951,38 @@ end
 # what a new version of a loop opens as it catches up is told with the first note
 # that is heard. again is the one that took its place, where a loop whose effect
 # has ended comes back. sounds is the part that has played into it, or true where that
-# has been said to be several. at is when it opens.
-SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at)
+# has been said to be several. at is when it opens, and set its options as the set has them.
+SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds, :at, :set)
 
-# The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
-FX_BEATS = %w[phase max_phase decay].freeze
-# and what each effect has of them where a set gives none, in beats too: at another
-# tempo than 60 they are told.
-FX_OWN = {
-  "echo" => { phase: 0.25, max_phase: 2, decay: 2 }, "ping_pong" => { phase: 0.25, max_phase: 1 },
-  "slicer" => { phase: 0.25 }, "panslicer" => { phase: 0.25 }, "wobble" => { phase: 0.5 },
-  "ixi_techno" => { phase: 4 }, "flanger" => { phase: 4 }, "tremolo" => { phase: 4 }
-}.freeze
-def __fx_opts(name, num, bpm)
-  num.to_h do |k, v|
-    k = k.to_s
-    beats = k.end_with?("_slide") || (FX_BEATS.include?(k) && !(k == "decay" && name == "flanger"))
-    [k, beats ? v.to_f * 60.0 / bpm : v.to_f]
+# Which options go by the tempo is Sonic Pi's own list (names.txt, tempo.rb); all others are
+# in seconds at any tempo. beats are a sound's options that do, slides those of them that
+# slide: sets, and own what each is, in beats, where a set gives none.
+SusynthTimed = Struct.new(:beats, :slides, :own)
+$__tempo = {} # a sound's line of names.txt, and from the first time it is asked for its SusynthTimed
+
+def __timed(name)
+  t = $__tempo[name] || $__tempo["beep"] # an instrument of susynth's own
+  return t if t.is_a?(SusynthTimed)
+  own = {}
+  beats = t.to_s.split(";").to_h do |x|
+    k, v = x.split("=", 2)
+    own[k.to_sym] = v.to_f if v
+    [k.to_sym, true]
   end
+  $__tempo[name] = SusynthTimed.new(beats, beats.keys.select { |k| k.end_with?("slide") }, own)
+end
+
+# __fx_opts are an effect's options with their times in seconds. At another tempo than 60
+# what goes by it is told, where a set gives none, too. slide: is in seconds as the effect
+# starts and in beats when it is changed, as in Sonic Pi.
+def __fx_opts(name, num, bpm, change: false)
+  tm = __timed("fx_#{name}")
+  k = 60.0 / bpm
+  out = {}
+  tm.own.each { |o, v| out[o.name] = v * k } unless change || k == 1
+  num.each { |o, v| out[o.name] = tm.beats.key?(o) ? v * k : v.to_f unless o == :slide }
+  tm.slides.each { |o| out[o.name] = num[:slide] * (change ? k : 1.0) unless num.key?(o) } if num[:slide]
+  out
 end
 
 def __fx_live(fx)
@@ -1936,6 +2024,7 @@ def __emit(kind, name, o, delay = 0.0)
   l = caller_locations(2, 1)&.first
   line = l && l.path == "buffer" ? l.lineno : __buffer_line(caller_locations(2, 12))
   return if __silent?(th)
+  th.sounded = true
   __event(kind, name, o, th, line, delay)
 end
 
@@ -2027,29 +2116,28 @@ def play(n = :__none, *rest, **opts, &_blk)
   n = $__nnote[s.to_s] if none && $__nnote.key?(s.to_s)
   nn = note(o.key?(:note) ? o.delete(:note) : n)
   return nil if nn.nil?
+  return __warn_once("nan", "a note of #{nn} has no pitch, and is silent") if nn.is_a?(Float) && !nn.finite?
   nn = __tuned(nn + __moved(c) + o[:pitch].to_f, c)
   bpm = __arg_bpm(c)
+  tm = __timed(s.name)
   __check_options(s.name, ":#{s}", o.key?(:note) ? o : o.merge(note: nn))
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, pan: (o[:pan] || 0).to_f }
   # written out, not walked: this runs for every note
-  ev[:a] = o[:attack].to_f * 60.0 / bpm if o.key?(:attack)
-  ev[:d] = o[:decay].to_f * 60.0 / bpm if o.key?(:decay)
-  ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
-  if o.key?(:release)
-    ev[:r] = o[:release].to_f * 60.0 / bpm
-  else
-    ev[:r] ||= 60.0 / bpm
-  end
+  k = tm.beats.key?(:attack) ? 60.0 / bpm : 1.0 # the drum machine's are in seconds
+  ev[:a] = o[:attack].to_f * k if o.key?(:attack)
+  ev[:d] = o[:decay].to_f * k if o.key?(:decay)
+  ev[:s] = o[:sustain].to_f * k if o.key?(:sustain)
+  ev[:r] = o.key?(:release) ? o[:release].to_f * k : 60.0 / bpm
   ev[:al] = o[:attack_level].to_f if o.key?(:attack_level)
   ev[:dl] = o[:decay_level].to_f if o.key?(:decay_level)
   ev[:sl] = o[:sustain_level].to_f if o.key?(:sustain_level)
   ev[:cal] = o[:cutoff_attack_level].to_f if o.key?(:cutoff_attack_level)
   ev[:cdl] = o[:cutoff_decay_level].to_f if o.key?(:cutoff_decay_level)
   ev[:csl] = o[:cutoff_sustain_level].to_f if o.key?(:cutoff_sustain_level)
-  ev[:ca] = o[:cutoff_attack].to_f * 60.0 / bpm if o.key?(:cutoff_attack)
-  ev[:cd] = o[:cutoff_decay].to_f * 60.0 / bpm if o.key?(:cutoff_decay)
-  ev[:cs] = o[:cutoff_sustain].to_f * 60.0 / bpm if o.key?(:cutoff_sustain)
-  ev[:cr] = o[:cutoff_release].to_f * 60.0 / bpm if o.key?(:cutoff_release)
+  ev[:ca] = o[:cutoff_attack].to_f * k if o.key?(:cutoff_attack)
+  ev[:cd] = o[:cutoff_decay].to_f * k if o.key?(:cutoff_decay)
+  ev[:cs] = o[:cutoff_sustain].to_f * k if o.key?(:cutoff_sustain)
+  ev[:cr] = o[:cutoff_release].to_f * k if o.key?(:cutoff_release)
   ev[:cmin] = o[:cutoff_min].to_f if o.key?(:cutoff_min)
   ev[:ec] = o[:env_curve].to_f if o[:env_curve].is_a?(Numeric)
   ev[:cutoff] = o[:cutoff].to_f if o[:cutoff]
@@ -2057,14 +2145,14 @@ def play(n = :__none, *rest, **opts, &_blk)
   ev[:bus] = c[:bus] if c[:bus]
   __sends(ev, c)
   ev[:o_input] = o[:input].to_f if SOUND_IN.include?(s.to_s) && o[:input]
-  __synth_opts(ev, s.to_s, o, bpm)
+  __synth_opts(ev, s.to_s, o, bpm, tm)
   __fx(ev, bpm)
   id = __node_id
   ev[:id] = id
-  __slides(o, ev, bpm)
+  __slides(o, ev, tm, 60.0 / bpm, 1.0)
   __emit("p", s, ev)
   th = $__cur
-  c[:last] = SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id), -> { __args(ev, bpm).merge(note: nn) })
+  c[:last] = SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id), -> { __args(ev).merge(note: nn) })
 end
 
 def synth(name, *rest, **opts, &blk)
@@ -2101,7 +2189,6 @@ SYNTH_OPTS = { detune: :det, divisor: :div, depth: :dep, vel: :vel, vibrato_rate
 $__nat = {}
 $__nnote = {}
 $__ndef = {}
-$__beatset = {} # the options that are lengths of time, to look up
 $__osym = {} # :o_cutoff for :cutoff, made once
 
 # what play has made its own of, or is only for it to read
@@ -2109,15 +2196,16 @@ PLAY_DONE = %i[note amp pan on slide out_bus in_bus].to_h { |k| [k, true] }.free
 
 # The mod_ synths sweep their note up by mod_range semitones on an
 # oscillator (a pulse by default) one mod_phase beats long.
-def __synth_opts(ev, synth, o, bpm)
+def __synth_opts(ev, synth, o, bpm, tm)
   if o.any? { |k, _| SYNTH_OPTS.key?(k) }
     SYNTH_OPTS.each { |k, d| ev[d] = o[k].to_f if o[k].is_a?(Numeric) }
   end
   # the voices are Sonic Pi's own designs and read every option by its name
+  tm.own.each { |k, v| ev[$__osym[k] ||= :"o_#{k}"] = v * 60.0 / bpm unless o.key?(k) } if bpm != 60
   o.each do |k, val|
     next if PLAY_DONE.key?(k) || !(val.is_a?(Numeric) || val == true || val == false)
     val = val == true ? 1 : (val == false ? 0 : val)
-    val = val.to_f * 60.0 / bpm if $__beatset.key?(k)
+    val = val.to_f * 60.0 / bpm if tm.beats.key?(k)
     ev[$__osym[k] ||= :"o_#{k}"] = val.to_f
   end
   return unless synth.start_with?("mod_")
@@ -2129,7 +2217,7 @@ def __synth_opts(ev, synth, o, bpm)
   ev[:minv] = o[:mod_invert_wave].to_f if o[:mod_invert_wave]
 end
 
-def play_chord(notes, **opts) = play(notes.to_a, **opts)
+def play_chord(notes, *rest, **opts) = play(notes.to_a, *rest, **opts)
 
 # These two sleep between notes, so a loop is often stopped in the middle
 # of one. They walk the notes with while, not each: an exception that ends
@@ -2275,11 +2363,12 @@ def sample(name = nil, *rest, **opts, &blk)
   ev[:cutoff] = cut.to_f if cut.is_a?(Numeric)
   ev[:hpf] = o[:hpf].to_f if o[:hpf].is_a?(Numeric)
   ev[:res] = o[:res].to_f if o[:res]
-  # written out, not walked: this runs for every sample
-  ev[:a] = o[:attack].to_f * 60.0 / bpm if o.key?(:attack)
-  ev[:d] = o[:decay].to_f * 60.0 / bpm if o.key?(:decay)
-  ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
-  ev[:r] = o[:release].to_f * 60.0 / bpm if o.key?(:release)
+  # written out, not walked: this runs for every sample. A sample's envelope is in
+  # seconds at any tempo, as in Sonic Pi
+  ev[:a] = o[:attack].to_f if o.key?(:attack)
+  ev[:d] = o[:decay].to_f if o.key?(:decay)
+  ev[:s] = o[:sustain].to_f if o.key?(:sustain)
+  ev[:r] = o[:release].to_f if o.key?(:release)
   ev.delete(:s) if ev[:s] && ev[:s] < 0 # sustain: -1 is Sonic Pi's "to the end"
   __warn_once("onsets", "#{ONSETS}; the whole sample plays") if o[:onset]
   ev[:bus] = __ctx[:bus] if __ctx[:bus]
@@ -2302,16 +2391,18 @@ def sample(name = nil, *rest, **opts, &blk)
   end
   __fx(ev, bpm, sample: true, pitch: pitch)
   # the rest are the player's: how options slide, its filters' envelopes, norm:,
-  # compress: and so on. Of these Sonic Pi has only the slides in beats (__options)
+  # compress: and so on
+  tm = __timed(player)
   o.each do |k, v|
     v = v ? 1 : 0 if v == true || v == false
-    ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
+    ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
   end
   id = __node_id
   ev[:id] = id
-  __slides(o, ev, bpm)
+  __slides(o, ev, tm, 60.0 / bpm, 1.0)
+  $__loaded[n] ||= $__cur ? $__cur.time : 0.0
   __emit("s", n, ev)
-  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev, bpm) }).tap { |x| x.player = player }
+  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev) }).tap { |x| x.player = player }
 end
 
 # The options with which Sonic Pi has its plain player play a sample (simple_sampler_args in lang/sound.rb), which has
@@ -2376,7 +2467,6 @@ end
 
 # __off? is whether on: says that a thing is not to be.
 def __off?(o) = !o[:on].nil? && !__true?(o[:on])
-def __true?(v) = v.is_a?(Proc) ? __true?(v.call) : !(v.nil? || v == false || v == 0)
 
 def __sample_seconds(name)
   name = name.to_s.sub(/\A:/, "")
@@ -2404,37 +2494,42 @@ def sample_duration(name = nil, *rest, **opts)
   r = 1.0 if r.zero?
   secs = d * (fi - st).abs / r
   if o.key?(:sustain) && o[:sustain].to_f >= 0
-    secs = [secs, (o[:attack].to_f + o[:decay].to_f + o[:sustain].to_f + o[:release].to_f) * 60.0 / bpm].min
+    secs = [secs, o[:attack].to_f + o[:decay].to_f + o[:sustain].to_f + o[:release].to_f].min
   end
   __ctx[:seconds] ? secs : secs * bpm / 60.0
 end
-def load_sample(*_a) = nil
-def load_samples(*_a) = nil
-def sample_free(*_a) = nil
-def sample_free_all = nil
+# Nothing is to be loaded here before it plays. Which samples a set has loaded, or played, is kept for sample_loaded?:
+# from when, as one that is played is loaded beside the set, in Sonic Pi.
+$__loaded = {}
+def __sample_name(s) = s.to_s.sub(/\A:/, "")
+def load_sample(*a) = load_samples(*a)
+def load_samples(*a) = a.flatten.each { |s| $__loaded[__sample_name(s)] = -1.0 } && nil
+def sample_free(*a) = a.flatten.each { |s| $__loaded.delete(__sample_name(s)) } && nil
+def sample_free_all = $__loaded.clear && nil
+def sample_loaded?(s = nil, *_a) = (at = $__loaded[__sample_name(s)]) ? $__cur.nil? || $__cur.time > at : false
 
 $__node_id = 0
 def __node_id = ($__node_id += 1)
 
 # __slides adds the slide times (in seconds) a sound starts with or a
 # control asks for: note_slide: (nsl), amp_slide: (asl), pan_slide: (psl),
-# cutoff_slide: (cusl), rate_slide: (rsl). slide: sets them all. Written
-# out, not walked from a table: this runs for every note.
-def __slides(o, ev, bpm)
-  sl = o[:slide]
-  v = o.key?(:note_slide) ? o[:note_slide] : sl
-  ev[:nsl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:amp_slide) ? o[:amp_slide] : sl
-  ev[:asl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:pan_slide) ? o[:pan_slide] : sl
-  ev[:psl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:cutoff_slide) ? o[:cutoff_slide] : sl
-  ev[:cusl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:rate_slide) ? o[:rate_slide] : sl
-  ev[:rsl] = v.to_f * 60.0 / bpm if v
+# cutoff_slide: (cusl), rate_slide: (rsl). slide: sets each that goes by the tempo in
+# this sound. beat is how long a beat is, and slide what slide: is a number of: seconds as
+# a sound starts, and beats in control, as in Sonic Pi. Written out, not walked from a
+# table: this runs for every note.
+SLIDE_KEYS = { note_slide: :nsl, amp_slide: :asl, pan_slide: :psl, cutoff_slide: :cusl, rate_slide: :rsl }.freeze
+def __slides(o, ev, tm, beat, slide)
+  if (v = o[:slide]).is_a?(Numeric)
+    tm.slides.each { |k| ev[SLIDE_KEYS[k] || ($__osym[k] ||= :"o_#{k}")] = v.to_f * slide unless o.key?(k) }
+  end
+  ev[:nsl] = v.to_f * (tm.beats.key?(:note_slide) ? beat : 1.0) if (v = o[:note_slide])
+  ev[:asl] = v.to_f * (tm.beats.key?(:amp_slide) ? beat : 1.0) if (v = o[:amp_slide])
+  ev[:psl] = v.to_f * (tm.beats.key?(:pan_slide) ? beat : 1.0) if (v = o[:pan_slide])
+  ev[:cusl] = v.to_f * (tm.beats.key?(:cutoff_slide) ? beat : 1.0) if (v = o[:cutoff_slide])
+  ev[:rsl] = v.to_f * (tm.beats.key?(:rate_slide) ? beat : 1.0) if (v = o[:rate_slide])
 end
 
-def __args(ev, bpm) = __options(ev, bpm).transform_keys(&:to_sym)
+def __args(ev) = __options(ev).transform_keys(&:to_sym)
 
 # What Sonic Pi lets each option be (ranges.txt): by the synth, stereo_player for a sample, or an effect with fx_
 # before its name; then by the option.
@@ -2519,8 +2614,12 @@ def control(node = :__last, *rest, **opts)
     opts = opts.merge(amp: opts[:amp].to_f / [node.ids.size, 1].max)
   end
   %i[amp pan cutoff rate].each { |k| ev[k] = opts[k].to_f if opts.key?(k) && opts[k].is_a?(Numeric) }
-  opts.each { |k, v| ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !%i[note notes on slide amp pan cutoff rate].include?(k) }
-  __slides(opts, ev, bpm)
+  tm = __timed(node.player || node.name.to_s)
+  opts.each do |k, v|
+    next if !v.is_a?(Numeric) || %i[note notes on slide amp pan cutoff rate].include?(k)
+    ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v
+  end
+  __slides(opts, ev, tm, 60.0 / bpm, 60.0 / bpm)
   __check_options(node.player || node.name.to_s, node.kind == :sample ? "the sample #{node.name}" : ":#{node.name}", opts, change: true)
   # the notes of a chord go to those of the new one, in their order and round again
   node.ids.each_with_index do |id, i|
@@ -2810,8 +2909,9 @@ def map(*a, **kw) = (a.first.is_a?(Hash) ? a.first : {}).merge(kw)
 def rest?(n) = n.nil? || n == :r || n == :rest
 def inc(n) = n + 1
 def dec(n) = n - 1
-def doubles(start, num) = Ring.new(Array.new(num.to_i) { |i| start * 2**i })
-def halves(start, num) = Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
+# below 0, the one is the other: doubles(4, -3) halves
+def doubles(start, num = 1) = num.negative? ? halves(start, -num) : Ring.new(Array.new(num.to_i) { |i| start * 2.0**i })
+def halves(start, num = 1) = num.negative? ? doubles(start, -num) : Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
 def octs(start, num_octaves = 1) = Ring.new(Array.new(num_octaves.to_i) { |i| note(start) + 12 * i })
 def note_range(low, high, pitches: nil, **_o)
   lo, hi = note(low), note(high)
@@ -2858,8 +2958,7 @@ def time_warp(times = 0, params = nil, &blk)
   base, beat, old, deltas, synced = th.time, th.beat, th.ctx[:warp], th.deltas, th.synced
   th.ctx[:warp] = true
   times.to_a.each_with_index do |d, i|
-    th.time = base + d.to_f * 60.0 / th.ctx[:bpm]
-    th.beat = beat + d.to_f / th.ctx[:density]
+    __later(th, d.to_f)
     th.synced = nil
     case blk.arity
     when 0 then blk.call
@@ -2929,7 +3028,14 @@ def current_cent_tuning = __ctx[:cents] || 0
 def current_volume = 1
 def current_drive = 0
 def current_midi_defaults = {}
-def version = "5.1.0"
+# SPVersion is what version gives: its parts, and a word for it.
+SPVersion = Struct.new(:major, :minor, :patch) do
+  include Comparable
+  def <=>(other) = to_a <=> other.to_a
+  def to_s = "v#{major}.#{minor}#{".#{patch}" unless patch.zero?}"
+  alias_method :inspect, :to_s
+end
+def version = SPVersion.new(5, 1, 0)
 def status = {}
 def block_slept?(&blk) = block_duration(&blk).positive?
 
@@ -3384,12 +3490,21 @@ end
   end
 end
 
-def spark(*a) = puts(a.flatten.inspect)
-def spark_graph(*a) = puts(a.flatten.inspect)
+# spark_graph is a list of numbers as a row of bars, and spark puts it.
+SPARKS = %w[▁ ▂ ▃ ▄ ▅ ▆ ▇].freeze
+def spark_graph(*a)
+  a = a.first.to_a if a.size == 1 && (a.first.is_a?(Ring) || a.first.is_a?(Array))
+  return "" if a.empty?
+  return "spark error: can't use nested arrays" if a.any? { |x| x.is_a?(Array) || x.is_a?(Ring) }
+  ns = a.map { |x| x == true ? 1 : x.respond_to?(:to_f) ? x.to_f : 0 }
+  low, wide = ns.min, ns.max - ns.min
+  wide = 1.0 if wide.zero?
+  ns.map { |x| SPARKS[((x - low) / wide.to_f * (SPARKS.size - 1)).round] }.join
+end
+def spark(*a) = puts(spark_graph(*a))
 
 def sample_paths(*a) = Ring.new(a.flatten.map(&:to_s))
 def sample_groups = Ring.new($__samples.map { |n| n.split("_").first }.uniq.map(&:to_sym))
-def sample_loaded?(*_a) = true
 def sample_info(*a) = { name: a.first, duration: __sample_seconds(a.first) }
 # What a set can ask of a sample. Where its beats are is worked out from its sound, which a set has not.
 ONSETS = "onset: and onset_slices are not here: where the beats of a sample are is not worked out"
@@ -3418,7 +3533,9 @@ end
 $__buffers = {}
 def buffer(name = nil, duration = 8, **_o)
   return name if name.is_a?(SusynthBuffer)
-  secs = (duration || 8).to_f
+  duration ||= 8
+  raise ArgumentError, "how long a buffer is has to be a number above 0" unless duration.is_a?(Numeric) && duration.positive?
+  secs = bt(duration) # it is given in beats, and kept in seconds
   key = name.to_s
   b = $__buffers[key]
   return b if b && b.seconds == secs

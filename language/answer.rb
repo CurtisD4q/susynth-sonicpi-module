@@ -286,7 +286,7 @@ OPTION_NAMES = {
 }.freeze
 $__oname = {} # :o_cutoff's "cutoff", worked out once
 
-def __options(o, bpm)
+def __options(o)
   out = {}
   o.each { |k, v| out[OPTION_NAMES[k]] = v.to_f if OPTION_NAMES.key?(k) && v.is_a?(Numeric) }
   # and what the code gave a synth by Sonic Pi's own names, where it is not
@@ -295,7 +295,7 @@ def __options(o, bpm)
     next unless v.is_a?(Numeric)
     n = ($__oname[k] ||= k.start_with?("o_") ? k.name[2..] : "")
     next if n.empty? || out.key?(n)
-    out[n] = n.end_with?("_slide") ? v * 60.0 / bpm : v.to_f
+    out[n] = v.to_f
   end
   out
 end
@@ -324,7 +324,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
     unless e[:pitch].to_f.finite?
       return __wrong(line, th, "a note with no pitch")
     end
-    e[:options] = __options(o, __arg_bpm(th.ctx))
+    e[:options] = __options(o)
     e[:id] = o[:id] if o[:id]
     if (fx = o[:bus])
       __fx_give(fx, th)
@@ -340,7 +340,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
   when "c"
     # susynth's own voices take no change of a note
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
-    opts = __options(o, __arg_bpm(th.ctx))
+    opts = __options(o)
     opts["note"] = o[:n] if o[:n]
     __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
@@ -419,7 +419,7 @@ end
 
 def __fx_change(fx, num, bpm)
   fx = fx.again while fx.ended && fx.again
-  opts = __fx_opts(fx.name, num, bpm)
+  opts = __fx_opts(fx.name, num, bpm, change: true)
   fx.opts.merge!(opts.except("kill"))
   return if opts.empty? || !fx.given
   __push(__change_at($__cur, fx.id), { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
@@ -439,7 +439,7 @@ def __forget
   $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
-  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned, $__loaded].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
   $__slots.clear
@@ -451,9 +451,9 @@ def __forget
   $__tables_said = false
 end
 
-# __take has a set play from now on, in place of what plays. A loop that is in
-# both goes on, by the runtime's rule for a loop that changes; what is not in the
-# new set ends once the new set has had its first moment.
+# __take has a set play from now on, in place of what plays. A loop, or a thread with a name, that is in
+# both goes on (live_loop, in_thread); what is not in the new set, and what plays outside of them, ends once the new
+# set has had its first moment.
 def __take(code, tree, armed, parts, samples, afresh, warned)
   __forget if afresh
   $__taken_runs = ($__taken_runs || 0) + 1
@@ -466,7 +466,6 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
   $__main_ctx = __default_ctx
-  $__swap = true
   __threads.each { |th| th.old = true }
   if armed.nil?
     $__traced_runs[id] = true
@@ -481,15 +480,29 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   th.old = :first # its first moment is to come
 end
 
-# __cull ends what the set before left playing: all of it, but for what the new
-# set, at rest at its top, is still to come to.
-def __cull(run)
+# __cull ends what the set before left playing: all of it, but for the loops that the new set has too.
+def __cull
+  gone = []
   __threads.each do |th|
     next unless th.old == true
     next if th.retire_at # a new version takes over from it
-    next if run.alive && th.kind != :run && $__parts.key?(th.name.to_s) && th.part == th.name.to_s
+    next if __stays?(th)
+    gone << th.name if th.kind == :loop
     __finish(th)
   end
+  gone.reject! { |n| $__loops.any? { |(_, name), _| name == n } }
+  __loops_freed(gone) unless gone.empty?
+end
+
+# __stays? is whether a thread of the set before plays on: it, or one that started it, is a loop or a named thread that the
+# new set has.
+def __stays?(th)
+  while th && th.kind != :run
+    return true if th.old != true || (th.part == th.name.to_s && $__parts.key?(th.part))
+    return false if th.kind == :loop
+    th = th.by
+  end
+  false
 end
 
 # __next_thread is the one furthest behind; of those at one time a run, and then the
@@ -618,7 +631,7 @@ def __go_on(th)
   __count(th, before, 1 + $__work - work)
   if th.old == :first || (th.kind == :run && !th.alive)
     th.old = nil if th.old == :first
-    __cull(th)
+    __cull
   end
   return unless th.alive
   # sleep 0 gives way, so the guard on what runs on never sees it
@@ -1178,7 +1191,7 @@ rescue Exception => e
   SusynthJSON.write({ "error" => e.message.to_s.lines.first.to_s.strip })
 end
 
-# __names takes names.txt: the synths, what each has by default, and the samples
+# __names takes names.txt: the synths, what each has by default, which options go by the tempo, and the samples
 # with their lengths.
 # __take_ranges takes ranges.txt: an option, what it may be, and what has it so.
 def __take_ranges(text)
@@ -1200,17 +1213,17 @@ def __take_ranges(text)
 end
 
 def __take_names(text)
-  synths, catalogue, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
+  synths, catalogue, tempo, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
   $__synths = synths.split(",")
   $__synthset = $__synths.to_h { |n| [n, true] }
-  ents, beats, units = catalogue.split("~", 3)
+  ents, _, units = catalogue.split("~", 3)
   ents.split(",").each do |e|
     n, note, kv = e.split("|", 3)
     $__nat[n] = true
     $__nnote[n] = note.to_f unless note.to_s.empty?
     $__ndef[n] = kv.split(";").to_h { |x| k, v = x.split("=", 2); [k.to_sym, v.to_f] } unless kv.to_s.empty?
   end
-  $__beatset = beats.split(",").to_h { |b| [b.to_sym, true] }
+  $__tempo = tempo.split(",").to_h { |x| x.split(":", 2) }
   $__fxunits = units.split(",")
   $__fxunitset = $__fxunits.to_h { |u| [u, true] }
   $__sdur = samples.split(",").to_h { |x| n, d = x.split("=", 2); [n, d.to_f] }

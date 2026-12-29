@@ -108,18 +108,20 @@ The tables of random numbers are not in this module. The command takes them from
 clone (`internal/rubyvm/randstream`), holds them to be Sonic Pi's, and puts them in as the helper puts in a person's own
 ([`language/`](../language/README.md#random-numbers)). The reader is the one that is given out.
 
-**13 of the 34 have the same notes**, by a checksum of what both say. The language follows Sonic Pi itself since 29 December 2026, where the older program did not: its notes were
+**12 of the 34 have the same notes**, by a checksum of what both say. The language follows Sonic Pi itself since 29 December 2026, where the older program did not: its notes were
 compared with those of Sonic Pi's own code at `68a38d0` ([`language/`](../language/README.md#held-to-sonic-pis-own-code)), for these 34 sets as that commit has them, and are the same but for the
-first sound of `lorezzed` and how long a sample fades with a `release:`. So this comparison finds what has changed, and no longer says who is right by itself. A name that is left out is still in the notes.
+first sound of `lorezzed`. So this comparison finds what has changed, and no longer says who is right by itself. A name that is left out is still in the notes.
 
 | What differs | Which notes | By how much | Who is right |
 | --- | --- | --- | --- |
+| `apprentice/haunted`, `illusionist/jungle`, `illusionist/reich_phase`, `magician/echo_drama`, and others that differ in more | when | by 0.05 ms at the most in two minutes: the language adds times up in Sonic Pi's steps ([`language/`](../language/README.md#when-a-sync-is-in-time)), and the older program did not | the language |
 | `illusionist/filtered_dnb`, `magician/idm_breakbeat`, `magician/compus_beats` | all, from the second round on | by 0.09 ms at the most in two minutes | the language |
 | `incubation/dark_neon` | 30 samples (line 14) | `window_size:` and `time_dis:` of the sample are told | the language |
 | `algomancer/blockgame`, `incubation/syncer`, `incubation/mod_303_phade` | many | half a second or a round later or earlier: which cue a `sync` hears of those at one time | the language |
 | `illusionist/chord_inversions`, `sorcerer/bach`, `sorcerer/lorezzed`, `wizard/blip_rhythm` | chords, and `play_pattern_timed` | the notes of a chord share its `amp:`, a turned chord is in order, and a pattern's notes are held up to the next | the language |
 | `orchard_improv`, `monday_blues`, `blimp_zones`, `shufflit`, `sonic_dreams` | what is printed | a text in quotes, as in Sonic Pi | the language |
 | `wizard/time_machine` | 9 notes (line 4) | another `cutoff:`: a `line` begins and goes on as in Sonic Pi | the language |
+| `algomancer/cloud_beat` | 50 samples (line 36) | a release of as many seconds as the set says | the language |
 | `sorcerer/square_skit` | 480 notes of `:square` (line 18) | an attack half as long: it is in `density 2` | the language |
 | `sorcerer/lorezzed` | the first of the synth in line 13 | 48 ms later in the language | neither: it is asked for before the set begins |
 | `sorcerer/rerezzed` | the first of the synth in line 11 | 40 ms later in the language | neither: the same |
@@ -143,6 +145,8 @@ Who is right was read in Sonic Pi's source, at the commit above:
   program leaves them out, and says nothing.
 - **`acid`** plays `:prophet`, whose design has an attack of 0.01 (`retro.clj`, `synthinfo.rb`). The older program's own list
   of what a synth has by default is without it.
+- **`cloud_beat`** gives a sample `sustain:` and `release:`. In Sonic Pi a sample's are seconds at any tempo: they are not in the list of what
+  goes by it (`synthinfo.rb`, which `language/tempo.rb` reads). In the older program they were beats.
 - **`ambient`** asks for the names of one group of samples, `ambi`. Sonic Pi gives the group's names in the order of the
   alphabet (`sample_names` in `lang/sound.rb`), as the language does; the older program does not look at the group. The 81 picks
   were also worked out apart from both programs, from Sonic Pi's `rand-stream.wav` and its rules, and are the language's.
