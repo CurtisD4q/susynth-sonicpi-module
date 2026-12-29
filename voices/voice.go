@@ -204,6 +204,30 @@ func (v *Voice) toneBody() float32 {
 	return float32(v.nat.next()) * env
 }
 
+// Skip has the voice be so many frames on, to the nearest control block, without making them: what is said of it
+// (its options, as they slide), its envelope and what moves its note go on. What a design has besides, the envelope
+// of its filter, say, goes on from where it was. It reports whether the voice sounds yet.
+func (v *Voice) Skip(frames int) (more bool) {
+	n := min(v.delay, frames)
+	v.delay -= n
+	for range (frames - n + blockLen/2) / blockLen {
+		for _, l := range v.lives {
+			l.was, l.now = l.now, l.Next()
+		}
+		if v.sweep != nil {
+			v.sweep.next()
+		}
+		for range blockLen {
+			v.env.Next()
+		}
+		if v.t += blockLen; v.env.Done() || v.killed {
+			v.done = true
+			break
+		}
+	}
+	return !v.done
+}
+
 // maxAmp is the most amp a sound is given. amp is not capped at a level a
 // player might want: louder goes on into the limiter, as in Sonic Pi. This
 // only keeps a mistyped number (amp: 1e9) from becoming a burst of noise.
