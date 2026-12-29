@@ -5,7 +5,7 @@ The module's own licence, GPL-3.0, is in LICENSE. THIRD-PARTY.md says what
 each part below is.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261229170904-9bce25117cf0: LICENSE
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261229173932-ea6889988609: LICENSE
 ==============================================================================
 
 
@@ -212,7 +212,7 @@ susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261229170904-9bce25117cf0
    limitations under the License.
 
 ==============================================================================
-susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261229170904-9bce25117cf0: NOTICE (of all of susynth)
+susynth's kit, github.com/CurtisD4q/susynth v1.5.3-0.20261229173932-ea6889988609: NOTICE (of all of susynth)
 ==============================================================================
 
 susynth
