@@ -10,7 +10,8 @@ written in Sonic Pi's own words, in files that end in `.rb`. Up to 0.1.1 it held
 ## What is new since 0.1.1
 
 **The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
-that leaves something to chance plays the same each time, and other notes than in Sonic Pi.
+that leaves something to chance plays the same each time. With Sonic Pi on the computer it plays Sonic Pi's notes, by the tables of that Sonic Pi; without, other notes. It says which.
+[How to have them](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md#random-numbers) where they are not found.
 What is not here yet is said at the line that asks for it: `with_fx` (what is in it plays without the effect), `control` and options that slide, MIDI and
 `live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 

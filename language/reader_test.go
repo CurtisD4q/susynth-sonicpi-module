@@ -90,7 +90,8 @@ func TestTheReaderIsTheSameEverywhere(t *testing.T) {
 // reader is a new instance of the module, asked as susynth asks it.
 type reader struct {
 	modwire.Asked
-	m api.Module
+	m    api.Module
+	call func([]byte) ([]byte, error)
 }
 
 func (r reader) Close() error { return r.m.Close(context.Background()) }
@@ -121,7 +122,7 @@ func opened() (reader, error) {
 		_, err = m.ExportedFunction("susynth_free").Call(ctx, got[0]>>32)
 		return b, err
 	}
-	return reader{modwire.Asked{Ask: modwire.Asker(call)}, m}, nil
+	return reader{modwire.Asked{Ask: modwire.Asker(call)}, m, call}, nil
 }
 
 func open(t *testing.T) reader {

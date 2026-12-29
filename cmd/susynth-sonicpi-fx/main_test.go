@@ -62,7 +62,9 @@ type helper struct {
 	said *bytes.Buffer // on its standard error; to be read when it has ended
 }
 
-func start(t *testing.T) helper {
+func start(t *testing.T) helper { return startIn(t, folder) }
+
+func startIn(t *testing.T, folder string) helper {
 	t.Helper()
 	h := helper{cmd: exec.Command(filepath.Join(folder, "helper"), langhelp.Arg), said: &bytes.Buffer{}}
 	h.cmd.Env = append(os.Environ(), "CANARY=in the environment")
@@ -301,4 +303,59 @@ func TestTheHelperGivesUpItsRights(t *testing.T) {
 	threads("2")
 	playing(t, c, 0)
 	threads("2")
+}
+
+// A person's tables of random numbers are read from beside the folder of modules, before the program gives up its rights, and
+// play in every copy. The folder is not named to a set.
+func TestAPersonsTablesPlayInTheHelper(t *testing.T) {
+	data := t.TempDir()
+	module := filepath.Join(data, "modules", "sonicpi")
+	if err := os.MkdirAll(module, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"helper", "reader.wasm"} {
+		b, err := os.ReadFile(filepath.Join(folder, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(module, f), b, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const byChance = "4.times { play rrand(0, 100) }"
+	says := func(want string, same bool) {
+		t.Helper()
+		h := startIn(t, module)
+		for range 2 {
+			ev, err := plays(t, h.open(t, 10*time.Second), 0, byChance)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var said string
+			level := true
+			for _, e := range ev {
+				if e.Kind == lang.EventSaid {
+					said += e.Text
+				}
+				level = level && (e.Kind != lang.EventNote || e.Pitch == 50)
+			}
+			if !strings.Contains(said, want) || strings.Contains(said, data) || level != same {
+				t.Errorf("it says %q, not %q: %+v", said, want, ev)
+			}
+		}
+	}
+	tables := filepath.Join(data, "sonicpi-tables")
+	os.Mkdir(tables, 0o755)
+	says("has no tables of random numbers that can be read", false)
+	// five tables, each of one number: 16384 of 32768
+	b := []byte("RIFF\x74\x75\x0d\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00data\x50\x75\x0d\x00")
+	for range 441000 {
+		b = append(b, 0, 0x40)
+	}
+	for _, kind := range []string{"", "-pink", "-light-pink", "-dark-pink", "-perlin"} {
+		if err := os.WriteFile(filepath.Join(tables, "rand-stream"+kind+".wav"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	says("which are not Sonic Pi's", true)
 }

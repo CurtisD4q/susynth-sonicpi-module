@@ -410,7 +410,8 @@ func TestWhatIsToldOfASetThatGoesBack(t *testing.T) {
 func TestAsSonicPiDoes(t *testing.T) {
 	r := open(t)
 	run(t, r, lang.Run{Code: "puts sample_names(:bd).size, sample_names(:bd)[0]\nputs \"abc\".shuffle.chars.sort.join, :abc.shuffle.class, shuffle(\"zz\")\nputs (chord :e3, :minor), (scale 60, :major).to_a.last"})
-	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
+	same(t, "words", plays(t, r, 1), []string{"0 tempo 60", "0 main said: 15 bd_808",
+		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
 }
 
 // Ruby's converters whose tables state no licence are not there, nor are the
