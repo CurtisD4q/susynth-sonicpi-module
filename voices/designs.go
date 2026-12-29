@@ -139,6 +139,7 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 	disable, invert, pw := v.jump("disable_wave", 0), v.jump("invert_wave", 0), v.live("pulse_width", 0.5)
 	var f scRLPF
 	var lf osc
+	pulse := slowPulse{po, pw.now}
 	var sync syncSaw
 	n := 0
 	return &native{
@@ -147,16 +148,13 @@ func newZawa(v *Voice, o func(string, float64) float64) *native {
 				return f.run(sync.next(), cut.hz(), res.now, v.sr) * 0.5
 			}
 			p := lf.step(blockLen / math.Max(phase.now, 1e-3) / v.sr)
+			up := pulse.next(1/max(float32(phase.now), 1e-3), pw.now, blockLen/v.sr)
 			var c float64
 			switch int(wave.now) {
 			case 0: // -LFSaw, starting at phase 2*offset+1
 				c = -(math.Mod(2*po+1+2*p+1, 2) - 1)
 			case 1: // LFPulse
-				if math.Mod(po+p, 1) < pw.now {
-					c = 1
-				} else {
-					c = -1
-				}
+				c = up
 			case 2: // LFTri, starting at phase 2*offset+1
 				x := math.Mod(2*po+1+4*p+1, 4) - 1
 				if x < 1 {
@@ -554,12 +552,19 @@ func newProphet(v *Voice, o func(string, float64) float64) *native {
 	}
 }
 
-// newBeep is a sine and no more, from phase_offset: of a cycle on. It has no
-// filter: cutoff: does nothing to it.
+// newBeep is a sine and no more, phase_offset: of a cycle on. Another goes on from the next control block, over that
+// block, as SinOsc's phase does. It has no filter: cutoff: does nothing to it.
 func newBeep(v *Voice, o func(string, float64) float64) *native {
-	p := 2 * math.Pi * o("phase_offset", 0)
+	offset := v.jump("phase_offset", 0)
+	from := offset.now
+	p, n := 2*math.Pi*from, 0
+	var on moving // how much further it is than it began
 	return &native{next: func() float64 {
-		y := math.Sin(p)
+		if n%blockLen == 0 {
+			on.set(2 * math.Pi * (offset.now - from))
+		}
+		n++
+		y := math.Sin(p + on.next())
 		p += v.freq * 2 * math.Pi / v.sr
 		return y
 	}}
@@ -710,32 +715,42 @@ func (r *ringz) run(x, hz, ring, sr float64) float64 {
 	return out
 }
 
+// noises is the noise that noise: names now: pink, brown, white, clip or gray, each at its gain. Another is there from the
+// next control block on.
+func (v *Voice) noises(d float64, gains ...float64) func() float64 {
+	which := v.jump("noise", d)
+	made := [5]func(v *Voice) func() float64{pinkSrc, brownSrc, whiteSrc, clipSrc, graySrc}
+	var have [5]func() float64
+	pick := func() int {
+		i := int(clamp(which.now, 0, 4))
+		if have[i] == nil {
+			have[i] = made[i](v)
+		}
+		return i
+	}
+	i := pick()
+	was := which.now
+	return func() float64 {
+		if which.now != was {
+			was, i = which.now, pick()
+		}
+		return gains[i] * have[i]()
+	}
+}
+
 func newDarkAmbience(v *Voice, o func(string, float64) float64) *native {
 	cut := v.cutoff(110)
 	res := v.live("res", 0.7)
 	up1, up2 := v.interval("detune1", 12), v.interval("detune2", 24)
 	ring := v.jump("ring", 0.2)
-	var src func() float64
-	gain := 0.002
-	switch int(clamp(o("noise", 0), 0, 4)) {
-	case 0:
-		src, gain = pinkSrc(v), 0.005
-	case 1:
-		src = brownSrc(v)
-	case 2:
-		src = whiteSrc(v)
-	case 3:
-		src, gain = clipSrc(v), 0.001
-	default:
-		src, gain = graySrc(v), 0.001
-	}
+	src := v.noises(0, 0.005, 0.002, 0.002, 0.001, 0.001)
 	var rings [3]ringz
 	room := ugens.NewGVerb(v.sr, clamp(math.Abs(o("room", 70)), 0.1, 299), o("reverb_time", 100), 0.5, 0.5, 15, 1, 0.7, 0.5)
 	var f [2]scRLPF
 	return &native{
 		own: true, // its envelope is on what goes into the reverb, and on what comes out
 		lr: func() (float64, float64) {
-			x := gain * src()
+			x := src()
 			x = 2*rings[0].run(x, v.freq, math.Max(ring.now, 0), v.sr) + rings[1].run(x, v.freq*up1(), math.Max(ring.now, 0), v.sr) + rings[2].run(x, v.freq*up2(), math.Max(ring.now, 0), v.sr)
 			l, r := room.Run(v.envNow * x / 4)
 			hz := cut.hz()
@@ -748,23 +763,7 @@ func newHollow(v *Voice, o func(string, float64) float64) *native {
 	cut := v.cutoff(90)
 	res := v.live("res", 0.99)
 	norm := v.jump("norm", 0)
-	var src func() float64
-	switch int(o("noise", 1)) {
-	case 0:
-		src = pinkSrc(v)
-	case 2:
-		w := whiteSrc(v)
-		src = func() float64 { return 0.5 * w() }
-	case 3:
-		c := clipSrc(v)
-		src = func() float64 { return 0.2 * c() }
-	case 4:
-		g := graySrc(v)
-		src = func() float64 { return 0.2 * g() }
-	default:
-		b := brownSrc(v)
-		src = func() float64 { return 0.4 * b() }
-	}
+	src := v.noises(1, 1, 0.4, 0.5, 0.2, 0.2)
 	var bp [3]scBPF
 	var lp butter
 	nz := newNormalizer(1, 0.01, v.sr)

@@ -11,7 +11,8 @@ type sweep struct {
 	rng, width, length *live // length is of a period, in seconds
 	wave, invert       *live
 	block              float64 // in seconds
-	saw, pulse, duty   float64
+	saw                float64
+	pulse              slowPulse
 	tri                float64
 	sine               int32
 }
@@ -24,10 +25,28 @@ func newSweep(v *Voice, o func(string, float64) float64) *sweep {
 	m := &sweep{rng: v.live("mod_range", 5), width: v.live("mod_pulse_width", 0.5), length: v.live("mod_phase", 0.25),
 		wave: v.jump("mod_wave", 1), invert: v.jump("mod_invert_wave", 0), block: blockLen / v.sr}
 	off := o("mod_phase_offset", 0)
-	m.saw, m.pulse, m.duty = 2*off+1, off, m.width.now
+	m.saw, m.pulse = 2*off+1, slowPulse{off, m.width.now}
 	m.tri = math.Mod(math.Mod(2*off+1, 4)+4, 4)
 	m.sine = int32(int64(math.Mod(off+0.25, 1) * sineCycle))
 	return m
+}
+
+// slowPulse is LFPulse at control rate, from the top: 1, and -1 once it is width of a period on. Another width is taken as the
+// next period begins.
+type slowPulse struct{ at, width float64 }
+
+func (p *slowPulse) next(hz float32, width, block float64) float64 {
+	y := -1.0
+	if p.at >= 1 { // the other side of it for a block at least
+		p.at--
+		if p.width = width; width <= 0.5 {
+			y = 1
+		}
+	} else if p.at < p.width {
+		y = 1
+	}
+	p.at += float64(hz * float32(block))
+	return y
 }
 
 // next is how far over the note it is for the next control block, in semitones.
@@ -47,16 +66,7 @@ func (m *sweep) next() float64 {
 	table, _ := blitTables()
 	sine := float64(table.at(m.sine)) // from the top
 	m.sine += int32(int64(float64(hz) * m.block * sineCycle))
-	pulse := -1.0     // from the top
-	if m.pulse >= 1 { // the other side of it for a block at least
-		m.pulse--
-		if m.duty = m.width.now; m.duty <= 0.5 {
-			pulse = 1
-		}
-	} else if m.pulse < m.duty {
-		pulse = 1
-	}
-	m.pulse += float64(hz * float32(m.block))
+	pulse := m.pulse.next(hz, m.width.now, m.block)
 
 	c := pulse
 	switch int(m.wave.now) {

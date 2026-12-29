@@ -21,6 +21,7 @@ type SlideSetting struct {
 	Shape         int
 	Curve         float64
 	Then          map[string]float64 // what is changed besides, at SlideAt + 0.1 seconds
+	With          map[string]float64 // what else the note starts with, for the option to be heard
 }
 
 // SlideAt is when it is changed, as a control block begins, and SlideSeconds how long the whole is.
@@ -40,6 +41,9 @@ func (s SlideSetting) String() string {
 	for _, k := range slices.Sorted(maps.Keys(s.Then)) {
 		out += fmt.Sprintf(" then %s:%g", k, s.Then[k])
 	}
+	for _, k := range slices.Sorted(maps.Keys(s.With)) {
+		out += fmt.Sprintf(" with %s:%g", k, s.With[k])
+	}
 	return out
 }
 
@@ -58,6 +62,7 @@ func (s SlideSetting) First() map[string]float64 {
 	if s.Option == "mod_phase" {
 		o["mod_phase"] = s.From
 	}
+	maps.Copy(o, s.With)
 	return o
 }
 
@@ -178,7 +183,7 @@ var fromTo = map[string][2]float64{
 	"oct": {8, 3}, "nazard": {0, 7}, "blockflute": {0, 8}, "tierce": {1, 8}, "larigot": {0, 5}, "sifflute": {0, 8}, "rs_freq": {6.7, 2},
 	"pluck_decay": {30, 2}, "coef": {0.3, 0.8}, "rq": {0.5, 0.2}, "sub_amp": {1, 0.2}, "sub_detune": {-12, -5}, "cutoff_min": {30, 55},
 	"wave": {0, 2}, "lfo_width": {0.01, 0.05}, "lfo_rate": {8, 3}, "phase": {0.5, 0.1}, "range": {24, 7}, "disable_wave": {0, 1},
-	"invert_wave": {0, 1},
+	"invert_wave": {0, 1}, "phase_offset": {0, 0.25}, "noise": {1, 3},
 }
 
 // SlideSettings are each option of each synth, the ways to go there in turn, and some more of :saw's.
@@ -212,5 +217,13 @@ var SlideSettings = func() (out []SlideSetting) {
 		SlideSetting{Synth: "saw", Option: "pan", From: -1, To: 1, Slide: 0.5, Shape: 7},
 		SlideSetting{Synth: "saw", Option: "pan", From: -0.1, To: -1, Slide: 0.5, Shape: 2},
 		SlideSetting{Synth: "saw", Option: "amp", From: 0, To: 1, Slide: 0.5, Shape: 2},
-		SlideSetting{Synth: "saw", Option: "amp", From: 1, To: 0, Slide: 0.5, Shape: 2})
+		SlideSetting{Synth: "saw", Option: "amp", From: 1, To: 0, Slide: 0.5, Shape: 2},
+		SlideSetting{Synth: "beep", Option: "phase_offset", From: 0, To: 0.25, Slide: -1},
+		SlideSetting{Synth: "sine", Option: "phase_offset", From: 0.6, To: 0.1, Slide: -1, Then: map[string]float64{"note": 60}},
+		SlideSetting{Synth: "zawa", Option: "pulse_width", From: 0.5, To: 0.1, Slide: -1, With: map[string]float64{"wave": 1, "phase": 0.4}},
+		SlideSetting{Synth: "zawa", Option: "pulse_width", From: 0.3, To: 0.8, Slide: 0.5, Shape: 1, With: map[string]float64{"wave": 1, "phase": 0.13}},
+		SlideSetting{Synth: "dark_ambience", Option: "noise", From: 1, To: 3, Slide: -1},
+		SlideSetting{Synth: "dark_ambience", Option: "noise", From: 0, To: 4, Slide: -1},
+		SlideSetting{Synth: "hollow", Option: "noise", From: 1, To: 2, Slide: -1},
+		SlideSetting{Synth: "hollow", Option: "noise", From: 0, To: 4, Slide: -1})
 }()

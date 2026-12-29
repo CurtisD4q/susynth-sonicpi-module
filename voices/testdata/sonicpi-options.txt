@@ -1,0 +1,42 @@
+bass_foundation amp cutoff note pan res
+bass_highend amp cutoff drive note pan res
+beep amp note pan phase_offset
+bnoise amp cutoff pan res
+chipbass amp note note_resolution pan
+chiplead amp note note_resolution pan width
+chipnoise amp freq_band pan
+cnoise amp cutoff pan res
+dark_ambience amp cutoff noise note pan res ring
+dpulse amp cutoff detune dpulse_width note pan pulse_width
+dsaw amp cutoff detune note pan
+dtri amp cutoff detune note pan
+dull_bell amp note pan
+fm amp cutoff depth divisor note pan
+gnoise amp cutoff pan res
+growl amp cutoff note pan res
+hollow amp cutoff noise norm note pan res
+mod_beep amp cutoff mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+mod_dsaw amp cutoff detune mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+mod_fm amp cutoff depth divisor mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+mod_pulse amp cutoff mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan pulse_width
+mod_saw amp cutoff mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+mod_sine amp cutoff mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+mod_tri amp cutoff mod_invert_wave mod_phase mod_pulse_width mod_range mod_wave note pan
+noise amp cutoff pan res
+organ_tonewheel amp bass blockflute fundamental larigot nazard note oct pan quint rs_freq sifflute tierce
+piano amp note pan
+pluck amp note pan
+pnoise amp cutoff pan res
+pretty_bell amp note pan
+prophet amp cutoff note pan res
+pulse amp cutoff note pan pulse_width
+rodeo amp cutoff note pan
+saw amp cutoff note pan
+sine amp note pan phase_offset
+square amp cutoff note pan
+subpulse amp cutoff note pan pulse_width sub_amp sub_detune
+supersaw amp cutoff note pan res
+tb303 amp cutoff cutoff_min note pan pulse_width res wave
+tri amp cutoff note pan
+winwood_lead amp cutoff lfo_rate lfo_width note pan res
+zawa amp cutoff disable_wave invert_wave note pan phase pulse_width range res wave

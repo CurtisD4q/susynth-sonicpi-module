@@ -85,7 +85,7 @@ but there `go test` fails for all 40 effects, and the sound is not the same to t
 reason is in Go's compiler, not in the effects: on arm64 it joins a multiply and an add into
 one instruction that rounds once, and on amd64 it does not. The test's own input is made
 with such sums, so it differs first; given amd64's input, 24 of the 40 effects matched and 16,
-mostly filters, differed (before seventeen of them changed on 28 December 2026). By how much was not measured for the effects. Built with
+mostly filters, differed. That was measured of module 0.1.1, before 27 of them changed. By how much was not measured for the effects. Built with
 `-gcflags=all=-d=fmahash=n`, which turns the joining off, all 40 match; that is a debugging
 switch of Go's compiler, and `build.sh` does not use it. All of this was measured under
 emulation (qemu), not on an arm64 machine.
