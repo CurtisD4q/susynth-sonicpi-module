@@ -429,6 +429,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   # from their parent's stream
   pc = parent ? parent.ctx : $__main_ctx
   th.ctx = ctx || __inherit(pc, kind == :run ? SPRng.new : pc[:rng].child)
+  __on_the_clock(th) unless parent # a run of a set that plays begins later than at 0
   th.ctx[:bus] = th.fx = __fx_hold(th.ctx[:bus])
   th.began = th.ctx.merge(rng: th.ctx[:rng].dup)
   th.fiber = Fiber.new do
@@ -600,7 +601,7 @@ def __clock_from(t) = (c = __clock(t)) < t ? c + CLOCK_STEP : c # the first ther
 def __later(th, b)
   c = th.ctx
   th.beat += b / c[:density]
-  th.time = c[:unset] ? __clock((th.beat * 60.0 / BPM).round(6)) : (CLOCK + th.time + b * (60.0 / c[:bpm])) - CLOCK
+  th.time = c[:unset] ? __clock((th.beat * 60.0 / c[:base]).round(6)) : (CLOCK + th.time + b * (60.0 / c[:bpm])) - CLOCK
 end
 
 def wait(beats) = beats.is_a?(Symbol) ? sync(beats) : sleep(beats)
@@ -850,6 +851,7 @@ def __loop_changed(me)
   if was[:base] != now[:base] || was[:link] != now[:link]
     __bpm(me.ctx, now[:base], link: now[:link])
     me.ctx[:unset] = now[:unset]
+    __on_the_clock(me)
   end
   other = BEGAN_WITH.filter_map { |k, v| v if now[k] != was[k] && now[k] != began[k] }.uniq
   round = __fx_round(now[:bus])
@@ -1097,7 +1099,7 @@ def __bpm(c, base, link: c[:link])
   c[:base], c[:bpm], c[:link] = base, base * c[:density], link
 end
 
-def __on_the_clock(th) = (th.beat = th.time * BPM / 60 if th.ctx[:unset])
+def __on_the_clock(th) = (th.beat = th.time * th.ctx[:base] / 60 if th.ctx[:unset])
 
 # The grid is susynth-sonicpi's beat grid as Go keeps it: which beat falls at which
 # moment, and the tempo from there. When susynth-sonicpi follows a Link session the
