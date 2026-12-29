@@ -55,6 +55,24 @@ type slider struct {
 	slides []*sliding
 	said   map[string]float64 // the options' slides, their shapes and curves
 	now    map[string]float64 // what is set, kept so as not to make one each time
+	set    func(map[string]float64)
+}
+
+// Skip has the options that slide be where they are so many frames on.
+func (s *slider) Skip(frames int) {
+	if len(s.slides) == 0 {
+		return
+	}
+	for range frames / krBlock {
+		for _, l := range s.slides {
+			l.from, l.to = l.to, l.Next()
+		}
+	}
+	clear(s.now)
+	for _, l := range s.slides {
+		s.now[l.Name] = l.back(l.to)
+	}
+	s.set(s.now)
 }
 
 func (s *slider) holding(m *share) { s.mem = m }
@@ -94,6 +112,7 @@ func (s *slider) first(o map[string]float64) {
 // change has the options of effect go on. now is what an option is, and set sets some.
 func (s *slider) change(effect string, sr float64, options []lang.Option, now func(string) (float64, bool), set func(map[string]float64)) {
 	names := strings.Fields(slid[effect])
+	s.set = set
 	if s.slides == nil {
 		s.now = map[string]float64{}
 		if s.said == nil {

@@ -132,8 +132,12 @@ type sounding struct {
 		Next() (left, right float32)
 		Done() bool
 		Change([]lang.Option)
+		Skip(frames int) (more bool)
 	}
 }
+
+// Skip has it go on without being made (voicehelp.Skipper).
+func (s *sounding) Skip(frames int) (more bool) { return s.v.Skip(frames) }
 
 // Change has it go on as a control of the set says (voicehelp.Changer).
 func (s *sounding) Change(options []lang.Option) { s.v.Change(options) }
