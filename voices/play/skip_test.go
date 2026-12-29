@@ -56,6 +56,25 @@ func TestWhatIsTakenOnIsWhereItWouldBe(t *testing.T) {
 			return func(frames int) []float32 { out := make([]float32, 2*frames); x.Make(out); return out }
 		}
 		compare(synth, next(all), next(on))
+		// and one that is begun part-way, of which nothing was made
+		fresh := func() voicehelp.Voice {
+			x, err := v.Start(note(synth, "attack", 0.8, "sustain", 1.6, "release", 1.0, "pan", -0.5, "amp", 0.5))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return x
+		}
+		all, on = fresh(), fresh()
+		all.Make(make([]float32, 2*gap))
+		if !on.(voicehelp.Skipper).Skip(gap) {
+			t.Fatalf("%s is over as it is begun part-way", synth)
+		}
+		// its filter and what smooths its level begin with it: that takes it a tenth of a second at most, and no click
+		l, _ := loud(next(all)(4800))
+		if m, _ := loud(next(on)(4800)); m > 1.05*l || m < 0.6*l {
+			t.Errorf("%s begun part-way is %.3f loud at first, and should be near %.3f", synth, m, l)
+		}
+		compare(synth+" begun part-way", next(all), next(on))
 		if on := begin(); on.(voicehelp.Skipper).Skip(3 * gap) {
 			t.Errorf("%s sounds yet when it is over", synth)
 		}
