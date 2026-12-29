@@ -994,14 +994,18 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
 end
 
 def at(times = [0], values = nil, &blk)
+  raise ArgumentError, "at needs a do ... end block" unless blk
   times = times.is_a?(Numeric) ? [times] : times.to_a
-  vals = values&.to_a
+  vals = (values || times).to_a # with no values, the times
   times.each_with_index do |t, i|
     in_thread do
       sleep(t)
-      if blk.arity.zero? then blk.call
-      elsif vals then blk.call(vals[i % vals.size], i)
-      else blk.call(t, i)
+      case blk.arity
+      when 0 then blk.call
+      when 1 then blk.call(vals[i % vals.size])
+      when 2 then blk.call(t, values ? vals[i % vals.size] : i)
+      when 3 then blk.call(t, vals[i % vals.size], i)
+      else raise ArgumentError, "the block of at takes up to three things: the time, the value and the count"
       end
     end
   end
@@ -1371,10 +1375,13 @@ SCALES = {
   natural_minor: [2, 1, 2, 2, 1, 2, 2], kumai: [2, 1, 4, 2, 3], gong_scale: [2, 2, 3, 2, 3]
 }.freeze
 
-def chord_names = CHORDS.keys.map(&:to_sym)
-def scale_names = SCALES.keys
+# both without the three that are ours alone
+def chord_names = Ring.new((CHORDS.keys - %w[power sus m7b9]).sort)
+def scale_names = Ring.new((SCALES.keys - %i[natural_minor kumai gong_scale]).sort)
 
-def chord(root, name = :major, invert: nil, num_octaves: 1, **_opts)
+# with a name alone, the steps of the chord or scale: they are from 0
+def chord(root, name = nil, invert: nil, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = CHORDS[name.to_s] or raise ArgumentError, "unknown chord #{name.inspect} (try :major :minor :m7 :dom7 :sus4 …)"
   r = note(root)
   notes = (0...num_octaves.to_i).flat_map { |o| iv.map { |i| r + i + 12 * o } }
@@ -1393,7 +1400,8 @@ def chord_invert(notes, shift)
   ring(*n.sort)
 end
 
-def scale(root, name = :major, num_octaves: 1, **_opts)
+def scale(root, name = nil, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = SCALES[name.to_sym] or raise ArgumentError, "unknown scale #{name.inspect} (try :major :minor :minor_pentatonic :dorian …)"
   n = note(root)
   out = [n]
@@ -1618,7 +1626,17 @@ def dice(n = 6) = rrand_i(1, n)
 def one_in(n) = n.to_i < 1 ? false : rrand_i(1, n.to_i) == 1
 
 # on runs its block only when the condition is true (Sonic Pi's `on`).
-def on(cond, &blk) = cond ? blk.call : nil
+def on(cond, &blk) = __true?(cond) ? blk.call : nil
+
+# __true? is what on, and the option on:, take for yes: a number that is not 0, true, and a block
+# that gives one of these.
+def __true?(v)
+  case v
+  when Numeric then v != 0
+  when Proc then __true?(v.call)
+  else v == true
+  end
+end
 def choose(list = nil) = list.nil? ? ->(c) { c.to_a.choose } : list.to_a.choose
 # pick with no list picks from the one it is given then: sample "tabla_", pick
 def pick(list = nil, n = 1, *_a, **o)
@@ -1850,7 +1868,6 @@ def __with_fx_unit(name, reps, opts, &blk)
     line = __buffer_line(caller_locations(1, 12)) if line.zero?
   end
   __check_options("fx_#{name}", "the effect :#{name}", num)
-  num = FX_OWN[name.to_s].merge(num) if __arg_bpm(c) != 60 && FX_OWN.key?(name.to_s)
   fx = SusynthFX.new(id, name.to_s, __fx_opts(name.to_s, num, __arg_bpm(c)), outer, th ? th.part : "main", line, 0, false, false, nil)
   node = SusynthNode.new(:fx, name, nil, [id], opts)
   node.unit!(fx)
@@ -1880,21 +1897,35 @@ end
 # has been said to be several.
 SusynthFX = Struct.new(:id, :name, :opts, :into, :part, :line, :holds, :given, :ended, :again, :sounds)
 
-# The options that are in beats, beside every slide: as in Sonic Pi's synthinfo.rb.
-FX_BEATS = %w[phase max_phase decay].freeze
-# and what each effect has of them where a set gives none, in beats too: at another
-# tempo than 60 they are told.
-FX_OWN = {
-  "echo" => { phase: 0.25, max_phase: 2, decay: 2 }, "ping_pong" => { phase: 0.25, max_phase: 1 },
-  "slicer" => { phase: 0.25 }, "panslicer" => { phase: 0.25 }, "wobble" => { phase: 0.5 },
-  "ixi_techno" => { phase: 4 }, "flanger" => { phase: 4 }, "tremolo" => { phase: 4 }
-}.freeze
-def __fx_opts(name, num, bpm)
-  num.to_h do |k, v|
-    k = k.to_s
-    beats = k.end_with?("_slide") || (FX_BEATS.include?(k) && !(k == "decay" && name == "flanger"))
-    [k, beats ? v.to_f * 60.0 / bpm : v.to_f]
+# Which options go by the tempo is Sonic Pi's own list (names.txt, tempo.rb); all others are
+# in seconds at any tempo. beats are a sound's options that do, slides those of them that
+# slide: sets, and own what each is, in beats, where a set gives none.
+SusynthTimed = Struct.new(:beats, :slides, :own)
+$__tempo = {} # a sound's line of names.txt, and from the first time it is asked for its SusynthTimed
+
+def __timed(name)
+  t = $__tempo[name] || $__tempo["beep"] # an instrument of susynth's own
+  return t if t.is_a?(SusynthTimed)
+  own = {}
+  beats = t.to_s.split(";").to_h do |x|
+    k, v = x.split("=", 2)
+    own[k.to_sym] = v.to_f if v
+    [k.to_sym, true]
   end
+  $__tempo[name] = SusynthTimed.new(beats, beats.keys.select { |k| k.end_with?("slide") }, own)
+end
+
+# __fx_opts are an effect's options with their times in seconds. At another tempo than 60
+# what goes by it is told, where a set gives none, too. slide: is in seconds as the effect
+# starts and in beats when it is changed, as in Sonic Pi.
+def __fx_opts(name, num, bpm, change: false)
+  tm = __timed("fx_#{name}")
+  k = 60.0 / bpm
+  out = {}
+  tm.own.each { |o, v| out[o.name] = v * k } unless change || k == 1
+  num.each { |o, v| out[o.name] = tm.beats.key?(o) ? v * k : v.to_f unless o == :slide }
+  tm.slides.each { |o| out[o.name] = num[:slide] * (change ? k : 1.0) unless num.key?(o) } if num[:slide]
+  out
 end
 
 def __fx_live(fx)
@@ -2029,27 +2060,25 @@ def play(n = :__none, *rest, **opts, &_blk)
   return nil if nn.nil?
   nn = __tuned(nn + __moved(c) + o[:pitch].to_f, c)
   bpm = __arg_bpm(c)
+  tm = __timed(s.name)
   __check_options(s.name, ":#{s}", o.key?(:note) ? o : o.merge(note: nn))
   ev = { n: nn.to_f, amp: (o[:amp] || 1).to_f, pan: (o[:pan] || 0).to_f }
   # written out, not walked: this runs for every note
-  ev[:a] = o[:attack].to_f * 60.0 / bpm if o.key?(:attack)
-  ev[:d] = o[:decay].to_f * 60.0 / bpm if o.key?(:decay)
-  ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
-  if o.key?(:release)
-    ev[:r] = o[:release].to_f * 60.0 / bpm
-  else
-    ev[:r] ||= 60.0 / bpm
-  end
+  k = tm.beats.key?(:attack) ? 60.0 / bpm : 1.0 # the drum machine's are in seconds
+  ev[:a] = o[:attack].to_f * k if o.key?(:attack)
+  ev[:d] = o[:decay].to_f * k if o.key?(:decay)
+  ev[:s] = o[:sustain].to_f * k if o.key?(:sustain)
+  ev[:r] = o.key?(:release) ? o[:release].to_f * k : 60.0 / bpm
   ev[:al] = o[:attack_level].to_f if o.key?(:attack_level)
   ev[:dl] = o[:decay_level].to_f if o.key?(:decay_level)
   ev[:sl] = o[:sustain_level].to_f if o.key?(:sustain_level)
   ev[:cal] = o[:cutoff_attack_level].to_f if o.key?(:cutoff_attack_level)
   ev[:cdl] = o[:cutoff_decay_level].to_f if o.key?(:cutoff_decay_level)
   ev[:csl] = o[:cutoff_sustain_level].to_f if o.key?(:cutoff_sustain_level)
-  ev[:ca] = o[:cutoff_attack].to_f * 60.0 / bpm if o.key?(:cutoff_attack)
-  ev[:cd] = o[:cutoff_decay].to_f * 60.0 / bpm if o.key?(:cutoff_decay)
-  ev[:cs] = o[:cutoff_sustain].to_f * 60.0 / bpm if o.key?(:cutoff_sustain)
-  ev[:cr] = o[:cutoff_release].to_f * 60.0 / bpm if o.key?(:cutoff_release)
+  ev[:ca] = o[:cutoff_attack].to_f * k if o.key?(:cutoff_attack)
+  ev[:cd] = o[:cutoff_decay].to_f * k if o.key?(:cutoff_decay)
+  ev[:cs] = o[:cutoff_sustain].to_f * k if o.key?(:cutoff_sustain)
+  ev[:cr] = o[:cutoff_release].to_f * k if o.key?(:cutoff_release)
   ev[:cmin] = o[:cutoff_min].to_f if o.key?(:cutoff_min)
   ev[:ec] = o[:env_curve].to_f if o[:env_curve].is_a?(Numeric)
   ev[:cutoff] = o[:cutoff].to_f if o[:cutoff]
@@ -2057,14 +2086,14 @@ def play(n = :__none, *rest, **opts, &_blk)
   ev[:bus] = c[:bus] if c[:bus]
   __sends(ev, c)
   ev[:o_input] = o[:input].to_f if SOUND_IN.include?(s.to_s) && o[:input]
-  __synth_opts(ev, s.to_s, o, bpm)
+  __synth_opts(ev, s.to_s, o, bpm, tm)
   __fx(ev, bpm)
   id = __node_id
   ev[:id] = id
-  __slides(o, ev, bpm)
+  __slides(o, ev, tm, 60.0 / bpm, 1.0)
   __emit("p", s, ev)
   th = $__cur
-  c[:last] = SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id), -> { __args(ev, bpm).merge(note: nn) })
+  c[:last] = SusynthNode.new(:synth, s, th && th.time + ev[:a].to_f + ev[:d].to_f + ev[:s].to_f + ev[:r].to_f, __told(id), -> { __args(ev).merge(note: nn) })
 end
 
 def synth(name, *rest, **opts, &blk)
@@ -2101,7 +2130,6 @@ SYNTH_OPTS = { detune: :det, divisor: :div, depth: :dep, vel: :vel, vibrato_rate
 $__nat = {}
 $__nnote = {}
 $__ndef = {}
-$__beatset = {} # the options that are lengths of time, to look up
 $__osym = {} # :o_cutoff for :cutoff, made once
 
 # what play has made its own of, or is only for it to read
@@ -2109,15 +2137,16 @@ PLAY_DONE = %i[note amp pan on slide out_bus in_bus].to_h { |k| [k, true] }.free
 
 # The mod_ synths sweep their note up by mod_range semitones on an
 # oscillator (a pulse by default) one mod_phase beats long.
-def __synth_opts(ev, synth, o, bpm)
+def __synth_opts(ev, synth, o, bpm, tm)
   if o.any? { |k, _| SYNTH_OPTS.key?(k) }
     SYNTH_OPTS.each { |k, d| ev[d] = o[k].to_f if o[k].is_a?(Numeric) }
   end
   # the voices are Sonic Pi's own designs and read every option by its name
+  tm.own.each { |k, v| ev[$__osym[k] ||= :"o_#{k}"] = v * 60.0 / bpm unless o.key?(k) } if bpm != 60
   o.each do |k, val|
     next if PLAY_DONE.key?(k) || !(val.is_a?(Numeric) || val == true || val == false)
     val = val == true ? 1 : (val == false ? 0 : val)
-    val = val.to_f * 60.0 / bpm if $__beatset.key?(k)
+    val = val.to_f * 60.0 / bpm if tm.beats.key?(k)
     ev[$__osym[k] ||= :"o_#{k}"] = val.to_f
   end
   return unless synth.start_with?("mod_")
@@ -2275,11 +2304,12 @@ def sample(name = nil, *rest, **opts, &blk)
   ev[:cutoff] = cut.to_f if cut.is_a?(Numeric)
   ev[:hpf] = o[:hpf].to_f if o[:hpf].is_a?(Numeric)
   ev[:res] = o[:res].to_f if o[:res]
-  # written out, not walked: this runs for every sample
-  ev[:a] = o[:attack].to_f * 60.0 / bpm if o.key?(:attack)
-  ev[:d] = o[:decay].to_f * 60.0 / bpm if o.key?(:decay)
-  ev[:s] = o[:sustain].to_f * 60.0 / bpm if o.key?(:sustain)
-  ev[:r] = o[:release].to_f * 60.0 / bpm if o.key?(:release)
+  # written out, not walked: this runs for every sample. A sample's envelope is in
+  # seconds at any tempo, as in Sonic Pi
+  ev[:a] = o[:attack].to_f if o.key?(:attack)
+  ev[:d] = o[:decay].to_f if o.key?(:decay)
+  ev[:s] = o[:sustain].to_f if o.key?(:sustain)
+  ev[:r] = o[:release].to_f if o.key?(:release)
   ev.delete(:s) if ev[:s] && ev[:s] < 0 # sustain: -1 is Sonic Pi's "to the end"
   __warn_once("onsets", "#{ONSETS}; the whole sample plays") if o[:onset]
   ev[:bus] = __ctx[:bus] if __ctx[:bus]
@@ -2302,16 +2332,17 @@ def sample(name = nil, *rest, **opts, &blk)
   end
   __fx(ev, bpm, sample: true, pitch: pitch)
   # the rest are the player's: how options slide, its filters' envelopes, norm:,
-  # compress: and so on. Of these Sonic Pi has only the slides in beats (__options)
+  # compress: and so on
+  tm = __timed(player)
   o.each do |k, v|
     v = v ? 1 : 0 if v == true || v == false
-    ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
+    ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v if v.is_a?(Numeric) && !SAMPLE_DONE.key?(k)
   end
   id = __node_id
   ev[:id] = id
-  __slides(o, ev, bpm)
+  __slides(o, ev, tm, 60.0 / bpm, 1.0)
   __emit("s", n, ev)
-  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev, bpm) }).tap { |x| x.player = player }
+  c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev) }).tap { |x| x.player = player }
 end
 
 # The options with which Sonic Pi has its plain player play a sample (simple_sampler_args in lang/sound.rb), which has
@@ -2376,7 +2407,6 @@ end
 
 # __off? is whether on: says that a thing is not to be.
 def __off?(o) = !o[:on].nil? && !__true?(o[:on])
-def __true?(v) = v.is_a?(Proc) ? __true?(v.call) : !(v.nil? || v == false || v == 0)
 
 def __sample_seconds(name)
   name = name.to_s.sub(/\A:/, "")
@@ -2404,7 +2434,7 @@ def sample_duration(name = nil, *rest, **opts)
   r = 1.0 if r.zero?
   secs = d * (fi - st).abs / r
   if o.key?(:sustain) && o[:sustain].to_f >= 0
-    secs = [secs, (o[:attack].to_f + o[:decay].to_f + o[:sustain].to_f + o[:release].to_f) * 60.0 / bpm].min
+    secs = [secs, o[:attack].to_f + o[:decay].to_f + o[:sustain].to_f + o[:release].to_f].min
   end
   __ctx[:seconds] ? secs : secs * bpm / 60.0
 end
@@ -2418,23 +2448,23 @@ def __node_id = ($__node_id += 1)
 
 # __slides adds the slide times (in seconds) a sound starts with or a
 # control asks for: note_slide: (nsl), amp_slide: (asl), pan_slide: (psl),
-# cutoff_slide: (cusl), rate_slide: (rsl). slide: sets them all. Written
-# out, not walked from a table: this runs for every note.
-def __slides(o, ev, bpm)
-  sl = o[:slide]
-  v = o.key?(:note_slide) ? o[:note_slide] : sl
-  ev[:nsl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:amp_slide) ? o[:amp_slide] : sl
-  ev[:asl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:pan_slide) ? o[:pan_slide] : sl
-  ev[:psl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:cutoff_slide) ? o[:cutoff_slide] : sl
-  ev[:cusl] = v.to_f * 60.0 / bpm if v
-  v = o.key?(:rate_slide) ? o[:rate_slide] : sl
-  ev[:rsl] = v.to_f * 60.0 / bpm if v
+# cutoff_slide: (cusl), rate_slide: (rsl). slide: sets each that goes by the tempo in
+# this sound. beat is how long a beat is, and slide what slide: is a number of: seconds as
+# a sound starts, and beats in control, as in Sonic Pi. Written out, not walked from a
+# table: this runs for every note.
+SLIDE_KEYS = { note_slide: :nsl, amp_slide: :asl, pan_slide: :psl, cutoff_slide: :cusl, rate_slide: :rsl }.freeze
+def __slides(o, ev, tm, beat, slide)
+  if (v = o[:slide]).is_a?(Numeric)
+    tm.slides.each { |k| ev[SLIDE_KEYS[k] || ($__osym[k] ||= :"o_#{k}")] = v.to_f * slide unless o.key?(k) }
+  end
+  ev[:nsl] = v.to_f * (tm.beats.key?(:note_slide) ? beat : 1.0) if (v = o[:note_slide])
+  ev[:asl] = v.to_f * (tm.beats.key?(:amp_slide) ? beat : 1.0) if (v = o[:amp_slide])
+  ev[:psl] = v.to_f * (tm.beats.key?(:pan_slide) ? beat : 1.0) if (v = o[:pan_slide])
+  ev[:cusl] = v.to_f * (tm.beats.key?(:cutoff_slide) ? beat : 1.0) if (v = o[:cutoff_slide])
+  ev[:rsl] = v.to_f * (tm.beats.key?(:rate_slide) ? beat : 1.0) if (v = o[:rate_slide])
 end
 
-def __args(ev, bpm) = __options(ev, bpm).transform_keys(&:to_sym)
+def __args(ev) = __options(ev).transform_keys(&:to_sym)
 
 # What Sonic Pi lets each option be (ranges.txt): by the synth, stereo_player for a sample, or an effect with fx_
 # before its name; then by the option.
@@ -2519,8 +2549,12 @@ def control(node = :__last, *rest, **opts)
     opts = opts.merge(amp: opts[:amp].to_f / [node.ids.size, 1].max)
   end
   %i[amp pan cutoff rate].each { |k| ev[k] = opts[k].to_f if opts.key?(k) && opts[k].is_a?(Numeric) }
-  opts.each { |k, v| ev[:"o_#{k}"] = v if v.is_a?(Numeric) && !%i[note notes on slide amp pan cutoff rate].include?(k) }
-  __slides(opts, ev, bpm)
+  tm = __timed(node.player || node.name.to_s)
+  opts.each do |k, v|
+    next if !v.is_a?(Numeric) || %i[note notes on slide amp pan cutoff rate].include?(k)
+    ev[:"o_#{k}"] = tm.beats.key?(k) ? v * 60.0 / bpm : v
+  end
+  __slides(opts, ev, tm, 60.0 / bpm, 60.0 / bpm)
   __check_options(node.player || node.name.to_s, node.kind == :sample ? "the sample #{node.name}" : ":#{node.name}", opts, change: true)
   # the notes of a chord go to those of the new one, in their order and round again
   node.ids.each_with_index do |id, i|
@@ -2937,8 +2971,9 @@ def map(*a, **kw) = (a.first.is_a?(Hash) ? a.first : {}).merge(kw)
 def rest?(n) = n.nil? || n == :r || n == :rest
 def inc(n) = n + 1
 def dec(n) = n - 1
-def doubles(start, num) = Ring.new(Array.new(num.to_i) { |i| start * 2**i })
-def halves(start, num) = Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
+# below 0, the one is the other: doubles(4, -3) halves
+def doubles(start, num = 1) = num.negative? ? halves(start, -num) : Ring.new(Array.new(num.to_i) { |i| start * 2.0**i })
+def halves(start, num = 1) = num.negative? ? doubles(start, -num) : Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
 def octs(start, num_octaves = 1) = Ring.new(Array.new(num_octaves.to_i) { |i| note(start) + 12 * i })
 def note_range(low, high, pitches: nil, **_o)
   lo, hi = note(low), note(high)
@@ -3055,7 +3090,14 @@ def current_arg_checks = __ctx[:checks] != false
 def current_cent_tuning = __ctx[:cents] || 0
 def current_volume = 1
 def current_drive = 0
-def version = "5.1.0"
+# SPVersion is what version gives: its parts, and a word for it.
+SPVersion = Struct.new(:major, :minor, :patch) do
+  include Comparable
+  def <=>(other) = to_a <=> other.to_a
+  def to_s = "v#{major}.#{minor}#{".#{patch}" unless patch.zero?}"
+  alias_method :inspect, :to_s
+end
+def version = SPVersion.new(5, 1, 0)
 def status = {}
 def block_slept?(&blk) = block_duration(&blk).positive?
 
@@ -3510,8 +3552,18 @@ end
   end
 end
 
-def spark(*a) = puts(a.flatten.inspect)
-def spark_graph(*a) = puts(a.flatten.inspect)
+# spark_graph is a list of numbers as a row of bars, and spark puts it.
+SPARKS = %w[▁ ▂ ▃ ▄ ▅ ▆ ▇].freeze
+def spark_graph(*a)
+  a = a.first.to_a if a.size == 1 && (a.first.is_a?(Ring) || a.first.is_a?(Array))
+  return "" if a.empty?
+  return "spark error: can't use nested arrays" if a.any? { |x| x.is_a?(Array) || x.is_a?(Ring) }
+  ns = a.map { |x| x == true ? 1 : x.respond_to?(:to_f) ? x.to_f : 0 }
+  low, wide = ns.min, ns.max - ns.min
+  wide = 1.0 if wide.zero?
+  ns.map { |x| SPARKS[((x - low) / wide.to_f * (SPARKS.size - 1)).round] }.join
+end
+def spark(*a) = puts(spark_graph(*a))
 
 def sample_paths(*a) = Ring.new(a.flatten.map(&:to_s))
 def sample_groups = Ring.new($__samples.map { |n| n.split("_").first }.uniq.map(&:to_sym))
@@ -3544,7 +3596,9 @@ end
 $__buffers = {}
 def buffer(name = nil, duration = 8, **_o)
   return name if name.is_a?(SusynthBuffer)
-  secs = (duration || 8).to_f
+  duration ||= 8
+  raise ArgumentError, "how long a buffer is has to be a number above 0" unless duration.is_a?(Numeric) && duration.positive?
+  secs = bt(duration) # it is given in beats, and kept in seconds
   key = name.to_s
   b = $__buffers[key]
   return b if b && b.seconds == secs
