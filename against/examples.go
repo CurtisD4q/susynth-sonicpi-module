@@ -325,6 +325,9 @@ func playedHere(src *notes.Source, events []lang.Event) ([][2]float32, map[int64
 			clear(u.x)
 			ends[u.of.ev.ID] = b
 			if u.of.ended && u.parts == 0 && float64(b-u.last)*block > u.fx.Rings()*rate {
+				if r, ok := u.fx.(voicehelp.Releaser); ok { // its memory is for the next
+					r.Release()
+				}
 				if u.gone = true; u.into != nil {
 					u.into.parts--
 					u.into.last = max(u.into.last, b)
