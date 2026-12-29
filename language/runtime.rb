@@ -67,6 +67,7 @@ class SusynthThread
   # how often it has changed each sound since it last slept (__change_at)
   attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
+  attr_accessor :good_len # how long the last round of a loop that worked was: [seconds, beats]
   attr_accessor :quiet_round # a loop that tells nobody of its rounds (auto_cue: false)
   attr_accessor :fx, :last_ctx # last_ctx is what is set above a loop in the newest run, and block_ctx in the one it began in
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
@@ -760,7 +761,7 @@ def __loop_version(name, blk, pctx, parent, at, opts: {}, prev: nil, mute_until:
     th.path, th.told = prev.path, prev.pass_told || prev.told
     th.start, th.beat, th.gave = prev.start, prev.pass_beat || prev.beat, prev.pass_gave
     # what prev was playing until now is what to go back to if this fails
-    th.good_block, th.good_ctx, th.good_run = prev.block, prev.block_ctx, prev.run_id
+    th.good_block, th.good_ctx, th.good_run, th.good_len = prev.block, prev.block_ctx, prev.run_id, prev.good_len
   end
   $__loops[[th.deck, name]] = th
   th
@@ -815,7 +816,7 @@ def __loop_body(me, opts)
       return
     end
     me.iteration += 1
-    me.good_block, me.good_run = me.block, me.run_id
+    me.good_block, me.good_run, me.good_len = me.block, me.run_id, [me.time - me.pass_start, me.beat - me.pass_beat]
     # a pass has worked, so the version this one took over from is never
     # gone back to (__loop_fallback): let it go
     me.prev = nil
@@ -844,9 +845,8 @@ def __fx_round(fx) = fx ? __fx_round(fx.into) + [[fx.name, fx.set]] : []
 
 # __loop_fallback keeps a loop playing when a new version of it fails: the old
 # version carries on if it has not handed over yet, otherwise the last version
-# that worked starts again from the failed pass's start and is heard from the
-# moment of the error. A version that has worked before and now fails stops,
-# as it always did: starting it again would fail again.
+# that worked is back where its next round would begin. A version that has worked
+# before and now fails stops, as it always did: starting it again would fail again.
 def __loop_fallback(me)
   key = [me.deck, me.name]
   return unless $__loops[key].equal?(me)
@@ -859,19 +859,35 @@ def __loop_fallback(me)
   end
   gb = me.good_block
   return if gb.nil? || gb.equal?(me.block) || me.pass_start.nil?
-  at = me.pass_start
-  fb = __loop_thread(me.name, me, at, __inherit(me.good_ctx, nil), {})
-  fb.block, fb.block_ctx, fb.last_ctx, fb.run_id = gb, me.block_ctx, me.last_ctx, me.good_run
-  fb.mute_until = me.time
-  fb.path, fb.told = me.path, me.pass_told
-  fb.quiet_round = me.quiet_round
-  fb.start, fb.beat, fb.gave = me.start, me.pass_beat, me.pass_gave
-  fb.ctx[:ticks] = me.pass_ticks.dup
-  fb.ctx[:rng] = me.pass_rng.dup
-  fb.iteration = me.pass_iter
-  fb.good_block, fb.good_ctx, fb.good_run = gb, me.good_ctx, me.good_run
-  $__loops[key] = fb
+  at, beat = me.pass_start, me.pass_beat
+  if me.good_len && me.good_len[0] > 1e-6
+    rounds = [((me.time - at) / me.good_len[0] - 1e-6).ceil, 1].max
+    at, beat = at + rounds * me.good_len[0], beat + rounds * me.good_len[1]
+  end
+  at, beat = me.time, me.beat if at < me.time
+  fb = __loop_again(me, gb, me.good_run, at, beat, me.good_ctx, me.ctx[:ticks], me.ctx[:rng])
+  fb.gave = me.pass_gave
   __said(":#{me.name} went back to the version that worked")
+end
+
+# __loop_again has a thread of its own go on with a loop from a time, with a code of its.
+def __loop_again(me, block, run_id, at, beat, ctx, ticks, rng)
+  th = __loop_thread(me.name, me, at, __inherit(ctx, rng.dup), {})
+  th.ctx[:ticks] = ticks.dup
+  th.block, th.run_id, th.block_ctx, th.last_ctx = block, run_id, me.block_ctx, me.last_ctx
+  th.path, th.told, th.start, th.beat, th.gave, th.iteration = me.path, me.told, me.start, beat, me.gave, me.iteration
+  th.quiet_round, th.old = me.quiet_round, nil
+  $__loops[[me.deck, me.name]] = th
+end
+
+# __loops_freed has a loop that waits for a round of one that is gone take its new code now: nothing would wake it.
+def __loops_freed(gone)
+  $__loops.values.each do |me|
+    next unless me.next_block && $__waiting.any? { |paths, l| l.include?(me) && paths.is_a?(Array) && gone.any? { |g| paths.include?("/live_loop/#{__segment(g)}") } }
+    th = __loop_again(me, me.block, me.run_id, [me.time, $__now].max, me.beat + ($__now - me.time) * me.ctx[:bpm] / 60.0 / me.ctx[:density], me.ctx, me.ctx[:ticks], me.ctx[:rng])
+    th.next_block, th.next_ctx, th.next_run = me.next_block, me.next_ctx, me.next_run
+    __finish(me)
+  end
 end
 
 # ---- arrangement ------------------------------------------------------------

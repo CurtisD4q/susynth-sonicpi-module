@@ -173,11 +173,11 @@ begins is in time for it, and of two runs within a round the last counts. The lo
 
 Four things are otherwise here, on purpose:
 
-- **A loop that is taken out of the set ends** as the set is run. In Sonic Pi it plays on until all is stopped; here its track is gone.
+- **A loop that is taken out of the set ends** as the set is run. One that waits for its rounds (`sync:`) and has another to wait for now does so at once. In Sonic Pi it plays on until all is stopped; here its track is gone.
 - **What plays outside a loop**, and in a thread with no name, begins again, and what the run before had of it ends. In Sonic Pi both play at once.
 - **A `use_bpm` that is changed above the loops** is taken by each at its next round: susynth counts its bars by it. A synth, defaults or effects that are changed there are not heard by a loop that plays, as in Sonic Pi, and it is said
   which: stop the loop or play from the start to hear them.
-- **A new version that goes wrong** gives way to the one that worked, and what is wrong is said. In Sonic Pi the loop ends.
+- **A new version that goes wrong** gives way to the one that worked, which is back where its next round would begin, and what is wrong is said. In Sonic Pi the loop ends.
 
 ## Held to Sonic Pi's own code
 
