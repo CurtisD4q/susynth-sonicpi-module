@@ -50,11 +50,14 @@ func asThe(effect, option string) (as, back func(float64) float64) {
 
 // slider has an effect's options slide.
 type slider struct {
-	at     int // frames of the control block that are done
+	mem    *share // its part of what all effects may hold (limits.go)
+	at     int    // frames of the control block that are done
 	slides []*sliding
 	said   map[string]float64 // the options' slides, their shapes and curves
 	now    map[string]float64 // what is set, kept so as not to make one each time
 }
+
+func (s *slider) holding(m *share) { s.mem = m }
 
 type sliding struct {
 	ugens.Slide

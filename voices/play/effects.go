@@ -24,9 +24,13 @@ func (p *player) Effect(ev lang.Event, after int64) (voicehelp.Effect, error) {
 	for _, o := range ev.Options {
 		opt[o.Name] = o.Value
 	}
-	unit := effects.Source.New(ev.Voice, float64(p.rate), maps.Clone(opt))
+	maker := effects.NewFX
+	if p.counted {
+		maker = effects.NewCounted
+	}
+	unit := maker(ev.Voice, float64(p.rate), maps.Clone(opt))
 	if unit == nil {
-		return nil, fmt.Errorf("there is no room for the effect :%s: a set's effects may hold %d MB. Use fewer, or a shorter max_phase: or room:", ev.Voice, effects.MostMemory>>20)
+		return nil, fmt.Errorf("there is no room for the effect :%s: a set's effects may hold %d MB. %s", ev.Voice, effects.MostMemory>>20, advice)
 	}
 	e := &effect{unit: unit, rate: float64(p.rate), opt: opt}
 	for i, d := range [...]float64{preAmp: 1, preMix: 1, mix: effects.Source.DefaultMix(ev.Voice), amp: 1} {
@@ -43,6 +47,24 @@ func (p *player) Effect(ev lang.Event, after int64) (voicehelp.Effect, error) {
 		e.catchUp(after, get(opt, "phase", each), get(opt, "probability", 0) != 0)
 	}
 	return e, nil
+}
+
+const advice = "Use fewer, or a shorter max_phase: or room:"
+
+// Holds is how many bytes the effect that ev opens is counted as holding (voicehelp.Sized).
+func (p *player) Holds(ev lang.Event) int64 {
+	opt := make(map[string]float64, len(ev.Options))
+	for _, o := range ev.Options {
+		opt[o.Name] = o.Value
+	}
+	return effects.Holds(ev.Voice, float64(p.rate), opt)
+}
+
+// Most is how many all of a set's effects may hold. A kit that asks gives them room in the order they
+// begin in, so that a set is the same each time; one from before that does not ask.
+func (p *player) Most() (int64, string) {
+	p.counted = true
+	return effects.MostMemory, advice
 }
 
 // period is the phase: of each effect that moves by itself, as it is where a set gives none.
@@ -145,6 +167,13 @@ func (e *effect) Change(options []lang.Option) {
 		s.Change(options)
 	} else {
 		e.unit.Set(changed)
+	}
+}
+
+// Release is that it is done with (voicehelp.Releaser).
+func (e *effect) Release() {
+	if r, ok := e.unit.(interface{ Release() }); ok {
+		r.Release()
 	}
 }
 
