@@ -294,6 +294,27 @@ func TestALoopChangesAsItsRoundEnds(t *testing.T) {
 	}
 }
 
+// Whether a sync is in time for the cue that comes as it does is, in Sonic Pi, a matter of the last bit of a time: four
+// quarters of a beat end a little before or after one whole, by the tempo. Each of these is as Sonic Pi's own code has it.
+func TestQuartersAndWholes(t *testing.T) {
+	for _, c := range []struct {
+		tempo, sleeps int
+		want          int // notes in 11.9 seconds
+	}{{60, 4, 24}, {60, 8, 48}, {75, 4, 28}, {75, 8, 111}, {90, 4, 36}, {90, 8, 135}, {100, 4, 40}, {100, 8, 79}, {125, 4, 96}, {125, 8, 191}, {130, 4, 100}, {130, 8, 199}, {140, 4, 56}, {140, 8, 111}, {180, 4, 139}, {180, 8, 142}} {
+		r := open(t)
+		run(t, r, lang.Run{Code: fmt.Sprintf("use_bpm %d\nlive_loop(:a) { sleep 1 }\nlive_loop :b do\n  sync :a\n  %d.times { play 60; sleep 1.0 / %d }\nend", c.tempo, c.sleeps, c.sleeps)})
+		n := 0
+		for _, l := range plays(t, r, 11.9) {
+			if strings.HasSuffix(l, "beep 60") {
+				n++
+			}
+		}
+		if n != c.want {
+			t.Errorf("at %d, %d to a beat: %d notes, and not %d", c.tempo, c.sleeps, n, c.want)
+		}
+	}
+}
+
 // Run afresh, nothing a set left behind is there: not what it defined, nor
 // what it kept.
 func TestAfreshForgets(t *testing.T) {
@@ -844,6 +865,8 @@ func TestTheWordsOfSonicPi(t *testing.T) {
 		{"as long as its synth goes on", "use_synth :kalimba\nplay 60, duration: 2", 1, envelope, []string{"0 kalimba 60 sustain=1 release=1"}},
 		{"tracks", "with_send(:a) { play 60 }\nwith_track(:b) { play 61 }\nputs tracks.size", 1, nil, []string{"0 with_send needs Sonic Pi's app or a device; the block plays without it", "0 beep 60", "0 with_track needs Sonic Pi's app or a device; the block plays without it", "0 beep 61", "0 tracks needs Sonic Pi's app or a device; it does nothing in susynth", "0 0"}},
 		{"an effect round a sound that is asked for before it", "with_fx :reverb do\n  sleep 1\n  with_fx :echo do\n    with_fx :compressor do\n      sleep -0.1\n      with_fx(:lpf) { play 60 }\n    end\n  end\nend", 2, []string{"mix"}, []string{"0 reverb", "0.9 echo", "0.9 compressor", "0.9 lpf", "0.9 beep 60", "0.9 ", "0.9 ", "0.9 ", "0.9 "}},
+		{"what is no number", "play 60, pan: 0.0 / 0\nuse_synth :mod_saw\nplay 61, mod_wave: 0.0 / 0, amp: 0.5\nplay 0.0 / 0\nplay_chord [62, 63], {amp: 0.5}", 1, []string{"amp"}, []string{"0 pan: NaN is no number that can be played, and is left out", "0 beep 60 amp=1", "0 mod_wave: NaN is no number that can be played, and is left out", "0 mod_saw 61 amp=0.5", "0 a note of NaN has no pitch, and is silent", "0 mod_saw 62 amp=0.25", "0 mod_saw 63 amp=0.25"}},
+		{"which samples are loaded", "puts sample_loaded?(:break)\nsample :break\nputs sample_loaded?(:break)\nsleep 1\nputs sample_loaded?(:break), sample_loaded?(:other)\nload_sample :other\nputs sample_loaded?(:other)", 2, nil, []string{"0 false", "0 break", "0 false", "1 true false", "1 true"}},
 		{"a loop in a density", "density 2 do\n  live_loop(:a) { play 60; sleep 1 }\nend", 1, []string{"release"}, []string{"0 beep 60 release=0.5", "0.5 beep 60 release=0.5"}},
 		{"what is made once", "defonce(:x) { use_synth :saw; sleep 2; 5 }\nplay 60 + x\ndefonce(:x) { 6 }\nplay 60 + x", 1, nil, []string{"0 beep 65", "0 beep 65"}},
 		{"a sound that is held", "s = play 60, sustain: 3\nwith_bpm(120) { s = play 61, sustain: 3 }\nputs s.args[:sustain], s.args[:note]\nkill s\ncontrol s, note: 70", 1, nil, []string{"0 beep 60", "0 beep 61", "0 1.5 61.0", "0.005  kill=1"}},

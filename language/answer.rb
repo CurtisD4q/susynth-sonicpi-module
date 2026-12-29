@@ -439,7 +439,7 @@ def __forget
   $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
-  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned, $__loaded].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
   $__slots.clear

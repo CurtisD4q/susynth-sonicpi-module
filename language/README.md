@@ -159,6 +159,12 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `with_send`, `tracks`, `use_plugin`), which a set's
   comment lines do in susynth.
 
+## When a sync is in time
+
+Two loops that count the same beats do not come to one moment at every tempo: Sonic Pi adds up times that are held in steps of a quarter of a millionth of a second, so four quarters end a little before
+or after one whole, and whether a `sync` hears the cue of that moment, or waits for the next, goes by it. This module adds them up in the same way, to the last
+bit, from one fixed time of day, so that a set has the notes it has in Sonic Pi, the same each time, and in a render.
+
 ## A set that is run again
 
 As in Sonic Pi, a `live_loop` that plays is not interrupted: the round that has begun is played to its end, and the next one has the new code. A run that comes as a round

@@ -410,7 +410,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   __room_for_a_thread if kind != :run
   th = SusynthThread.new
   th.name, th.kind, th.alive = name, kind, true
-  th.time = at
+  th.time = parent ? at : __clock(at)
   th.told, th.starts, th.path = 0, 0, parent ? __branch(parent) : [$__taken_runs || 0]
   th.start, th.beat = parent ? [parent.start, parent.beat] : [at, 0.0]
   th.seq = ($__seq += 1)
@@ -571,8 +571,7 @@ def sleep(beats)
     # in step with the shared grid: so many of its beats on from here
     __grid_move(th, __grid_pos(th) + b / th.ctx[:density])
   else
-    th.time += b * 60.0 / th.ctx[:bpm]
-    th.beat += b / th.ctx[:density]
+    __later(th, b)
   end
   th.deltas = nil unless b.zero?
   th.synced = nil
@@ -582,6 +581,21 @@ def sleep(beats)
   th.slept = true
   Fiber.yield(:sleep)
   nil
+end
+
+# The time of a thread is as Sonic Pi has it, to the last bit: each sleep is added to the time of day in seconds, which a number of
+# this kind holds in steps of a quarter of a millionth. So four quarters of a beat end now a step before one whole, now one after it, by
+# the tempo, and whether a sync hears a cue of that very moment, or waits for the next, goes by it. The time of day is
+# always this one here, so that a set plays the same each time.
+CLOCK = 1_800_000_000.0
+def __clock(t) = (CLOCK + t) - CLOCK
+
+# __later moves a thread so many beats on. At the tempo a set has where it says none the time is worked out from the beat, as Sonic Pi
+# has it from its clock, in millionths.
+def __later(th, b)
+  c = th.ctx
+  th.beat += b / c[:density]
+  th.time = c[:unset] ? __clock((th.beat * 60.0 / BPM).round(6)) : (CLOCK + th.time + b * (60.0 / c[:bpm])) - CLOCK
 end
 
 def wait(beats) = beats.is_a?(Symbol) ? sync(beats) : sleep(beats)
@@ -1784,12 +1798,13 @@ end
 AS_WRITTEN = %i[on slice onset path synth].freeze
 def __opts_given(rest, opts)
   opts = __hashed(rest, opts)
-  return opts unless opts.any? { |_, v| v.is_a?(Proc) || v == true || v == false }
-  opts.to_h do |k, v|
+  return opts unless opts.any? { |_, v| v.is_a?(Proc) || v == true || v == false || (v.is_a?(Float) && !v.finite?) }
+  opts.filter_map do |k, v|
     next [k, v] if AS_WRITTEN.include?(k)
     v = v.call if v.is_a?(Proc)
-    [k, v == true ? 1 : (v == false ? 0 : v)]
-  end
+    next [k, v == true ? 1 : (v == false ? 0 : v)] unless v.is_a?(Float) && !v.finite?
+    __warn_once("nan #{k}", "#{k}: #{v} is no number that can be played, and is left out")
+  end.to_h
 end
 
 def use_synth_defaults(*h, **o) = __top_set(:sdef, __hashed(h, o))
@@ -2044,6 +2059,7 @@ def play(n = :__none, *rest, **opts, &_blk)
   n = $__nnote[s.to_s] if none && $__nnote.key?(s.to_s)
   nn = note(o.key?(:note) ? o.delete(:note) : n)
   return nil if nn.nil?
+  return __warn_once("nan", "a note of #{nn} has no pitch, and is silent") if nn.is_a?(Float) && !nn.finite?
   nn = __tuned(nn + __moved(c) + o[:pitch].to_f, c)
   bpm = __arg_bpm(c)
   __check_options(s.name, ":#{s}", o.key?(:note) ? o : o.merge(note: nn))
@@ -2146,7 +2162,7 @@ def __synth_opts(ev, synth, o, bpm)
   ev[:minv] = o[:mod_invert_wave].to_f if o[:mod_invert_wave]
 end
 
-def play_chord(notes, **opts) = play(notes.to_a, **opts)
+def play_chord(notes, *rest, **opts) = play(notes.to_a, *rest, **opts)
 
 # These two sleep between notes, so a loop is often stopped in the middle
 # of one. They walk the notes with while, not each: an exception that ends
@@ -2327,6 +2343,7 @@ def sample(name = nil, *rest, **opts, &blk)
   id = __node_id
   ev[:id] = id
   __slides(o, ev, bpm)
+  $__loaded[n] ||= $__cur ? $__cur.time : 0.0
   __emit("s", n, ev)
   c[:last] = SusynthNode.new(:sample, n, nil, __told(id), -> { __args(ev, bpm) }).tap { |x| x.player = player }
 end
@@ -2425,10 +2442,15 @@ def sample_duration(name = nil, *rest, **opts)
   end
   __ctx[:seconds] ? secs : secs * bpm / 60.0
 end
-def load_sample(*_a) = nil
-def load_samples(*_a) = nil
-def sample_free(*_a) = nil
-def sample_free_all = nil
+# Nothing is to be loaded here before it plays. Which samples a set has loaded, or played, is kept for sample_loaded?:
+# from when, as one that is played is loaded beside the set, in Sonic Pi.
+$__loaded = {}
+def __sample_name(s) = s.to_s.sub(/\A:/, "")
+def load_sample(*a) = load_samples(*a)
+def load_samples(*a) = a.flatten.each { |s| $__loaded[__sample_name(s)] = -1.0 } && nil
+def sample_free(*a) = a.flatten.each { |s| $__loaded.delete(__sample_name(s)) } && nil
+def sample_free_all = $__loaded.clear && nil
+def sample_loaded?(s = nil, *_a) = (at = $__loaded[__sample_name(s)]) ? $__cur.nil? || $__cur.time > at : false
 
 $__node_id = 0
 def __node_id = ($__node_id += 1)
@@ -2875,8 +2897,7 @@ def time_warp(times = 0, params = nil, &blk)
   base, beat, old, deltas, synced = th.time, th.beat, th.ctx[:warp], th.deltas, th.synced
   th.ctx[:warp] = true
   times.to_a.each_with_index do |d, i|
-    th.time = base + d.to_f * 60.0 / th.ctx[:bpm]
-    th.beat = beat + d.to_f / th.ctx[:density]
+    __later(th, d.to_f)
     th.synced = nil
     case blk.arity
     when 0 then blk.call
@@ -3406,7 +3427,6 @@ def spark_graph(*a) = puts(a.flatten.inspect)
 
 def sample_paths(*a) = Ring.new(a.flatten.map(&:to_s))
 def sample_groups = Ring.new($__samples.map { |n| n.split("_").first }.uniq.map(&:to_sym))
-def sample_loaded?(*_a) = true
 def sample_info(*a) = { name: a.first, duration: __sample_seconds(a.first) }
 # What a set can ask of a sample. Where its beats are is worked out from its sound, which a set has not.
 ONSETS = "onset: and onset_slices are not here: where the beats of a sample are is not worked out"
