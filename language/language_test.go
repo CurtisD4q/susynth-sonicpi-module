@@ -295,6 +295,57 @@ func TestALoopChangesAsItsRoundEnds(t *testing.T) {
 			run(t, r, lang.Run{Code: n.code, Tempo: 60, At: n.at})
 		}
 		same(t, c.what, plays(t, r, c.to), c.want)
+		if strings.Contains(c.then[0].code, "use_bpm") {
+			continue
+		}
+		// the same where the set names no tempo, and so goes at 120: all of it in half the time
+		r, twice := open(t), []string(nil)
+		for _, l := range c.want {
+			at, what, _ := strings.Cut(l, " ")
+			sec, _ := strconv.ParseFloat(at, 64)
+			twice = append(twice, strconv.FormatFloat(math.Round(sec*500)/1000, 'g', -1, 64)+" "+strings.Replace(what, "tempo 60", "tempo 120", 1))
+		}
+		for _, n := range append([]then{{0, c.code}}, c.then...) {
+			if _, err := r.Run(lang.Run{Code: n.code, Tempo: 120, At: n.at / 2}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		same(t, c.what+", with no tempo named", plays(t, r, c.to/2), twice)
+	}
+}
+
+// A set that names no tempo goes at 120 from the moment it is run, however long another has played, and so does one that
+// named a tempo and names none any more.
+func TestASetWithNoTempoThatIsRunLater(t *testing.T) {
+	loop := func(name string, note int) string {
+		return fmt.Sprintf("live_loop :%s do\n  play %d\n  sleep 1\nend\n", name, note)
+	}
+	for _, c := range []struct {
+		what, before, code string
+		at, to             float64
+		want               []string
+	}{
+		{"a loop is added", loop("a", 60), loop("a", 60) + loop("b", 70), 12.2, 13.4, []string{"12.2 tempo 120", "12.2 b beep 70", "12.5 a beep 60", "12.7 b beep 70", "13 a beep 60", "13.2 b beep 70"}},
+		{"what is outside the loops", loop("a", 60), loop("a", 60) + "3.times { play 50; sleep 0.5 }", 4.29, 5.2, []string{"4.29 tempo 120", "4.29 main beep 50", "4.5 a beep 60", "4.54 main beep 50", "4.79 main beep 50", "5 a beep 60"}},
+		{"nothing played before", "", loop("a", 60), 4.29, 5.5, []string{"4.29 tempo 120", "4.29 a beep 60", "4.79 a beep 60", "5.29 a beep 60"}},
+		{"it named one before", "use_bpm 60\n" + loop("a", 60), loop("a", 60) + loop("b", 70), 4.3, 6.5, []string{"4.3 tempo 120", "4.3 b beep 70", "4.8 b beep 70", "5 a beep 60", "5.3 b beep 70", "5.5 a beep 60", "5.8 b beep 70", "6 a beep 60", "6.3 b beep 70"}},
+		{"it names one now", loop("a", 60), "use_bpm 60\n" + loop("a", 60), 4.3, 7, []string{"4.3 tempo 60", "4.5 a beep 60", "5.5 a beep 60", "6.5 a beep 60"}},
+	} {
+		r := open(t)
+		var played []string
+		if c.before != "" {
+			if _, err := r.Run(lang.Run{Code: c.before, Tempo: 120}); err != nil {
+				t.Fatal(err)
+			}
+			played = plays(t, r, c.at)
+		}
+		if _, err := r.Run(lang.Run{Code: c.code, Tempo: 120, At: c.at}); err != nil {
+			t.Fatal(err)
+		}
+		if c.before != "" && len(played) < 5 {
+			t.Errorf("%s: before it %q played", c.what, played)
+		}
+		same(t, c.what, plays(t, r, c.to), c.want)
 	}
 }
 
