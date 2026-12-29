@@ -429,6 +429,7 @@ def __spawn(kind, name, parent, at, ctx: nil, &body)
   # from their parent's stream
   pc = parent ? parent.ctx : $__main_ctx
   th.ctx = ctx || __inherit(pc, kind == :run ? SPRng.new : pc[:rng].child)
+  __on_the_clock(th) unless parent # a run of a set that plays begins later than at 0
   th.ctx[:bus] = th.fx = __fx_hold(th.ctx[:bus])
   th.began = th.ctx.merge(rng: th.ctx[:rng].dup)
   th.fiber = Fiber.new do

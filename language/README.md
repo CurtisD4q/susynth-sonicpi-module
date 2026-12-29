@@ -71,7 +71,7 @@ On two cores of a 2.3 GHz Xeon, in the module's helper, asked by susynth:
 | | |
 | --- | --- |
 | the file | 40 MB; 23 MB zipped |
-| compiling it, once for each version, as the module is added | 11 to 17 s, which susynth keeps (79 MB) |
+| compiling it, once for each version, as the module is added | from ten seconds to under a minute, which susynth keeps (79 MB) |
 | each start after | 0.4 s, and 20 ms for each copy more |
 | memory | about 200 MB, with a copy that reads and a copy that plays, after a minute of `acid` |
 | reading a set of 55 lines | 13 to 15 ms |
@@ -112,7 +112,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 - **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
   minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
-  A line of susynth's own, `# bpm 90`, gives such a set its tempo too. Where the code has a `use_bpm`, that is what counts, for its loops and for susynth's bars. A section of a song
+  A line of susynth's own, `# bpm 90`, gives such a set its tempo too. Where the code has a `use_bpm`, that is what counts, for its loops and for susynth's bars.
+  The bars have one tempo, read off the text: of a `use_bpm` with a number that stands before the first sound. Where a set changes its tempo later, or works it out (`use_bpm t`), the notes go by it
+  and the bars don't: `susynth check` says so, with the tempo they are counted at. A section of a song
   (`# chorus tempo 140`) has no tempo of its own yet.
 - **Which options go by the tempo** is Sonic Pi's own list, for each synth and effect by itself. All others are in seconds at any tempo.
   A sample's `attack:`, `decay:`, `sustain:` and `release:` are seconds, and so are the slides of its filters, pitch and rate. `slide:` is in

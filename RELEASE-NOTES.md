@@ -12,13 +12,30 @@ module 0.1.1, with the effects alone.
 
 ## What is new since 0.1.1
 
-**The language.** `live_loop`, `play`, `sample`, `sync` and the rest of Sonic Pi's words, run by Ruby in a sandbox. A set
-that leaves something to chance plays the same each time. With Sonic Pi on the computer it plays Sonic Pi's notes, by the tables of that Sonic Pi; without, other notes. It says which.
-[How to have them](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md#random-numbers) where they are not found.
-`with_fx`, one in another too, `control` and options that slide sound as in Sonic Pi, but that each loop has an effect of its own:
-two loops in one `:distortion` do not grate against each other. A sample of your own is played as one of Sonic Pi's is.
-`midi`, `osc` and their kin send as in Sonic Pi, but only where you let them: MIDI to the output you choose in susynth's Settings, whatever
+**The language, as Sonic Pi 5.1 has it.** `live_loop`, `play`, `sample`, `sync`, `with_fx` and the rest of Sonic Pi's words. A set that names no tempo starts at 120:
+one that was written for a Sonic Pi before 5.1 wants `use_bpm 60` at its top.
+
+**Change a set while it plays,** as in Sonic Pi: a loop you changed plays its round to the end, and the next round is the new one. It keeps its count (`tick`) and
+the synth and the effects it began with. Four things are otherwise, on purpose:
+
+- a loop that you take out of the set ends as you run it; in Sonic Pi it plays on;
+- what plays outside a loop begins again, and does not play twice;
+- a new `use_bpm` at the top is taken by every loop at its next round;
+- a new version that goes wrong in its first round gives way to the one that worked, and you are told what is wrong.
+
+**Chance.** With `choose`, `rrand` and the like a set plays the same each time. They are the notes that Sonic Pi plays if the module finds Sonic Pi's tables of random numbers: in a
+Sonic Pi on this computer, or in a folder [where you put them](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md#random-numbers). If it does not, it goes by tables
+of its own, and the notes are others. The set tells you which it is.
+
+**Your own samples** play by the names of their files in susynth's samples folder, as Sonic Pi plays its own. One that has the name of a sample of Sonic Pi's plays in its place.
+
+**A value that is out of range** (`pan: 2`, `amp: -1`) ends the loop in Sonic Pi. Here the loop plays on with it, and you are told, once.
+
+**Each loop has effects of its own.** `with_fx`, one in another too, `control` and options that slide sound as in Sonic Pi, but two loops in one `:distortion` do not grate against each other.
+
+**MIDI and OSC.** `midi`, `osc` and their kin send as in Sonic Pi, but only where you let them: MIDI to the output you choose in susynth's Settings, whatever
 port the set names, and OSC, which is off until you turn it on there, to programs on your computer, or to one more address that you allow. `midi_sysex` is not sent.
+
 What is not here yet is said at the line that asks for it, such as `live_audio`. The [language's page](https://github.com/CurtisD4q/susynth-sonicpi-module/blob/main/language/README.md) has the whole list.
 
 **A set's effects hold 256 MB of memory together, at the most.** The busiest of Sonic Pi's examples comes nowhere near that. An effect for which there is no
@@ -27,8 +44,8 @@ room is left out, and that is said with its line: the longest `echo` (`max_phase
 **42 synths and 195 samples of Sonic Pi's**, under its names. Each synth was measured beside Sonic Pi's own. Those with no clear
 licence are left out: 22 synths, such as `:blade`, `:hoover` and the `:sc808_` drums, and 11 samples. One that is missing is silent, nothing plays in its place, and it is said.
 
-**26 of the 40 effects are now made as Sonic Pi's are, and so do not sound as they did.** Each was
-laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is new as well. A set of yours that uses one of these
+**27 of the 40 effects do not sound as they did** in module 0.1.1, or in susynth 1.5.2, which had the same. 26 are now made as Sonic Pi's are:
+each was laid over Sonic Pi's own, played by SuperCollider. `bitcrusher` is written again. A set of yours that uses one of these
 can sound different:
 
 | Effect | What you hear |
@@ -68,7 +85,7 @@ susynth modules add sonicpi
 If you have an older one of this module, the last line is `susynth modules add -replace sonicpi`.
 
 The download is 63 MB, most of it Ruby and the samples, and takes 90 MB once it is added. susynth then compiles the
-language for your computer, once, which took 11 to 17 seconds where it was tried, and keeps that in another 79 MB. Go is not needed. The folder and
+language for your computer, once, which takes from ten seconds to under a minute, and keeps that in another 79 MB. Go is not needed. The folder and
 the download can be deleted afterwards.
 
 ## What it is
@@ -83,7 +100,7 @@ as words and numbers, or makes a bus that chains share:
 ```
 
 `susynth modules check sonicpi` lists all 40, and susynth's Sounds page has an example of each.
-They were inside susynth up to 1.5.2. Eighteen of them sounded otherwise there: see above.
+They were inside susynth up to 1.5.2, and sounded there as in module 0.1.1. Which of them are different now is said above.
 
 The language, the synths and the samples are new, and above.
 
