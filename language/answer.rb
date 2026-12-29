@@ -329,13 +329,22 @@ def __event(kind, name, o, th, line, delay = 0.0)
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
     opts = __options(o, th.ctx[:bpm])
     opts["note"] = o[:n] if o[:n]
-    __push(th.time, { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
+    __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
   when "osc" then __undone("osc", "osc is not sent yet")
   when "x" then __undone("mixer", "the mixer's words (set_volume! and the like) do nothing here: a # mix line in the set does")
   when "t" then __undone("track", "track_level and the like do nothing here: a # mix line in the set does")
   end
   nil
+end
+
+# __change_at is when a change of a sound is heard: as in Sonic Pi 5 ms after it is asked for, and each
+# further one of the same sound, before the thread sleeps, 5 ms after the one before. So
+# one that jumps and then one that slides are two.
+CONTROL_DELTA = 0.005
+def __change_at(th, id)
+  n = (th.deltas ||= {})[id] = (th.deltas[id] || 0) + 1
+  th.time + n * CONTROL_DELTA
 end
 
 # __fx_give tells susynth of an effect that something is to play into, and of those
@@ -386,7 +395,7 @@ def __fx_change(fx, num, bpm)
   opts = __fx_opts(fx.name, num, bpm)
   fx.opts.merge!(opts.except("kill"))
   return if opts.empty? || !fx.given
-  __push($__cur.time, { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
+  __push(__change_at($__cur, fx.id), { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
 end
 
 # ---- run, until, came, stop --------------------------------------------------------
@@ -412,6 +421,7 @@ def __forget
   $__mixer = { volume: 1.0, drive: 0.5 }
   $__song = $__sections = $__section_loops = nil
   $__cue_log = false
+  $__tables_said = false
 end
 
 # __take has a set play from now on, in place of what plays. A loop that is in
@@ -665,12 +675,13 @@ def __run_set(code, run)
   got[:synths].each { |n, _| warned["synth #{n}"] = true }
   got[:samples].each { |n, _| warned["smp#{n}"] = true }
   __tell(run["at"] || 0) do
+    $__own_sdur = (run["lengths"] || []).each_with_index.to_h { |d, i| [(run["samples"] || [])[i].to_s, d.to_f] }
     __take(source, tree, armed, parts, samples, run["afresh"], warned)
     $__back = back
   end
   $__taken = true
   __unknown(got, run["samples"] || [], run["voices"] || []) +
-    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true } }
+    unheard.map { |kind, n, line| { "Line" => line, "Text" => __silent_words(kind, n), "Warning" => true, "Absent" => true } }
 end
 
 # __silences are Sonic Pi's synths and samples that are not among what susynth
@@ -964,7 +975,8 @@ def __description
       "one_in" => "one_in 3: true one time in three",
       "use_random_seed" => "use_random_seed 42: other chances, the same each time"
     }),
-    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] }
+    "Cannot" => ["send MIDI or OSC", "read a file of yours: susynth finds the samples"] +
+                ($__tables == "sonic-pi" ? [] : ["choose by chance as Sonic Pi does without Sonic Pi's tables of random numbers, which it finds where Sonic Pi is installed, or in the folder sonicpi-tables"]) }
 end
 
 # The effects of this module, by which a set's comments can put a part, or a bus,
@@ -979,7 +991,34 @@ EFFECTS = %w[
 
 # ---- the answer ----------------------------------------------------------------------
 
+# A person's own tables of random numbers (chance/put.go): the helper puts them in the
+# place of this module's in a new copy's memory (shut/shut.go), and says here whose they
+# are, before anything else is asked: tables, a tab, and one of these.
+$__tables = nil # whose they are; nil: this module's
+TABLES_SAY = {
+  nil => "what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's",
+  "sonic-pi" => "what is left to chance is as in Sonic Pi: its own tables of random numbers play",
+  "others" => "what is left to chance is by the tables of random numbers in the folder sonicpi-tables, which are not Sonic Pi's",
+  "faulty" => "the folder sonicpi-tables has no tables of random numbers that can be read: this module's own play, and other notes than in Sonic Pi"
+}.freeze
+
+def __take_tables(question)
+  raise "a set has been run" if $__taken
+  whose = question.chomp.delete_prefix("tables\t")
+  raise "tables of nobody" unless TABLES_SAY.key?(whose)
+  $__tables = whose
+  "{}"
+end
+
+# __say_tables says once which tables play, as a set first leaves something to chance.
+def __say_tables
+  return unless $__cur
+  $__tables_said = true
+  __said(TABLES_SAY[$__tables])
+end
+
 def __ask(question)
+  return __take_tables(question) if question.start_with?("tables\t")
   q = SusynthJSON.read(question)
   play = q["play"] || {}
   code = (q["code"] || "").dup

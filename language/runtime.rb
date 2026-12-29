@@ -21,6 +21,7 @@ $__samples = []
 $__sampleset = {} # $__samples, to look up
 $__silent = {} # Sonic Pi's synths and samples that are not here to be played ("synth piano")
 $__sdur = {}
+$__own_sdur = {} # and the person's own samples, as they are now
 $__warned = {}
 $__store = {}
 $__caps = []
@@ -61,6 +62,8 @@ class SusynthThread
   # moving; doer, what it does is counted by; quiet, what it has done as it catches up;
   # by, the thread of its part that started it; stopped, for having done too much
   attr_accessor :part, :old, :still, :still_at, :doer, :quiet, :by, :stopped
+  # how often it has changed each sound since it last slept (__change_at)
+  attr_accessor :deltas
   # the effect it began in, and that of the block it is to go on with
   attr_accessor :fx, :next_fx
   attr_accessor :name, :kind, :time, :fiber, :ctx, :block, :next_block, :next_ctx,
@@ -295,7 +298,8 @@ end
 # SPRng is Sonic Pi's random stream (SonicPi::Core::SPRand): every random
 # number is read from a fixed table of 441000 values, at seed + index, so the
 # same code makes the same choices each time. The tables are this module's own
-# (chance/); with Sonic Pi's the choices are Sonic Pi's. Each thread has its own;
+# (chance/), or those of a person's own Sonic Pi (__take_tables, answer.rb): then
+# the choices are Sonic Pi's. Each thread has its own;
 # nidx counts the threads it has started, which seeds them.
 $__rstreams = {}
 class SPRng
@@ -314,6 +318,7 @@ class SPRng
   end
 
   def rand!(max = 1)
+    __say_tables unless $__tables_said
     i = @idx
     @idx += 1
     peek(max, i)
@@ -550,6 +555,7 @@ def sleep(beats)
   else
     th.time += b * 60.0 / th.ctx[:bpm] / th.ctx[:density]
   end
+  th.deltas = nil unless b.zero?
   # Sonic Pi lets time go backwards (a negative sleep) and a sleep inside
   # time_warp only moves that block's time: neither hands control back.
   return nil if b.negative? || th.ctx[:warp]
@@ -565,6 +571,7 @@ $__last_cue = {}
 def sync(*names, **_opts)
   th = __need_thread("sync")
   th.slept = true
+  th.deltas = nil
   name = names.first.to_s.sub(/\A:/, "").to_sym
   key = [th.deck, name]
   if __pattern?(name)
@@ -1496,9 +1503,8 @@ $__sfz = {}
 def __sfz_use(file)
   raise ArgumentError, "use_synth :sfz needs its instrument: use_synth :sfz, file: \"~/sounds/piano.sfz\"" unless file.is_a?(String) && !file.strip.empty?
   path = file.strip
-  id = ($__sfz[path] ||= $__sfz.size + 1)
-  __emit("zl", path, { id: id })
-  id
+  __undone("sfz", "synth :sfz is silent here: an instrument is given to a loop in a comment, as # NAME plays sfz #{File.basename(path, ".*")}")
+  $__sfz[path] ||= $__sfz.size + 1
 end
 
 def use_synth(s, file: nil, &blk)
@@ -2086,7 +2092,11 @@ def __sample_seconds(name)
   if name.start_with?("@rec") && (b = $__buffers.values.find { |x| x.sample_name == name })
     return b.seconds
   end
-  $__sdur[name]
+  # the person's own is the one that is meant; 0 is one whose length nobody knows
+  d = $__own_sdur.fetch(name) { return $__sdur[name] }
+  return d if d.positive?
+  __warn_once("len#{name}", "how long the sample :#{name} is, its file does not say: what goes by its length (beat_stretch:, pitch_stretch:) does nothing, and sample_duration is 1")
+  nil
 end
 
 # sample_duration is how many beats a sample plays for at the current bpm,
@@ -2480,7 +2490,7 @@ def time_warp(times = 0, params = nil, &blk)
   times = [times] if times.is_a?(Numeric)
   params ||= times
   ps = params.to_a
-  base, old = th.time, th.ctx[:warp]
+  base, old, deltas = th.time, th.ctx[:warp], th.deltas
   th.ctx[:warp] = true
   times.to_a.each_with_index do |d, i|
     th.time = base + d.to_f * 60.0 / th.ctx[:bpm] / th.ctx[:density]
@@ -2494,7 +2504,7 @@ def time_warp(times = 0, params = nil, &blk)
   nil
 ensure
   if th
-    th.time = base
+    th.time, th.deltas = base, deltas
     th.ctx[:warp] = old
   end
 end
@@ -2713,25 +2723,10 @@ def bus(name, fx = nil, plugin: nil, preset: nil, sidechain: nil, **opts)
     raise ArgumentError, "bus :#{key} needs an effect the first time: bus :#{key}, :reverb or bus :#{key}, plugin: \"name\""
   end
   if b && b[:fx] != fxname # another effect under the same name: the old one goes
-    __fx_emit("c", b[:fx], { id: b[:id], fx: 1, kill: 1 })
     b = nil
   end
   b ||= $__buses[key] = { id: __node_id, fx: fxname }
-  num = {}
-  opts.each do |k, v|
-    v = v ? 1 : 0 if v == true || v == false
-    raise ArgumentError, "bus :#{key}'s #{k}: is a number, not #{v.inspect}" unless v.is_a?(Numeric)
-    num[plugin && !PLUGIN_FX_OPTS.include?(k.to_sym) ? :"q_#{__plugin_key(k)}" : k.to_sym] = v.to_f
-  end
-  sent = fxname
-  if sidechain
-    if fxname == "compressor" || plugin
-      sent = "#{fxname}\x1f#{__sidechain_name(sidechain)}"
-    else
-      __warn_once("scb#{fxname}", "sidechain: is for a :compressor bus or a plug-in with a sidechain input; :#{fxname} takes no notice of it")
-    end
-  end
-  __fx_emit("fb", sent, { id: b[:id], bpm: __ctx[:bpm].to_f }.merge(num))
+  __undone("bus", "bus and send do nothing here: a bus is made in a comment, as # bus #{key} #{fxname}, and # NAME sends 0.3 to #{key} sends a loop to it")
   key.to_sym
 end
 

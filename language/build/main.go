@@ -81,10 +81,9 @@ func main() {
 	home, _ := os.UserCacheDir()
 	out := flag.String("o", "reader.wasm", "the file to write")
 	cache := flag.String("cache", filepath.Join(home, "susynth-sonicpi-module"), "a folder to keep what is fetched in")
-	tables := flag.String("tables", "", "a folder of other tables of random numbers (white.s16 and the rest), for a test: what is built is not to be given out")
 	flag.Parse()
 	start := time.Now()
-	b, err := build(*cache, *tables)
+	b, err := build(*cache)
 	if err == nil {
 		err = os.WriteFile(*out, b, 0o644)
 	}
@@ -95,11 +94,8 @@ func main() {
 	fmt.Printf("%s: %d bytes, sha256 %x, in %v\n", *out, len(b), sha256.Sum256(b), time.Since(start).Round(time.Second))
 }
 
-func build(cache, tables string) ([]byte, error) {
-	program, err := language.Program(tables)
-	if err != nil {
-		return nil, err
-	}
+func build(cache string) ([]byte, error) {
+	program := language.Program()
 	rb, err := ruby.get(cache)
 	if err != nil {
 		return nil, err
