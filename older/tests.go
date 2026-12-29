@@ -153,9 +153,9 @@ puts "bpm #{current_bpm.round(1)}"
 		a.says("detune=0.3", "divisor=3", "depth=2", "mod_range=7", "mod_phase=0.125", "mod_wave=3", "pre_amp=0.5", "on-yes")
 		a.saysNot("on-no")
 	}},
-	{where: "rubyvm/vm_test.go:TestMIDICalls", word: again, what: "`midi`, `midi_cc` and the others send", why: "MIDI is not sent; it is said, at its line, once", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestMIDICalls", word: again, what: "`midi`, `midi_cc` and the others send", ask: func(a *asking) {
 		a.play(2, "use_bpm 120\nmidi_note_on :c4, 100, channel: 2\nmidi :e4, sustain: 2\nmidi_cc 7, 90\n")
-		a.saysNot("midi is not sent")
+		a.has("midi 145 60 100", "midi 144 64 127", "midi 176 7 90")
 	}},
 	{where: "rubyvm/vm_test.go:TestStdlibStandIns", word: again, what: "`Set`, `json`, `stringio`, `csv`, `securerandom`, `ostruct`; `socket` is not there", ask: func(a *asking) {
 		a.play(1, `
@@ -194,9 +194,9 @@ end
 		a.says("0.75006103515625", "at 0.9287109375", "0.733917236328125", "0.464202880859375", "[4, 4, 3]", "[2, 2, 1, 1, 1]", "0.47808837890625", "x.xx.xx.", "x..x.x..")
 	}},
 	{where: "rubyvm/vm_test.go:TestProtocolAndCapabilities", word: gone, what: "the older program's own words between its two halves. `kit/modwire` has the module's, and `TestSonicPiIsALanguage` holds it"},
-	{where: "rubyvm/vm_test.go:TestOSCSend", word: again, what: "`osc`, `osc_send` send", why: "OSC is not sent; it is said, at its line, once", ask: func(a *asking) {
+	{where: "rubyvm/vm_test.go:TestOSCSend", word: again, what: "`osc`, `osc_send` send", ask: func(a *asking) {
 		a.play(3, "use_osc \"localhost\", 57000\nosc \"/hello\", 1, 0.5\n")
-		a.saysNot("osc is not sent")
+		a.has("osc /hello 1 0.5")
 	}},
 	{where: "rubyvm/vm_test.go:TestExternalCues", word: again, what: "a cue from outside wakes what waits for it, by its name or a pattern, with its values; `get`", ask: func(a *asking) {
 		a.play(1, "use_bpm 60\nlive_loop :exact do\n  v = sync \"/osc:127.0.0.1:5000/trigger/kick\"\n  sample :bd_haus, amp: v[0]\nend\nlive_loop :pattern do\n  sync \"/osc*/trigger/*\"\n  play 60\nend\n")

@@ -5,7 +5,7 @@ those of `susynth-sonicpi` 1.4.1, 445 of them, read at the commit that [README.m
 
 | | How many |
 | --- | --- |
-| **asked again** of the language here, with the sets they have there | 42, of which 34 pass |
+| **asked again** of the language here, with the sets they have there | 42, of which 36 pass |
 | **held** by a test of this module | 40 |
 | **otherwise** here, on purpose: this module goes by Sonic Pi, and the older program did not | 28 |
 | **not here**: what they ask for is not in this module | 22 |
@@ -32,12 +32,12 @@ begins at; the language here begins at 120, as Sonic Pi does now.
 | `rubyvm/vm_test.go:TestModEffects` | an effect in another, `control` of an effect, `:record` that does nothing and is said | yes |
 | `rubyvm/vm_test.go:TestSonicPiChordsAndScales` | chords and scales by Sonic Pi's names, 85 and 157 of them: the three more that the older program lists are its own | yes |
 | `rubyvm/vm_test.go:TestSynthOptionsAndPlayers` | options of `:dsaw`, `:fm`, `:mod_saw`; `:mono_player` plays a sample; `:level`; `on` | yes |
-| `rubyvm/vm_test.go:TestMIDICalls` | `midi`, `midi_cc` and the others send | **no**: MIDI is not sent; it is said, at its line, once |
+| `rubyvm/vm_test.go:TestMIDICalls` | `midi`, `midi_cc` and the others send | yes |
 | `rubyvm/vm_test.go:TestStdlibStandIns` | `Set`, `json`, `stringio`, `csv`, `securerandom`, `ostruct`; `socket` is not there | yes |
 | `rubyvm/vm_test.go:TestPitchShiftEvents` | `pitch:` of a sample is its player's, and `with_fx :pitch_shift` an effect | yes |
 | `rubyvm/vm_test.go:TestInvertChordAndSettings` | `invert_chord`, `use_timing_warnings` | yes |
 | `rubyvm/vm_test.go:TestRandomMatchesSonicPi` | `rand`, `pick`, `use_random_source` give the numbers in Sonic Pi's own pages; `spread` | yes |
-| `rubyvm/vm_test.go:TestOSCSend` | `osc`, `osc_send` send | **no**: OSC is not sent; it is said, at its line, once |
+| `rubyvm/vm_test.go:TestOSCSend` | `osc`, `osc_send` send | yes |
 | `rubyvm/vm_test.go:TestExternalCues` | a cue from outside wakes what waits for it, by its name or a pattern, with its values; `get` | yes |
 | `rubyvm/vm_test.go:TestSoundIn` | `:sound_in` and `live_audio` play what comes in | **no**: live input is not here; each is said, at its line |
 | `rubyvm/vm_test.go:TestPitchStretch` | `pitch_stretch:` changes the speed, and the pitch back | yes |

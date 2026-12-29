@@ -119,6 +119,14 @@ func (a *asking) line(e lang.Event) string {
 		return strings.Join(append(f, "said", e.Text), " ")
 	case lang.EventMistake:
 		return strings.Join(append(f, "mistake", fmt.Sprintf("line=%d", e.Line), e.Text), " ")
+	case lang.EventMIDI:
+		return strings.Join(append(f, "midi", strings.Trim(fmt.Sprint(e.Bytes), "[]")), " ")
+	case lang.EventOSC:
+		f = append(f, "osc", e.Text)
+		for _, v := range e.Values {
+			f = append(f, num(v.Number)+v.Text)
+		}
+		return strings.Join(f, " ")
 	case lang.EventTempo:
 		return strings.Join(append(f, "tempo", num(e.Tempo)), " ")
 	default:
