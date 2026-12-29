@@ -933,7 +933,7 @@ end
 
 # What a set may say that this module does not do yet, or does not do here.
 NOT_DONE = {
-  live_audio: "live_audio is not played yet",
+  live_audio: LIVE_IN, **TRACKS.to_h { |w| [w, __needs_app(w)] },
   osc: "osc is not sent yet", osc_send: "osc is not sent yet",
   midi: "midi is not sent yet", midi_note_on: "midi is not sent yet", midi_note_off: "midi is not sent yet",
   midi_cc: "midi is not sent yet", midi_pc: "midi is not sent yet", midi_pitch_bend: "midi is not sent yet",
@@ -949,6 +949,7 @@ def __not_done(word, args)
   of = __literal(args[0])
   case word
   when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
+  when :synth, :use_synth, :with_synth then LIVE_IN if SOUND_IN.include?(of.to_s)
   when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
   when :sample, :use_sample_bpm, :with_sample_bpm, :sample_duration
     if of.is_a?(String) && __sample_path?(of) then __no_file(of)
