@@ -426,7 +426,7 @@ def __forget
   $__queue.reject! { |e| e[0] >= $__settled }
   ((Object.private_instance_methods(false) + Object.instance_methods(false)) - $__born[:methods]).each { |m| Object.send(:remove_method, m) }
   (Object.constants - $__born[:constants]).each { |c| Object.send(:remove_const, c) unless c == :Set }
-  [$__store, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
+  [$__told_of, $__defonce, $__buffers, $__glide_from, $__sfz, $__traced_runs, $__warned].each(&:clear)
   $__stdlib_done.clear
   $__node_id = 0
   $__slots.clear
@@ -448,6 +448,7 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
   $__warned = warned # each run says once what it cannot play
   $__stopped = {}
   $__control_delta = CONTROL_DELTA
+  $__cents = 0
   $__parts = parts
   $__samples = samples
   $__sampleset = samples.to_h { |n| [n, true] }
@@ -479,15 +480,21 @@ def __cull(run)
 end
 
 # __next_thread is the one furthest behind; of those at one time a run, and then the
-# one that began first. It is asked at every step, and there may be 300.
+# one that comes first in the order of what they tell (runtime.rb, SusynthTold). It is asked at every step, and there may be 300.
 def __next_thread
   first = at = nil
   $__run.each do |t|
     time = t.time
-    next if first && (time > at || (time == at && (first.kind == :run) == (t.kind == :run) ? first.seq < t.seq : time == at && first.kind == :run))
+    next if first && (time > at || (time == at && __before?(first, t)))
     first, at = t, time
   end
   first
+end
+
+def __before?(a, b)
+  return a.kind == :run if (a.kind == :run) != (b.kind == :run)
+  c = a.path <=> b.path
+  c.zero? ? a.seq < b.seq : c.negative?
 end
 
 # SusynthDoer is a thread as what it did is counted: what it did is still of the last
@@ -943,9 +950,17 @@ def __not_done(word, args)
   case word
   when :sync, :sync_bpm, :get then GAMEPAD if of.to_s.start_with?("/gamepad")
   when :use_bpm, :with_bpm then MIDI_CLOCK if of == :midi
-  when :use_tuning, :with_tuning then TUNED if of && of.to_s != "equal"
-  when :sample then "#{ONSETS}; the whole sample plays" if __option(args, :onset)
+  when :sample
+    if of.is_a?(String) && __sample_path?(of) then __no_file(of)
+    elsif __option(args, :onset) then "#{ONSETS}; the whole sample plays"
+    end
   end
+end
+
+def __no_file(path)
+  name = path.tr("\\", "/")[%r{[^/]+\z}].to_s.sub(SAMPLE_EXT, "")
+  return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" if name.empty? || !path.match?(SAMPLE_EXT)
+  "sample #{path.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is skipped where there is none"
 end
 
 # __nobodys are the words of a set that nothing knows: neither Ruby, nor Sonic Pi, nor the set, which
