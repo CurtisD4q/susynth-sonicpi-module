@@ -18,7 +18,7 @@ The effects run in a small program of their own, `susynth-sonicpi-fx`, which sus
 beside itself the first time a set asks for an effect, the way it runs its plug-in host (the
 program of susynth's own that runs CLAP and VST3 plug-ins beside it). susynth makes sound a
 block at a time, a few thousand samples; it hands the program each block and waits for the
-answer, so the effects sound exactly as they did compiled in, and are never late.
+answer, so the effects are never late.
 
 That program is a program like any other: it is **not** shut in, and runs with your rights. (Sonic Pi the language
 runs in it too, in a process of its own, and its synths and samples in a third. Where the language runs the sets are shut in: [language/README.md](language/README.md).)
