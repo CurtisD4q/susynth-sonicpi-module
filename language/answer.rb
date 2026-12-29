@@ -178,25 +178,32 @@ MOST_THREADS = 300
 # set that is run, a cue) then happens that much later, as the set has been worked
 # out up to there; not so a stop, or a set run afresh, which take away what was
 # worked out. For any other set nothing is held back.
+#
+# Most go back by a few hundredths. A set that goes further has the room Sonic Pi
+# gives: it works half a second ahead, and leaves out what is further back.
 BACK = 0.25
+FAR_BACK = 0.5
 GOES_BACK = %i[sleep wait time_warp with_swing].freeze
 MINUS = %i[INTEGER FLOAT RATIONAL LIT OPCALL CALL].to_h { |t| [t, true] }.freeze # what has a minus
 
-# __goes_back? is whether a set says in so many words that it goes back: one of
-# those words with a minus in what it is given (sleep -t).
-def __goes_back?(calls)
-  calls.any? do |word, args, _|
-    next unless GOES_BACK.include?(word)
-    found = false
+# __goes_back is the room a set needs that says in so many words that it goes back: one of
+# those words with a minus in what it is given (sleep -t). 0 for one that says nothing of it. Where
+# it gives the number of beats, that says whether it is far.
+def __goes_back(calls, tempo)
+  far = BACK * (tempo.positive? ? tempo : BPM) / 60.0 # in beats
+  calls.map do |word, args, _|
+    next 0.0 unless GOES_BACK.include?(word)
+    found = 0.0
     args.each do |a|
       next unless a.is_a?(SusynthNode_)
       __walk(a, nil, MINUS, lambda do |node, _, _, kids|
         v = kids.nil? && __literal(node)
-        found ||= kids&.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
+        found = [found, BACK].max if kids&.include?(:-@) || (v.is_a?(Numeric) && v.negative?)
+        found = FAR_BACK if v.is_a?(Numeric) && v < -far
       end)
     end
     found
-  end
+  end.max || 0.0
 end
 
 # __settle is the time before which no more events can come. It only goes on.
@@ -255,7 +262,7 @@ end
 
 def __tempo(bpm)
   at = $__cur.time
-  # two at once (a set's own, over the 60 it starts at) are one
+  # two at once (a set's own, over the one it starts at) are one
   $__queue.pop if (q = $__queue.last) && q[2][:kind] == "tempo" && q[0] == at
   __push(at, { kind: "tempo", tempo: bpm.to_f })
 end
@@ -326,7 +333,8 @@ def __event(kind, name, o, th, line, delay = 0.0)
     end
     if (late = __settle - th.time - delay) > 0.001
       __undone("back", "a sound is asked for #{(late * 1000).round} ms before the time that has been played (a sleep or a time_warp below 0): it plays now")
-      $__back = BACK # the set goes back, though it does not say so in its text: from here on there is room
+      # the set goes back, or further than its text says: from here on there is room
+      $__back = late + $__back > BACK + 0.001 ? FAR_BACK : BACK
     end
     __push(th.time + delay, e)
   when "c"
@@ -452,7 +460,7 @@ def __take(code, tree, armed, parts, samples, afresh, warned)
     code = __arm_spins(code)
   end
   th = __spawn(:run, :main, nil, $__now) do
-    __tempo(60.0) # until the code's own use_bpm: Sonic Pi's tempo
+    __tempo(BPM) # until the code's own use_bpm: Sonic Pi's tempo
     b = TOPLEVEL_BINDING.dup
     __eval_armed(armed, code, "buffer", 1, id, b)
   end
@@ -678,7 +686,7 @@ def __run_set(code, run)
   $__silent = __silences(run)
   $__voices = (run["voices"] || []).to_h { |n| [n, true] }
   unheard = __unheard(got)
-  back = __goes_back?(got[:calls]) ? BACK : 0.0
+  back = __goes_back(got[:calls], got[:tempo])
   # what is said now, at its line, is not said again as it plays
   warned = unheard.to_h { |kind, n, _| ["silent #{kind} #{n}", true] }
   got[:synths].each { |n, _| warned["synth #{n}"] = true }
@@ -855,7 +863,7 @@ def __reading(code, source, tree)
       end
       inside
     end)
-    got[:tempo] = 60.0 if got[:tempo].zero? # a set of Sonic Pi's that says none is at 60
+    got[:tempo] = BPM if got[:tempo].zero? # a set of Sonic Pi's that says none
   else
     lines.each_with_index do |l, i|
       if (m = l.match(/\A\s*live_loop[ (]\s*:([A-Za-z_]\w*)/))
@@ -927,6 +935,30 @@ NOT_DONE = {
   load_buffer: "load_buffer cannot read a file from here"
 }.freeze
 
+# __not_done is what a call asks for that is not here, by its word or by what it is given.
+def __not_done(word, args)
+  return NOT_DONE[word] if NOT_DONE.key?(word)
+  return __osc_off(args) if %i[osc_send use_osc with_osc].include?(word)
+  of = %i[sample use_sample_bpm with_sample_bpm sample_duration].include?(word) && __literal(args[0])
+  return unless of.is_a?(String) && __sample_path?(of)
+  name = __file_name(of)
+  return "sample #{of.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless of.match?(SAMPLE_EXT)
+  "sample #{of.inspect}: a set reads no files. This plays the one named #{name} in susynth's samples folder, and is silent where there is none"
+end
+
+# __osc_off is said where a set sends OSC to a program: whether it goes is the person's to say, and
+# a set cannot know. What goes to Sonic Pi's own port stays in the set as a cue, and an osc with no
+# use_osc is such a one. An address that is not written out is taken for another.
+def __osc_off(args)
+  host, port = __literal(args[0]), args[1] ? __literal(args[1]) : OSC_OWN[1]
+  to = host && port && begin
+    __osc_to(host, port)
+  rescue ArgumentError
+    nil # said as the set runs
+  end
+  "OSC goes out only where OSC from sets is on, in susynth's Settings. It is off until you turn it on" unless to && __osc_own?(*to)
+end
+
 # __read_set reads a set. susynth asks several things of one text, one after
 # another (read, hints, mistakes): it is read once for all of them.
 $__read_last = nil
@@ -969,7 +1001,7 @@ end
 def __hints(code)
   got, wrong = __read_set(code)
   return [] unless wrong.empty?
-  got[:calls].filter_map { |w, _, line| NOT_DONE[w] && { "Line" => line, "Text" => NOT_DONE[w], "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
+  got[:calls].filter_map { |w, args, line| (why = __not_done(w, args)) && { "Line" => line, "Text" => why, "Warning" => true } }.uniq.sort_by { |m| m["Line"] }
 end
 
 MIN_TEMPO = 10

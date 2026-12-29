@@ -53,8 +53,8 @@ The helper reads the files, before it gives up its rights, and not the sandbox. 
 sandbox gets no file, no function and no memory more, and a set is not told where they were. That takes 2 to 6 ms a copy.
 
 **Measured:** with Sonic Pi's tables put in, `rand`, `rand_i`, `shuffle` and `choose` gave the same as Sonic Pi's own code (`core.rb` at `68a38d0`), for four seeds of
-each of the five. Of Sonic Pi's 34 examples 25 have the same notes, for two minutes, as the older program with the same tables;
-what differs in the other nine is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
+each of the five. Of Sonic Pi's 34 examples 24 have the same notes, for two minutes, as the older program with the same tables;
+what differs in the other ten is not chance's ([`older/`](../older)). The examples were not compared with Sonic Pi itself.
 
 ## The same file every time
 
@@ -109,6 +109,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 ## What a set may do
 
+- **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
+  minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
+- **`:link`** and a cue from outside have the set's own tempo, which is the one susynth goes by.
 - **A mistake as it plays** ends its loop, or gives way to the version of the loop that worked, and is said
   with its line.
 - **Code that runs on without a sleep** is ended after so many steps, and so are a thread too many (300)
@@ -135,17 +138,21 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 - With susynth's own voices, where this module's cannot be started, no `with_fx`, `control` or slide is heard, and that is said.
 - **MIDI and OSC** go out by susynth, and the sandbox reaches nothing. MIDI goes to the output chosen in its Settings, whatever `port:` says, and
   `use_midi_ports` does nothing. `midi_sysex` is not sent, as it can change what an instrument has stored, and `midi_raw` sends one whole message to a
-  channel, or clock, start, continue or stop. OSC goes to this computer, or to the one address allowed in Settings. To Sonic Pi's own port,
+  channel, or clock, start, continue or stop. OSC is off until you turn on "OSC from sets" in Settings: then it goes to
+  programs on this computer, and to one address more if you allow it there. To Sonic Pi's own port,
   4560 on this computer, which is where `osc` goes unless a set says, it comes back as the cue `/osc:127.0.0.1:4560/...`, and nothing is sent.
   From a set's first MIDI message on, its `play`s are not sent to the MIDI output as well.
 - `stretch_mode:` on a sample (`:tones`, `:beats`): that sample is silent, and it is said.
+- **A sample by a file's path** (`sample "~/loops/break.wav"`) is the person's own of that name in susynth's samples folder, for
+  a set reads no files: `break`, and `my_break` for `My Break.wav`. One that is not there is silent, and it is said; a sample of Sonic Pi's by that name does not stand in for it.
 - **A loop goes through an effect by a comment,** as in any set of susynth's: `# drums through echo phase 0.25 mix 0.4`, or
   `# bus hall reverb room 0.8` with `# drums sends 0.3 to hall`. All 40 of the module's effects have their names there. Times are
   in beats, and frequencies in Hz.
-- **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to a quarter of a second. For a
-  set that does it (`sleep -t`) the language works that much further ahead than it answers, so a change to the set, and
-  a cue from outside, is heard a quarter of a second later than in another set. A sound asked for before the set began, or
-  further back, plays late, and that is said. So is the first one, where the text does not show that the set goes back
+- **A sleep or a `time_warp` below 0** puts a sound back in time, as in Sonic Pi, up to half a second. For a
+  set that does it (`sleep -t`) the language works further ahead than it answers, so a change to the set, and
+  a cue from outside, is heard a quarter of a second later than in another set, or half a second where the set goes back
+  by more than a quarter. A sound asked for before the set began, or
+  further back, plays late (Sonic Pi leaves it out), and that is said. So is the first one, where the text does not show that the set goes back
   (`sleep x`, with `x` below 0).
 - **Text is UTF-8.** Ruby's converters to Chinese, Japanese and Korean encodings are left out: some of their tables
   state no licence (`THIRD-PARTY.md`).

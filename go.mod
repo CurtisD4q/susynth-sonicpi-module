@@ -2,8 +2,10 @@ module github.com/CurtisD4q/susynth-sonicpi-module
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
-	github.com/CurtisD4q/susynth v1.5.3-0.20261229024133-885ba1437c8f
+	github.com/CurtisD4q/susynth v1.5.3-0.20261229063215-376df8efd92b
 	github.com/tetratelabs/wazero v1.12.0
 )
 

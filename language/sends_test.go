@@ -169,11 +169,20 @@ func TestAStopLeavesNoMIDINoteSounding(t *testing.T) {
 
 func TestWhatIsNotSentIsAHint(t *testing.T) {
 	r := open(t)
-	a, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "midi 60\nosc '/a'\nmidi_sysex 1"})
+	a, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "midi 60\nosc '/a'\nmidi_sysex 1\n" +
+		"use_osc 'localhost'\nosc_send '127.0.0.1', 4560, '/a'\n" + // as cues, in the set
+		"use_osc 'localhost', 9000\nosc_send \"192.0.2.#{1 + 1}\", 4560, '/a'\nwith_osc('localhost:57110') { osc '/a' }"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.Mistakes) != 1 || a.Mistakes[0].Line != 3 {
-		t.Errorf("the hints are %+v", a.Mistakes)
+	var got []string
+	for _, m := range a.Mistakes {
+		got = append(got, fmt.Sprint(m.Line, " ", strings.Fields(m.Text)[0]))
+		if !m.Warning {
+			t.Errorf("a hint is a mistake: %+v", m)
+		}
+	}
+	if s := strings.Join(got, ", "); s != "3 midi_sysex, 6 OSC, 7 OSC, 8 OSC" {
+		t.Errorf("the hints are %s: %+v", s, a.Mistakes)
 	}
 }
