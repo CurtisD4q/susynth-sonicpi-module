@@ -2147,10 +2147,25 @@ def __file_name(path) = path.tr("\\", "/").split("/").last.to_s.downcase.sub(SAM
 # of its own. nil, and it is said, for one there is not: a sample of Sonic Pi's by that name is another sound.
 def __sample_file(path)
   n = __file_name(path)
-  return n if $__own_sdur.key?(n) || ($__sampleset.key?(n) && !$__names[:samples].key?(n))
-  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files. Put it in susynth's samples folder, and it plays, by this path or as :#{n}; it is silent")
+  return n if __own?(n)
+  # a folder in the samples folder is one sample, and its files are that by their numbers
+  bank = __file_name(path.tr("\\", "/").split("/")[-2].to_s)
+  why = if path.match?(SAMPLE_EXT) && __own?(bank) then "susynth has the folder #{bank} as one sample, whose files are by their numbers: sample :#{bank}, 0 and so on"
+        else "put it in susynth's samples folder#{__to_rename(n)}, and it plays as :#{__nameable(n)}"
+        end
+  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files: #{why}. It is silent")
   nil
 end
+
+def __own?(n) = $__own_sdur.key?(n) || ($__sampleset.key?(n) && !$__names[:samples].key?(n))
+
+# __nameable is a name that susynth can give a sample: small letters, numbers, _ and -, 31 at the most.
+def __nameable(n)
+  return n if n.match?(/\A[a-z0-9][a-z0-9_-]{0,30}\z/)
+  x = n.gsub(/[^a-z0-9-]+/, "_").gsub(/\A[_-]+|_+\z/, "")[0, 31]
+  x.empty? ? "sample" : x
+end
+def __to_rename(n) = __nameable(n) == n ? "" : " by a name it can take, as #{__nameable(n)}"
 
 # __sample_filter picks a built-in sample the way Sonic Pi's filters do:
 # every string or symbol must be part of the name, a number picks the nth

@@ -959,7 +959,9 @@ end
 
 def __no_file(path)
   return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless path.match?(SAMPLE_EXT)
-  "sample #{path.inspect}: a set reads no files. This plays the one named #{__file_name(path)} in susynth's samples folder, and is silent where there is none"
+  n = __file_name(path)
+  return "sample #{path.inspect}: a set reads no files, and susynth can give no sample this name: put it in the samples folder#{__to_rename(n)}, and play :#{__nameable(n)}" unless __nameable(n) == n
+  "sample #{path.inspect}: a set reads no files. This plays the one named #{n} in susynth's samples folder, and is silent where there is none"
 end
 
 # __nobodys are the words of a set that nothing knows: neither Ruby, nor Sonic Pi, nor the set, which

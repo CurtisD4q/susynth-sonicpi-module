@@ -1063,12 +1063,20 @@ func TestASampleByItsPath(t *testing.T) {
 		"with_sample_bpm(\"/x/break.wav\") { puts current_bpm }\nwith_sample_bpm(\"/x/bd_tek.wav\") { puts current_bpm }\nplay 61"
 	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break", "my_break_sharp_2", "bd_tek"}, Lengths: []float64{2.5, 1}})
 	why := func(path, name string) string {
-		return `0 main said: sample "` + path + `": a set reads no files. Put it in susynth's samples folder, and it plays, by this path or as :` + name + "; it is silent"
+		return `0 main said: sample "` + path + `": a set reads no files: put it in susynth's samples folder, and it plays as :` + name + ". It is silent"
 	}
 	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main my_break_sharp_2 60",
 		why("~/loops/nosuch.wav", "nosuch"), why("~/loops/", "loops"), why("/x/samples", "samples"), why("/x/bd_tek.wav", "bd_tek"),
 		"0 main said: 24.0", "0 main said: 60.0", "0 main beep 61"})
-	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/My Break.wav'\nsample :break\nsample '/x', 'kick'\nuse_sample_bpm 'a/b.wav'"})
+	// a file in a folder of the samples folder, and names that susynth cannot give
+	r = open(t)
+	run(t, r, lang.Run{Code: "sample '/s/My Kicks/a.wav'\nsample '/s/Snare (1).wav'\nsample '/s/hat.v2.wav'\nsample :my_kicks, 1", Samples: []string{"my_kicks"}, Lengths: []float64{1}})
+	same(t, "names", plays(t, r, 1)[1:], []string{
+		`0 main said: sample "/s/My Kicks/a.wav": a set reads no files: susynth has the folder my_kicks as one sample, whose files are by their numbers: sample :my_kicks, 0 and so on. It is silent`,
+		`0 main said: sample "/s/Snare (1).wav": a set reads no files: put it in susynth's samples folder by a name it can take, as snare_1, and it plays as :snare_1. It is silent`,
+		`0 main said: sample "/s/hat.v2.wav": a set reads no files: put it in susynth's samples folder by a name it can take, as hat_v2, and it plays as :hat_v2. It is silent`,
+		"0 main my_kicks 60"})
+	h, err := r.Ask(modwire.Question{Ask: modwire.AskHints, Code: "sample '/x/My Break.wav'\nsample :break\nsample '/x', 'kick'\nuse_sample_bpm 'a/b.wav'\nsample '/s/hat.v2.wav'"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1080,6 +1088,7 @@ func TestASampleByItsPath(t *testing.T) {
 		`1 true sample "/x/My Break.wav": a set reads no files. This plays the one named my_break in susynth's samples folder, and is silent where there is none`,
 		`3 true sample "/x": a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play`,
 		`4 true sample "a/b.wav": a set reads no files. This plays the one named b in susynth's samples folder, and is silent where there is none`,
+		`5 true sample "/s/hat.v2.wav": a set reads no files, and susynth can give no sample this name: put it in the samples folder by a name it can take, as hat_v2, and play :hat_v2`,
 	})
 }
 
