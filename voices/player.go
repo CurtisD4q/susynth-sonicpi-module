@@ -367,6 +367,34 @@ func clean(x float64) float32 {
 }
 
 // make makes the next block.
+// Skip has it be so many frames on, to the nearest control block, without making them: where it is in the sample, its
+// envelope and its options, as they slide. It reports whether it sounds yet.
+func (v *Player) Skip(frames int) (more bool) {
+	n := min(v.wait, frames)
+	v.wait -= n
+	for range (frames - n + blockLen/2) / blockLen {
+		if v.left == 0 || v.killed > 0 {
+			v.done = true
+			break
+		}
+		v.left--
+		if v.plain {
+			v.readPlain()
+		} else {
+			v.readAlong()
+		}
+		v.level = v.env.next()
+		for _, l := range v.lags() {
+			l.Next()
+		}
+		if v.at < blockLen { // what was made of the block it was in is not of this moment
+			clear(v.block[0][:])
+			clear(v.block[1][:])
+		}
+	}
+	return !v.done
+}
+
 func (v *Player) make() {
 	sides := 1
 	if v.stereo {

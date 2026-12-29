@@ -62,20 +62,20 @@ func NewGVerb(sr, room, seconds, damping, bandwidth, spread, dry, early, tail fl
 			size = nearPrime(int(longest))
 			g.lens[i] = size
 		}
-		g.lines[i].buf = make([]float32, size)
+		g.lines[i].buf = Line32(size)
 		g.gains[i] = float32(-math.Pow(alpha, float64(g.lens[i])))
 	}
 	for i, part := range [4]float64{0.410, 0.300, 0.155, 0} {
 		g.tapAt[i] = 5 + int(part*longest)
 		g.tapGains[i] = float32(math.Pow(alpha, float64(g.tapAt[i])))
 	}
-	g.taps.buf = make([]float32, max(tapLen, g.tapAt[0]+1))
+	g.taps.buf = Line32(max(tapLen, g.tapAt[0]+1))
 	scale := math.RoundToEven(0.632450*longest) / (210 + 159 + 562 + 410)
 	side := func(r1, r2 float64) (d [4]diffuser) {
 		c := 210 + 159 + int(spread*r1)
 		e := 210 + 159 + 562 + int(3*spread*r2)
 		for i, size := range [4]int{210, c - 210, e - c, 1341 - e} {
-			d[i].buf = make([]float32, max(1, int(math.RoundToEven(scale*float64(size)))))
+			d[i].buf = Line32(max(1, int(math.RoundToEven(scale*float64(size)))))
 			d[i].coef = [4]float32{0.75, 0.75, 0.625, 0.625}[i]
 		}
 		return d

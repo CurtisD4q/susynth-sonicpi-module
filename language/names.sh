@@ -4,23 +4,25 @@
 # each sample, which it reads from the samples themselves. What a synth has when a
 # set does not say (its note, and the options of its envelope) comes from Sonic Pi's
 # own compiled designs, and not from the older program: that keeps a list by hand,
-# which follows an earlier Sonic Pi.
+# which follows an earlier Sonic Pi. Which options go by the tempo is read from its
+# list of synths by tempo.rb.
 #
 #   ./language/names.sh
 #
-# It needs git, go and the internet, and is run again only when another commit
+# It needs git, go, ruby and the internet, and is run again only when another commit
 # of the older program, or of Sonic Pi, is to be followed.
 set -eu
 cd "$(dirname "$0")"
 commit=269f15e289cfe5b9ad4484b10c286aadb40722e2
 sonicpi=68a38d07b8bd7e261e05649228f365635641b55c # 24 December 2026, as ./against has it
 designs=etc/synthdefs/compiled
+ruby=app/server/ruby
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git clone -q https://github.com/CurtisD4q/susynth-sonicpi "$tmp/older"
 git -C "$tmp/older" checkout -q "$commit"
 git clone -q --no-checkout --filter=blob:none https://github.com/sonic-pi-net/sonic-pi "$tmp/sonicpi"
-git -C "$tmp/sonicpi" checkout -q "$sonicpi" -- "$designs"
+git -C "$tmp/sonicpi" checkout -q "$sonicpi" -- "$designs" "$ruby/paths.rb" "$ruby/lib/sonicpi"
 mkdir "$tmp/older/cmd/names"
 cat >"$tmp/older/cmd/names/main.go" <<'GO'
 package main
@@ -124,10 +126,11 @@ func main() {
 }
 GO
 (cd "$tmp/older" && GOFLAGS=-mod=vendor go run ./cmd/names "$tmp/sonicpi/$designs") >"$tmp/lines"
+ruby -E UTF-8 tempo.rb "$tmp/sonicpi/$ruby/lib" >"$tmp/tempo"
 {
 	grep '^#' names.txt
 	# the cowbell's note is 79.59 in Sonic Pi's own synthinfo.rb, which is MIT. Its
 	# design has 79.5898, the number of one whose original has no licence
-	sed 's/sc808_cowbell|79\.5898|/sc808_cowbell|79.59|/' "$tmp/lines"
+	sed -e 's/sc808_cowbell|79\.5898|/sc808_cowbell|79.59|/' -e "2r $tmp/tempo" "$tmp/lines"
 } >names.txt.new
 mv names.txt.new names.txt

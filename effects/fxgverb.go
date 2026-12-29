@@ -12,15 +12,11 @@ import (
 const gvRoom = 1000 // the largest room, a hundred times the usual one
 
 func init() {
-	type gv struct {
-		c                        [2]*ugens.GVerb
-		room, release, ref, tail float64
-	}
 	defFX("gverb", 3, map[string]float64{"spread": 0.5, "damp": 0.5, "pre_damp": 0.5, "dry": 1, "room": 10, "max_room": -1,
 		"release": 3, "ref_level": 0.7, "tail_level": 0.5, "amp": 1},
-		func(float64) any { return &gv{} },
+		func(float64) any { return &gverbs{} },
 		func(f *simpleFX, out, in []float32) {
-			s := f.st.(*gv)
+			s := f.st.(*gverbs)
 			room := f.g("room")
 			if most := f.g("max_room"); most != -1 && room >= most { // so says GVerb
 				room = most - 1
@@ -55,4 +51,19 @@ func init() {
 				out[i], out[i+1] = float32(ll*ca+rl*cb), float32(rr*ca+lr*cb)
 			}
 		})
+}
+
+// gverbs is what a gverb keeps.
+type gverbs struct {
+	c                        [2]*ugens.GVerb
+	room, release, ref, tail float64
+}
+
+// free lets its delay lines be used again.
+func (s *gverbs) free() {
+	for _, c := range s.c {
+		if c != nil {
+			c.Free()
+		}
+	}
 }
