@@ -286,7 +286,7 @@ OPTION_NAMES = {
 }.freeze
 $__oname = {} # :o_cutoff's "cutoff", worked out once
 
-def __options(o, bpm)
+def __options(o)
   out = {}
   o.each { |k, v| out[OPTION_NAMES[k]] = v.to_f if OPTION_NAMES.key?(k) && v.is_a?(Numeric) }
   # and what the code gave a synth by Sonic Pi's own names, where it is not
@@ -295,7 +295,7 @@ def __options(o, bpm)
     next unless v.is_a?(Numeric)
     n = ($__oname[k] ||= k.start_with?("o_") ? k.name[2..] : "")
     next if n.empty? || out.key?(n)
-    out[n] = n.end_with?("_slide") ? v * 60.0 / bpm : v.to_f
+    out[n] = v.to_f
   end
   out
 end
@@ -324,7 +324,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
     unless e[:pitch].to_f.finite?
       return __wrong(line, th, "a note with no pitch")
     end
-    e[:options] = __options(o, th.ctx[:bpm])
+    e[:options] = __options(o)
     e[:id] = o[:id] if o[:id]
     if (fx = o[:bus])
       __fx_give(fx, th)
@@ -340,7 +340,7 @@ def __event(kind, name, o, th, line, delay = 0.0)
   when "c"
     # susynth's own voices take no change of a note
     __undone("control", "control is not heard with susynth's own voice: the sound plays on as it began") if $__voices.empty?
-    opts = __options(o, th.ctx[:bpm])
+    opts = __options(o)
     opts["note"] = o[:n] if o[:n]
     __push(__change_at(th, o[:id]), { kind: "change", part: th.part, line: line, id: o[:id], options: opts }) unless opts.empty?
   when "m" then __undone("midi", "midi is not sent yet")
@@ -405,7 +405,7 @@ end
 
 def __fx_change(fx, num, bpm)
   fx = fx.again while fx.ended && fx.again
-  opts = __fx_opts(fx.name, num, bpm)
+  opts = __fx_opts(fx.name, num, bpm, change: true)
   fx.opts.merge!(opts.except("kill"))
   return if opts.empty? || !fx.given
   __push(__change_at($__cur, fx.id), { kind: "change", part: $__cur.part, line: __buffer_line(caller_locations(2, 8)), id: fx.id, options: opts })
@@ -1098,20 +1098,20 @@ rescue Exception => e
   SusynthJSON.write({ "error" => e.message.to_s.lines.first.to_s.strip })
 end
 
-# __names takes names.txt: the synths, what each has by default, and the samples
+# __names takes names.txt: the synths, what each has by default, which options go by the tempo, and the samples
 # with their lengths.
 def __take_names(text)
-  synths, catalogue, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
+  synths, catalogue, tempo, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
   $__synths = synths.split(",")
   $__synthset = $__synths.to_h { |n| [n, true] }
-  ents, beats, units = catalogue.split("~", 3)
+  ents, _, units = catalogue.split("~", 3)
   ents.split(",").each do |e|
     n, note, kv = e.split("|", 3)
     $__nat[n] = true
     $__nnote[n] = note.to_f unless note.to_s.empty?
     $__ndef[n] = kv.split(";").to_h { |x| k, v = x.split("=", 2); [k.to_sym, v.to_f] } unless kv.to_s.empty?
   end
-  $__beatset = beats.split(",").to_h { |b| [b.to_sym, true] }
+  $__tempo = tempo.split(",").to_h { |x| x.split(":", 2) }
   $__fxunits = units.split(",")
   $__fxunitset = $__fxunits.to_h { |u| [u, true] }
   $__sdur = samples.split(",").to_h { |x| n, d = x.split("=", 2); [n, d.to_f] }

@@ -20,7 +20,8 @@ susynth modules check sonicpi song.rb
 | `runtime.rb` | Sonic Pi's words and the scheduler that runs them, from `susynth-sonicpi` |
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
-| `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
+| `names.txt` | the names of synths and samples, what each synth has where a set does not say, and which options of each go by the tempo, written by `names.sh` |
+| `tempo.rb` | reads which options those are from Sonic Pi's own list, for `names.sh` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's**; `put.go` finds a person's own, and checks them: see "Random numbers" |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
@@ -111,6 +112,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 - **It is Sonic Pi 5.1 that is followed**: its source at `68a38d0`, the commit the synths and samples are from, too. Since 5.1 a set that gives no tempo is at 120 beats a
   minute, and before it was 60. An older set that gives none plays twice as fast, here as there: put `use_bpm 60` at its top, and it plays as it did.
+- **Which options go by the tempo** is Sonic Pi's own list, for each synth and effect by itself. All others are in seconds at any tempo.
+  A sample's `attack:`, `decay:`, `sustain:` and `release:` are seconds, and so are the slides of its filters, pitch and rate. `slide:` is in
+  seconds as a sound starts and in beats in `control`, as there.
 - **`:link`** and a cue from outside have the set's own tempo, which is the one susynth goes by.
 - **A mistake as it plays** ends its loop, or gives way to the version of the loop that worked, and is said
   with its line.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"os"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -648,8 +649,8 @@ func TestASoundsOptions(t *testing.T) {
 		o["amp"] != 2 || o["attack"] != 0.5 || o["release"] != 1 || o["cutoff"] != 80 || o["note_slide"] != 0.5 || o["wave"] != 1 {
 		t.Errorf("a synth: %+v", synth)
 	}
-	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 0.5 || math.Abs(o["rate"]-1.75331/2) > 1e-5 ||
-		o["cutoff"] != 90 || o["lpf_slide"] != 0.5 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
+	if o := of(sample); sample.Voice != "loop_amen" || sample.Drum != "loop_amen" || sample.Length != 1 || math.Abs(o["rate"]-1.75331/2) > 1e-5 ||
+		o["cutoff"] != 90 || o["lpf_slide"] != 1 || o["lpf_slide_shape"] != 3 || o["lpf_attack"] != 1 || o["norm"] != 1 {
 		t.Errorf("a sample: %+v", sample)
 	}
 	// 0 would be a note that does not say how hard it is played
@@ -847,7 +848,7 @@ func TestTheEffectsOfASet(t *testing.T) {
 		want       []string
 	}{
 		{"one in another, round notes", "use_bpm 120\nwith_fx :echo, phase: 0.5, decay: 4, mix: 0.3 do\n  play 60\n  with_fx :lpf, cutoff: 80 do\n    play 61\n    sleep 1\n  end\n  play 62\nend\nplay 63", 2, []string{
-			"0 echo 1 into 0 phase=0.25 max_phase=1 decay=2 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
+			"0 echo 1 into 0 decay=2 max_phase=1 phase=0.25 mix=0.3", "0 main 60 into 1", "0 lpf 3 into 1 cutoff=80", "0 main 61 into 3",
 			"0.5 effect-end 3", "0.5 main 62 into 1", "0.5 effect-end 1", "0.5 main 63 into 0"}},
 		{"round loops, that end", "with_fx :reverb do\n  live_loop :a do\n    play 60\n    sleep 1\n    stop if tick == 1\n  end\n  in_thread do\n    sleep 0.5\n    play 61\n  end\nend", 4, []string{
 			"0 reverb 1 into 0", "0 a 60 into 1", "0.5 main 61 into 1", "1 a 60 into 1", "2 effect-end 1"}},
@@ -988,6 +989,9 @@ func TestWhatWordsAnswer(t *testing.T) {
 		"block_duration":        {`use_bpm 240; puts block_duration { sleep 2 }, block_duration { with_bpm(30) { sleep 1 } }`, []string{"0 tempo 240", "2.5 main said: 0.5 2.0"}},
 		"buffer":                {`use_bpm 240; puts buffer(:loop_a).duration, buffer(:loop_b, 2).duration`, []string{"0 tempo 240", "0 main said: 2.0 0.5"}},
 		"spark":                 {`spark 3, 1, 2; spark [5, 5]; spark (ring 0, true, 6); puts spark_graph, spark_graph([1, [2]])`, []string{"0 main said: ▇▁▄", "0 main said: ▁▁", "0 main said: ▁▂▇", "0 main said:  spark error: can't use nested arrays"}},
+		"there and back":        {`puts (ring 7, 8, 9).reflect(3), (ring 7, 8).mirror(2), (ring 7, 8, 9).reflect, (ring 7, 8).mirror`, []string{"0 main said: (ring 7, 8, 9, 8, 7, 8, 9, 8, 7, 8, 9, 8, 7) (ring 7, 8, 8, 7, 7, 8, 8, 7) (ring 7, 8, 9, 8, 7) (ring 7, 8, 8, 7)"}},
+		"from a number to it":   {`puts line(70, 70), range(3, 3), range(3, 3, inclusive: true), line(70, 71, steps: 1)`, []string{"0 main said: (ring ) (ring ) (ring ) (ring 70.0)"}},
+		"not whole numbers":     {`puts range(8, 5), range(2, 7, 2), range(0, 0.9, step: 0.3), range(3, 1, inclusive: true), (ring 7, 8) + 2, (ring 7, 8) - 2, (ring 7, 8).scale(2), (ring 7) + (ring 8)`, []string{"0 main said: (ring 8.0, 7.0, 6.0) (ring 2.0, 4.0, 6.0) (ring 0.0, 0.3, 0.6) (ring 3.0, 2.0, 1.0) (ring 9.0, 10.0) (ring 5.0, 6.0) (ring 14.0, 16.0) (ring 7, 8)"}},
 	} {
 		run(t, r, lang.Run{Code: c.code})
 		got := plays(t, r, 4)
@@ -995,6 +999,92 @@ func TestWhatWordsAnswer(t *testing.T) {
 			got = got[1:]
 		}
 		same(t, what, got, c.want)
+	}
+}
+
+// Which options go by the tempo is Sonic Pi's own list, for each synth and effect by itself. All others are in
+// seconds at any tempo, a sample's envelope too. (240 beats a minute: a beat is a quarter of a second.)
+func TestWhatGoesByTheTempo(t *testing.T) {
+	type is map[string]float64
+	r := open(t)
+	for what, c := range map[string]struct {
+		code string
+		want []is // of each sound and change, what is looked at; -1 is not told
+	}{
+		"a synth":                   {`synth :prophet, attack: 1, cutoff_slide: 2, res_slide: 4`, []is{{"attack": 0.25, "cutoff_slide": 0.5, "res_slide": 1}}},
+		"one of the plain synths":   {`synth :fm, divisor_slide: 2, amp_slide_shape: 3`, []is{{"divisor_slide": 0.5, "amp_slide_shape": 3}}},
+		"what is not in the list":   {`synth :bass_highend, drive_slide: 2, amp_slide: 2`, []is{{"drive_slide": 2, "amp_slide": 0.5}}},
+		"a time that is no slide":   {`synth :organ_tonewheel, rs_delay: 2, bass_slide: 2`, []is{{"rs_delay": 0.5, "bass_slide": 2}}},
+		"where a set gives none":    {`synth :zawa; synth :winwood_lead; synth :zawa, phase: 2`, []is{{"phase": 0.25}, {"ramp_length": 0.05}, {"phase": 0.5}}},
+		"slide: as a sound starts":  {`synth :prophet, slide: 2, amp_slide: 2`, []is{{"note_slide": 2, "res_slide": 2, "amp_slide": 0.5, "rate_slide": -1, "slide": -1}}},
+		"slide: in control":         {`s = synth :prophet; control s, slide: 2, amp: 2, amp_slide: 1`, []is{{}, {"note_slide": 0.5, "res_slide": 0.5, "amp_slide": 0.25, "rate_slide": -1}}},
+		"any option in control":     {`s = synth :zawa; control s, phase: 2, range: 2`, []is{{}, {"phase": 0.5, "range": 2}}},
+		"a sample":                  {`sample :loop_amen, attack: 1, decay: 2, sustain: 3, release: 4, pan_slide: 2, rate_slide: 2, hpf_slide: 2`, []is{{"attack": 1, "decay": 2, "sustain": 3, "release": 4, "pan_slide": 0.5, "rate_slide": 2, "hpf_slide": 2}}},
+		"slide: of a sample":        {`s = sample :loop_amen, slide: 2; control s, slide: 2, lpf: 90`, []is{{"amp_slide": 2, "pan_slide": 2, "cutoff_slide": -1, "threshold_slide": -1}, {"amp_slide": 0.5, "cutoff_slide": -1}}},
+		"slide: of one with more":   {`sample :loop_amen, slide: 2, compress: 1`, []is{{"amp_slide": 2, "threshold_slide": 2, "note_slide": -1}}},
+		"an effect":                 {`with_fx(:gverb, mix_slide: 2, damp_slide: 2) { |f| play 60; control f, slide: 2, dry_slide: 2 }`, []is{{"mix_slide": 0.5, "damp_slide": 2}, {}, {"mix_slide": 0.5, "dry_slide": 2, "damp_slide": -1}}},
+		"an effect with none given": {`with_fx(:echo, slide: 2, decay: 4) { play 60 }`, []is{{"phase": 0.0625, "max_phase": 0.5, "decay": 1, "phase_slide": 2, "slide": -1}, {}}},
+		"one whose decay is none":   {`with_fx(:flanger, decay: 4) { play 60 }`, []is{{"phase": 1, "decay": 4}, {}}},
+	} {
+		run(t, r, lang.Run{Code: "use_bpm 240\n" + c.code, Voices: []string{"beep"}})
+		g, err := r.Until(1, 0)
+		if err != nil {
+			t.Fatal(what, err)
+		}
+		var got []is
+		for _, e := range g.Events {
+			if e.Kind != lang.EventNote && e.Kind != lang.EventChange && e.Kind != lang.EventEffect {
+				continue
+			}
+			m := is{}
+			for _, o := range e.Options {
+				m[o.Name] = o.Value
+			}
+			got = append(got, m)
+		}
+		if len(got) != len(c.want) {
+			t.Errorf("%s: %d sounds and changes: %+v", what, len(got), g.Events)
+			continue
+		}
+		for i, want := range c.want {
+			for o, x := range want {
+				if v, told := got[i][o]; told != (x != -1) || told && math.Abs(v-x) > 1e-9 {
+					t.Errorf("%s: %d: %s is %v (told: %v), and should be %v", what, i+1, o, v, told, x)
+				}
+			}
+		}
+	}
+}
+
+// Each synth and effect that a set can name has its line in Sonic Pi's list.
+func TestEverySoundIsInTheTempoList(t *testing.T) {
+	b, err := os.ReadFile("names.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for l := range strings.Lines(string(b)) {
+		if !strings.HasPrefix(l, "#") {
+			lines = append(lines, strings.TrimSpace(l))
+		}
+	}
+	if len(lines) != 4 {
+		t.Fatalf("%d lines", len(lines))
+	}
+	has := map[string]bool{}
+	for s := range strings.SplitSeq(lines[2], ",") {
+		name, _, _ := strings.Cut(s, ":")
+		has[name] = true
+	}
+	for _, name := range strings.Split(lines[0], ",") {
+		if !has[name] {
+			t.Errorf("the synth %s is not in it", name)
+		}
+	}
+	for _, name := range strings.Split(lines[1][strings.LastIndex(lines[1], "~")+1:], ",") {
+		if !has["fx_"+name] {
+			t.Errorf("the effect %s is not in it", name)
+		}
 	}
 }
 
