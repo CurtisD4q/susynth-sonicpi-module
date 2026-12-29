@@ -21,6 +21,7 @@ susynth modules check sonicpi song.rb
 | `stdlib.rb` | small ones of Ruby's libraries, for a set that asks for one (`require 'set'`) |
 | `answer.rb` | what susynth asks, and the answers |
 | `names.txt` | the names of synths and samples, and what each synth has where a set does not say, written by `names.sh` |
+| `ranges.txt` | what Sonic Pi lets each option of a synth, a sample and an effect be, written by `ranges.rb` |
 | `chance/` | makes the five tables that `rrand`, `choose` and the rest read. **They are not Sonic Pi's**; `put.go` finds a person's own, and checks them: see "Random numbers" |
 | `shut/` | runs `reader.wasm` in the module's helper program, in a sandbox: see below |
 | `shut/reader.sha256` | the SHA-256 of the file that this tree builds |
@@ -128,6 +129,9 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
 
 ## Not yet, or not as Sonic Pi
 
+- **An option that is out of its range** (`pan: 2`, `amp: -1`) ends the loop in Sonic Pi. Here the loop plays on with it, and the set is told, once and with its line: which
+  option, what it may be, and that Sonic Pi would stop there. `check` says it too, of what the text shows. `use_arg_checks true` has it as in Sonic Pi, and with `use_arg_checks false`
+  nobody is told.
 - **An effect of `with_fx` is each loop's own.** In Sonic Pi loops that play into one `with_fx` go through one effect together. susynth
   has a track, a fader and a stem for each loop, so each has an effect of its own there, made alike and changed alike. That
   sounds the same but for the eight that go by how loud a sound is (`:autotuner`, `:bitcrusher`, `:compressor`, `:distortion`, `:krush`,

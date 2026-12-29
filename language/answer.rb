@@ -957,6 +957,29 @@ def __not_done(word, args)
   end
 end
 
+# __out_of_range are the options of a set that its text shows to be so. Which synth a play has is not always to be seen
+# there: it is told where it is wrong for any that has the option.
+PLAYS = %i[play play_chord play_pattern play_pattern_timed].freeze
+def __out_of_range(word, args, line)
+  h = args.last
+  return [] unless h.is_a?(SusynthNode_) && h.type == :HASH && h.children[0].is_a?(SusynthNode_)
+  of = __literal(args[0])
+  names, called = case word
+                  when :synth then [[of.to_s], ":#{of}"]
+                  when :sample then [["stereo_player"], "a sample"]
+                  when :with_fx then [["fx_#{of}"], "the effect :#{of}"]
+                  when *PLAYS then [$__ranges.keys.reject { |k| k.start_with?("fx_", "main_") || k.end_with?("_player") }, "a note"]
+                  end
+  return [] unless names
+  o = h.children[0].children.each_slice(2).filter_map { |k, v| (k = __literal(k)) && (v = __literal(v)).is_a?(Numeric) && [k.to_sym, v] }.to_h
+  o.filter_map do |k, v|
+    have = names.select { |n| $__ranges.dig(n, k) }
+    faults = have.map { |n| __fault(n, k, v, o) }
+    next if have.empty? || !faults.all?
+    { "Line" => line, "Text" => "#{__faulty(k, v, called, faults.first)}. #{PLAYS_ON}", "Warning" => true }
+  end
+end
+
 def __no_file(path)
   return "sample #{path.inspect}: a set reads no folders. Put the files in susynth's samples folder, and name the one that is to play" unless path.match?(SAMPLE_EXT)
   "sample #{path.inspect}: a set reads no files. This plays the one named #{__file_name(path)} in susynth's samples folder, and is silent where there is none"
@@ -1018,6 +1041,9 @@ def __hints(code)
   got, wrong = __read_set(code)
   return [] unless wrong.empty?
   said = got[:calls].filter_map { |w, args, line| (why = __not_done(w, args)) && { "Line" => line, "Text" => why, "Warning" => true } }
+  unless code.match?(/\b(use|with)_arg_checks\b/) # which says otherwise
+    said += got[:calls].flat_map { |w, args, line| __out_of_range(w, args, line) }
+  end
   (said + __nobodys(got, code)).uniq.sort_by { |m| m["Line"] }
 end
 
@@ -1134,6 +1160,25 @@ end
 
 # __names takes names.txt: the synths, what each has by default, and the samples
 # with their lengths.
+# __take_ranges takes ranges.txt: an option, what it may be, and what has it so.
+def __take_ranges(text)
+  n = ->(x) { x.to_f == x.to_i ? x.to_i : x.to_f }
+  text.lines.reject { |l| l.start_with?("#") }.each do |l|
+    arg, rule, of = l.chomp.split("\t")
+    rule = case rule
+           when "fixed" then ["fixed"]
+           when /\Aone (.*)/ then ["one", $1.split.map(&n)]
+           when /\A(not|or) (.*)/ then [$1, n.($2)]
+           when /\Awith (\w+) <=(.*)/ then ["with", $1, n.($2)]
+           when /\A(>=?)(.*)/ then [$1, n.($2)]
+           when /\A(<=?)(.*)/ then [$1, nil, n.($2)]
+           when /\A(.*)(\.\.|<>)(.*)\z/ then [$2, n.($1), n.($3)]
+           else raise "ranges.txt: #{rule}"
+           end.freeze
+    of.split(",").each { |s| (($__ranges[s] ||= {})[arg.to_sym] ||= []) << rule }
+  end
+end
+
 def __take_names(text)
   synths, catalogue, samples = text.lines.reject { |l| l.start_with?("#") }.map(&:chomp)
   $__synths = synths.split(",")
