@@ -1949,6 +1949,15 @@ SAMPLE_EXT = /\.(wav|wave|aif|aiff|flac|ogg|oga|mp3)\z/i
 # than filtering the built-in sample names.
 def __sample_path?(s) = s.include?("/") || s.include?("\\") || s.start_with?("~") || s.match?(SAMPLE_EXT)
 
+# __sample_file is the sample a file's path means: the one of its name, as a set has no files of its own.
+# nil, and it is said, for one there is not.
+def __sample_file(path)
+  n = path.tr("\\", "/").split("/").last.to_s.sub(SAMPLE_EXT, "")
+  return n if $__sampleset.key?(n) || ($__samples.empty? && !n.empty?)
+  __warn_once("smpp#{path}", "sample #{path.inspect}: a set reads no files. Put it in susynth's samples folder, and it plays by its name, here too; it is skipped")
+  nil
+end
+
 # __sample_filter picks a built-in sample the way Sonic Pi's filters do:
 # every string or symbol must be part of the name, a number picks the nth
 # match and a proc (or lambda) narrows the list.
@@ -1985,7 +1994,7 @@ def sample(name = nil, *rest, **opts, &_blk)
     end
   when String
     if __sample_path?(name) && rest.none? { |a| a.is_a?(String) || a.is_a?(Proc) || a.is_a?(Symbol) }
-      n = name
+      n = __sample_file(name) or return nil
     else
       args = (__sample_path?(name) ? [] : [name]) + rest
       n = __sample_filter(args)
@@ -2112,7 +2121,8 @@ end
 # with the same options sample takes.
 def sample_duration(name = nil, *rest, **opts)
   opts = rest.first.merge(opts) if rest.first.is_a?(Hash)
-  n = name.is_a?(String) && !__sample_path?(name) ? __sample_filter([name] + rest) : name
+  n = name
+  n = __sample_path?(name) ? __sample_file(name) : __sample_filter([name] + rest) if name.is_a?(String)
   d = __sample_seconds(n.to_s) or return 1.0
   bpm = current_bpm
   o = __ctx[:smpdef].merge(opts)

@@ -845,6 +845,17 @@ func TestANameThatIsNobodysIsSilent(t *testing.T) {
 	same(t, "as it plays", plays(t, r, 1), []string{"0 tempo 60", "0 main said: there is no synth :nosynth: it is silent", "0 main mykick 60", "0 main beep 61"})
 }
 
+// A sample by its file's path is the one of that name in susynth's samples
+// folder, and one that is not there is said.
+func TestASampleByItsPath(t *testing.T) {
+	r := open(t)
+	const set = "sample \"~/loops/break.wav\"\nputs sample_duration(\"/x/break.wav\")\nsample \"C:\\\\my loops\\\\break.FLAC\", 2\n2.times { sample \"~/loops/nosuch.wav\" }\nsample \"~/loops/\"\nplay 61"
+	run(t, r, lang.Run{Code: set, Voices: []string{"beep"}, Samples: []string{"break"}, Lengths: []float64{2.5}})
+	const why = ": a set reads no files. Put it in susynth's samples folder, and it plays by its name, here too; it is skipped"
+	same(t, "by its path", plays(t, r, 1), []string{"0 tempo 60", "0 main break 60", "0 main said: 2.5", "0 main break 60",
+		`0 main said: sample "~/loops/nosuch.wav"` + why, `0 main said: sample "~/loops/"` + why, "0 main beep 61"})
+}
+
 // The groups of samples, and a word that is shuffled: as in Sonic Pi.
 func TestAsSonicPiDoes(t *testing.T) {
 	r := open(t)
