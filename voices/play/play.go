@@ -33,6 +33,7 @@ func (s *Source) Open(rate int) voicehelp.Voices { return &player{samples: s.sam
 type player struct {
 	samples *Samples
 	rate    int
+	counted bool // the kit counts what the effects hold (Most), and this need not
 }
 
 // Prepare reads the sample of a note that is on its way.
@@ -131,8 +132,12 @@ type sounding struct {
 		Next() (left, right float32)
 		Done() bool
 		Change([]lang.Option)
+		Skip(frames int) (more bool)
 	}
 }
+
+// Skip has it go on without being made (voicehelp.Skipper).
+func (s *sounding) Skip(frames int) (more bool) { return s.v.Skip(frames) }
 
 // Change has it go on as a control of the set says (voicehelp.Changer).
 func (s *sounding) Change(options []lang.Option) { s.v.Change(options) }

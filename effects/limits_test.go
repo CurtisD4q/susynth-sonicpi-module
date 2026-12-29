@@ -3,6 +3,7 @@ package effects
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -109,7 +110,7 @@ func TestAllEffectsTogetherAreHeld(t *testing.T) {
 			kept = append(kept, f)
 		}
 	}
-	if len(kept) != 12 { // 5 seconds are 262144 samples: 4 MB for two sides, and one
+	if len(kept) != 15 { // 5 seconds are 262144 samples: 4 MB for two sides, and a quarter
 		t.Errorf("%d echoes of 5 seconds in 64 MB", len(kept))
 	}
 	if h := held(); h > 64<<20 {
@@ -131,13 +132,13 @@ func TestAllEffectsTogetherAreHeld(t *testing.T) {
 	}
 	n := 0
 	var small []FX
-	for range 200 {
+	for range 400 {
 		if f := NewFX("level", 48000, nil); f != nil {
 			small = append(small, f)
 			n++
 		}
 	}
-	if n == 0 || n > 64 {
+	if n == 0 || n > 256 {
 		t.Errorf("%d of the smallest in 64 MB", n)
 	}
 	runtime.KeepAlive(small)
@@ -175,4 +176,59 @@ func TestAGverbThatGrowsIsHeld(t *testing.T) {
 		t.Errorf("a smaller room holds %d, and the large one %d", held(), full)
 	}
 	runtime.KeepAlive(f)
+}
+
+// An effect that is done with and an effect that is new share their delay lines: opened and let go for as long as
+// one likes, they hold what those hold that sound. The new one hears nothing of the old.
+func TestEffectsOpenedForHoursHoldSteady(t *testing.T) {
+	if raceOn {
+		t.Skip("a race detector's memory is not the effects'")
+	}
+	letGo(t)
+	in, out := make([]float32, 256), make([]float32, 256)
+	for i := range in {
+		in[i] = float32(i%5)/5 - 0.4
+	}
+	for _, name := range FXUnits() {
+		var first []float32
+		var live []FX
+		var peak uint64
+		var m, was runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&was)
+		for i := range 2000 { // eight a second for four minutes, of which 16 sound at once
+			f := NewFX(name, 48000, nil)
+			if f == nil {
+				t.Fatalf("%s: there is no room for number %d", name, i)
+			}
+			f.Process(out, in)
+			if i == 0 {
+				first = slices.Clone(out)
+			} else if !slices.Equal(out, first) {
+				t.Fatalf("%s: number %d sounds other than the first", name, i)
+			}
+			if live = append(live, f); len(live) > 16 {
+				live[0].(fx.Releaser).Release()
+				live = live[1:]
+			}
+			if i%50 == 49 {
+				runtime.ReadMemStats(&m)
+				peak = max(peak, m.HeapAlloc)
+			}
+		}
+		most := int64(16 * (eachHolds + holds(name, 48000, nil)))
+		if h := held(); h != most {
+			t.Errorf("%s: 16 are counted as %d KB, and hold %d", name, h>>10, most>>10)
+		}
+		if got := int64(peak) - int64(was.HeapAlloc); got > 2*most+16<<20 {
+			t.Errorf("%s: 16 at once hold up to %d MB, and %d are theirs", name, got>>20, most>>20)
+		}
+		for _, f := range live {
+			f.(fx.Releaser).Release()
+			f.(fx.Releaser).Release() // once is enough
+		}
+		if h := held(); h != 0 {
+			t.Errorf("%s: %d bytes are held when none is left", name, h)
+		}
+	}
 }
