@@ -192,7 +192,7 @@ func TestEffectsOpenedForHoursHoldSteady(t *testing.T) {
 	for _, name := range FXUnits() {
 		var first []float32
 		var live []FX
-		var peak uint64
+		var most int64 // that was in use at any time, over what was before
 		var m, was runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&was)
@@ -211,19 +211,22 @@ func TestEffectsOpenedForHoursHoldSteady(t *testing.T) {
 				live[0].(fx.Releaser).Release()
 				live = live[1:]
 			}
-			if i%50 == 49 {
+			// What is in use, and not what waits to be collected: how much that is goes by how busy the computer is.
+			if i == 99 || i%500 == 499 {
+				runtime.GC()
 				runtime.ReadMemStats(&m)
-				peak = max(peak, m.HeapAlloc)
+				most = max(most, int64(m.HeapAlloc)-int64(was.HeapAlloc))
 			}
 		}
-		most := int64(16 * (eachHolds + holds(name, 48000, nil)))
-		if h := held(); h != most {
-			t.Errorf("%s: 16 are counted as %d KB, and hold %d", name, h>>10, most>>10)
+		counted := int64(16 * (eachHolds + holds(name, 48000, nil)))
+		if h := held(); h != counted {
+			t.Errorf("%s: 16 are counted as %d KB, and hold %d", name, h>>10, counted>>10)
 		}
-		// Go lets all there is double before it collects, what was there already too
-		if got := int64(peak) - int64(was.HeapAlloc); got > 2*most+int64(was.HeapAlloc)+16<<20 {
-			t.Logf("%d MB were there before", was.HeapAlloc>>20)
-			t.Errorf("%s: 16 at once hold up to %d MB, and %d are theirs", name, got>>20, most>>20)
+		if most > counted+4<<20 {
+			t.Errorf("%s: 16 at once hold up to %d MB, and %d are theirs", name, most>>20, counted>>20)
+		}
+		if anew := int64(m.TotalAlloc-was.TotalAlloc) / 2000; anew > 400<<10 {
+			t.Errorf("%s: each makes %d KB anew, and leaves it to be collected", name, anew>>10)
 		}
 		for _, f := range live {
 			f.(fx.Releaser).Release()
