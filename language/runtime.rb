@@ -922,14 +922,18 @@ def in_thread(name: nil, delay: 0, sync: nil, sync_bpm: nil, seed: nil, **_opts,
 end
 
 def at(times = [0], values = nil, &blk)
+  raise ArgumentError, "at needs a do ... end block" unless blk
   times = times.is_a?(Numeric) ? [times] : times.to_a
-  vals = values&.to_a
+  vals = (values || times).to_a # with no values, the times
   times.each_with_index do |t, i|
     in_thread do
       sleep(t)
-      if blk.arity.zero? then blk.call
-      elsif vals then blk.call(vals[i % vals.size], i)
-      else blk.call(t, i)
+      case blk.arity
+      when 0 then blk.call
+      when 1 then blk.call(vals[i % vals.size])
+      when 2 then blk.call(t, values ? vals[i % vals.size] : i)
+      when 3 then blk.call(t, vals[i % vals.size], i)
+      else raise ArgumentError, "the block of at takes up to three things: the time, the value and the count"
       end
     end
   end
@@ -1286,10 +1290,13 @@ SCALES = {
   natural_minor: [2, 1, 2, 2, 1, 2, 2], kumai: [2, 1, 4, 2, 3], gong_scale: [2, 2, 3, 2, 3]
 }.freeze
 
-def chord_names = CHORDS.keys.map(&:to_sym)
-def scale_names = SCALES.keys
+# both without the three that are ours alone
+def chord_names = Ring.new((CHORDS.keys - %w[power sus m7b9]).sort)
+def scale_names = Ring.new((SCALES.keys - %i[natural_minor kumai gong_scale]).sort)
 
-def chord(root, name = :major, invert: 0, num_octaves: 1, **_opts)
+# with a name alone, the steps of the chord or scale: they are from 0
+def chord(root, name = nil, invert: 0, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = CHORDS[name.to_s] or raise ArgumentError, "unknown chord #{name.inspect} (try :major :minor :m7 :dom7 :sus4 …)"
   r = note(root)
   notes = (0...num_octaves.to_i).flat_map { |o| iv.map { |i| r + i + 12 * o } }
@@ -1306,7 +1313,8 @@ def chord_invert(notes, shift)
   ring(*n)
 end
 
-def scale(root, name = :major, num_octaves: 1, **_opts)
+def scale(root, name = nil, num_octaves: 1, **_opts)
+  root, name = 0, root unless name
   iv = SCALES[name.to_sym] or raise ArgumentError, "unknown scale #{name.inspect} (try :major :minor :minor_pentatonic :dorian …)"
   n = note(root)
   out = [n]
@@ -1499,7 +1507,17 @@ def dice(n = 6) = rrand_i(1, n)
 def one_in(n) = n.to_i < 1 ? false : rrand_i(1, n.to_i) == 1
 
 # on runs its block only when the condition is true (Sonic Pi's `on`).
-def on(cond, &blk) = cond ? blk.call : nil
+def on(cond, &blk) = __true?(cond) ? blk.call : nil
+
+# __true? is what on takes for yes: a number that is not 0, true, and a block
+# that gives one of these.
+def __true?(v)
+  case v
+  when Numeric then v != 0
+  when Proc then __true?(v.call)
+  else v == true
+  end
+end
 def choose(list = nil) = list.nil? ? ->(c) { c.to_a.choose } : list.to_a.choose
 # pick with no list is a sample filter: sample "tabla_", pick
 def pick(list = nil, n = 1, **_o)
@@ -2514,8 +2532,9 @@ def map(*a, **kw) = (a.first.is_a?(Hash) ? a.first : {}).merge(kw)
 def rest?(n) = n.nil? || n == :r || n == :rest
 def inc(n) = n + 1
 def dec(n) = n - 1
-def doubles(start, num) = Ring.new(Array.new(num.to_i) { |i| start * 2**i })
-def halves(start, num) = Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
+# below 0, the one is the other: doubles(4, -3) halves
+def doubles(start, num = 1) = num.negative? ? halves(start, -num) : Ring.new(Array.new(num.to_i) { |i| start * 2.0**i })
+def halves(start, num = 1) = num.negative? ? doubles(start, -num) : Ring.new(Array.new(num.to_i) { |i| start / 2.0**i })
 def octs(start, num_octaves = 1) = Ring.new(Array.new(num_octaves.to_i) { |i| note(start) + 12 * i })
 def note_range(low, high, pitches: nil, **_o)
   lo, hi = note(low), note(high)
@@ -2626,7 +2645,14 @@ def current_volume = 1
 def current_drive = 0
 def current_midi_defaults = {}
 def current_track = nil
-def version = "5.1.0"
+# SPVersion is what version gives: its parts, and a word for it.
+SPVersion = Struct.new(:major, :minor, :patch) do
+  include Comparable
+  def <=>(other) = to_a <=> other.to_a
+  def to_s = "v#{major}.#{minor}#{".#{patch}" unless patch.zero?}"
+  alias_method :inspect, :to_s
+end
+def version = SPVersion.new(5, 1, 0)
 def status = {}
 def block_slept? = !!($__cur && $__cur.slept)
 
@@ -2634,7 +2660,7 @@ def block_duration(&blk)
   th = __need_thread("block_duration")
   t0 = th.time
   blk.call
-  (th.time - t0) * th.ctx[:bpm] / 60.0
+  th.time - t0 # in seconds, at any tempo
 end
 
 # defonce runs its block the first time only and keeps the answer.
@@ -3066,8 +3092,18 @@ end
   end
 end
 
-def spark(*a) = puts(a.flatten.inspect)
-def spark_graph(*a) = puts(a.flatten.inspect)
+# spark_graph is a list of numbers as a row of bars, and spark puts it.
+SPARKS = %w[▁ ▂ ▃ ▄ ▅ ▆ ▇].freeze
+def spark_graph(*a)
+  a = a.first.to_a if a.size == 1 && (a.first.is_a?(Ring) || a.first.is_a?(Array))
+  return "" if a.empty?
+  return "spark error: can't use nested arrays" if a.any? { |x| x.is_a?(Array) || x.is_a?(Ring) }
+  ns = a.map { |x| x == true ? 1 : x.respond_to?(:to_f) ? x.to_f : 0 }
+  low, wide = ns.min, ns.max - ns.min
+  wide = 1.0 if wide.zero?
+  ns.map { |x| SPARKS[((x - low) / wide.to_f * (SPARKS.size - 1)).round] }.join
+end
+def spark(*a) = puts(spark_graph(*a))
 
 def sample_paths(*a) = Ring.new(a.flatten.map(&:to_s))
 def sample_groups = Ring.new($__samples.map { |n| n.split("_").first }.uniq.map(&:to_sym))
@@ -3089,7 +3125,9 @@ end
 $__buffers = {}
 def buffer(name = nil, duration = 8, **_o)
   return name if name.is_a?(SusynthBuffer)
-  secs = (duration || 8).to_f
+  duration ||= 8
+  raise ArgumentError, "how long a buffer is has to be a number above 0" unless duration.is_a?(Numeric) && duration.positive?
+  secs = bt(duration) # it is given in beats, and kept in seconds
   key = name.to_s
   b = $__buffers[key]
   return b if b && b.seconds == secs

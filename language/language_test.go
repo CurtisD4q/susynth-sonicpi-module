@@ -966,6 +966,38 @@ func TestAsSonicPiDoes(t *testing.T) {
 		"0 main said: what is left to chance is not as in Sonic Pi: this module's own tables of random numbers play. Its page says how to have Sonic Pi's", "0 main said: abc Symbol zz", "0 main said: (ring 52, 55, 59) 72"})
 }
 
+// Words of Sonic Pi's whose answers can be told by reading its code: what a block is
+// handed, what counts as yes, and what comes back.
+func TestWhatWordsAnswer(t *testing.T) {
+	r := open(t)
+	for what, c := range map[string]struct {
+		code string
+		want []string
+	}{
+		"at, one thing":         {`at([0, 0.5], [:x, :y]) { |v| puts v }`, []string{"0 main said: x", "0.25 main said: y"}},
+		"at, two":               {`at([0, 0.5], [:x]) { |t, v| puts t, v }`, []string{"0 main said: 0 x", "0.25 main said: 0.5 x"}},
+		"at, two and no values": {`at([0, 0.5]) { |t, n| puts t, n }`, []string{"0 main said: 0 0", "0.25 main said: 0.5 1"}},
+		"at, three":             {`at([0, 0.5], [:x, :y]) { |t, v, n| puts t, v, n }`, []string{"0 main said: 0 x 0", "0.25 main said: 0.5 y 1"}},
+		"at, a time alone":      {`at(0.5) { |v| puts v }`, []string{"0.25 main said: 0.5"}},
+		"on":                    {`[0, 0.0, 2, nil, false, true, -> { 0 }, -> { 3 }, -> { -> { true } }].each_with_index { |c, i| on(c) { puts i } }`, []string{"0 main said: 2", "0 main said: 5", "0 main said: 7", "0 main said: 8"}},
+		"halves, doubles":       {`puts halves(48, -3), doubles(48, -3), halves(48, 3), doubles(48, 3), halves(48), doubles(48, 0)`, []string{"0 main said: (ring 48.0, 96.0, 192.0) (ring 48.0, 24.0, 12.0) (ring 48.0, 24.0, 12.0) (ring 48.0, 96.0, 192.0) (ring 48.0) (ring )"}},
+		"no root":               {`puts chord(:dim), chord(:sus4, num_octaves: 2), chord(:major, invert: 1), scale(:hex_major6), scale(:major_pentatonic, num_octaves: 2)`, []string{"0 main said: (ring 0, 3, 6) (ring 0, 5, 7, 12, 17, 19) (ring 4, 7, 12) (ring 0, 2, 4, 5, 7, 9, 12) (ring 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24)"}},
+		"with a root":           {`puts chord(:g3, :dim), chord("g3", "dim"), scale(:g3, :major_pentatonic)`, []string{"0 main said: (ring 55, 58, 61) (ring 55, 58, 61) (ring 55, 57, 59, 62, 64, 67)"}},
+		"names in order":        {`puts chord_names.to_a == chord_names.sort, chord_names[0], chord_names.include?("minor"), scale_names.to_a == scale_names.sort, scale_names[0]`, []string{"0 main said: true +5 true true acem_asiran"}},
+		"version":               {`puts version, version.major, version.minor, version.patch`, []string{"0 main said: v5.1 5 1 0"}},
+		"block_duration":        {`use_bpm 240; puts block_duration { sleep 2 }, block_duration { with_bpm(30) { sleep 1 } }`, []string{"0 tempo 240", "2.5 main said: 0.5 2.0"}},
+		"buffer":                {`use_bpm 240; puts buffer(:loop_a).duration, buffer(:loop_b, 2).duration`, []string{"0 tempo 240", "0 main said: 2.0 0.5"}},
+		"spark":                 {`spark 3, 1, 2; spark [5, 5]; spark (ring 0, true, 6); puts spark_graph, spark_graph([1, [2]])`, []string{"0 main said: ▇▁▄", "0 main said: ▁▁", "0 main said: ▁▂▇", "0 main said:  spark error: can't use nested arrays"}},
+	} {
+		run(t, r, lang.Run{Code: c.code})
+		got := plays(t, r, 4)
+		if len(got) > 0 && got[0] == "0 tempo 120" {
+			got = got[1:]
+		}
+		same(t, what, got, c.want)
+	}
+}
+
 // A list in brackets with its name first is one however it is written: with its bracket right behind a
 // word, its line ending anywhere, and texts in it.
 func TestAListInBrackets(t *testing.T) {
