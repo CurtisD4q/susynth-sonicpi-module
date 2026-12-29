@@ -259,3 +259,45 @@ func TestASamplesCompressorNeverBursts(t *testing.T) {
 		}
 	}
 }
+
+// A sample that is taken on is where it would be in the sample, and is over as it would be.
+func TestASampleThatIsTakenOn(t *testing.T) {
+	s := &voices.Sample{Rate: 48000, Left: make([]float32, 96000)}
+	for i := range s.Left {
+		s.Left[i] = float32(i) / 96000
+	}
+	for name, opt := range map[string]map[string]float64{"plain": {}, "slower": {"rate": 0.75}, "the other player": {"compress": 0, "pitch": 0, "rate": 1.25, "lpf": 130}} {
+		begin := func() *voices.Player {
+			p, err := voices.NewPlayer(s, 48000, 0, voices.Params{Amp: 1, Opt: opt}, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for range 640 {
+				p.Next()
+			}
+			return p
+		}
+		all, on := begin(), begin()
+		for range 48000 {
+			all.Next()
+		}
+		if !on.Skip(48000) {
+			t.Fatalf("%s: it is over", name)
+		}
+		for i := range 60000 {
+			a, _ := all.Next()
+			b, _ := on.Next()
+			if i > 480 && math.Abs(float64(a-b)) > 2e-3 {
+				t.Errorf("%s: %d after it is at %v, want %v", name, i, b, a)
+				break
+			}
+			if i > 480 && all.Done() != on.Done() {
+				t.Errorf("%s: over at another time", name)
+				break
+			}
+		}
+		if on := begin(); on.Skip(480000) || !on.Done() {
+			t.Errorf("%s: it sounds yet when it is over", name)
+		}
+	}
+}

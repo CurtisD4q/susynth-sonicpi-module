@@ -8,6 +8,8 @@ import (
 
 	"github.com/CurtisD4q/susynth/kit/fx"
 	"github.com/CurtisD4q/susynth/kit/lang"
+
+	"github.com/CurtisD4q/susynth-sonicpi-module/ugens"
 )
 
 // The built-in effects: what a chain or a bus goes through by a comment
@@ -43,30 +45,75 @@ var fxMakers = map[string]fxMaker{}
 var fxDefaultMix = map[string]float64{"reverb": 0.4}
 
 // NewFX makes the effect name at sample rate sr, or nil: when there is none
-// of that name, or no room for it (limits.go).
+// of that name, or no room for it (limits.go). Whoever asked for it says when
+// they are done with it (Release), or forgets it.
 func NewFX(name string, sr float64, o map[string]float64) FX {
-	mk, ok := fxMakers[name]
-	if !ok {
+	if fxMakers[name] == nil {
 		return nil
 	}
 	mem := together.take(name, holds(name, sr, o))
 	if mem == nil {
 		return nil
 	}
+	f := made(name, sr, o, mem)
+	// for one that is forgotten: its room is given back as it is collected
+	give := (*share).giveBack
+	switch f := f.(type) {
+	case *simpleFX:
+		runtime.AddCleanup(f, give, mem)
+	case *reverbFX:
+		runtime.AddCleanup(f, give, mem)
+	case *echoFX:
+		runtime.AddCleanup(f, give, mem)
+	case *pingPongFX:
+		runtime.AddCleanup(f, give, mem)
+	case *pvShift:
+		runtime.AddCleanup(f, give, mem)
+	default:
+		panic("an effect of a kind whose room is never given back")
+	}
+	return f
+}
+
+// NewCounted is NewFX for whoever counts what the effects hold itself (Holds): it is made whatever
+// the others hold.
+func NewCounted(name string, sr float64, o map[string]float64) FX {
+	if fxMakers[name] == nil {
+		return nil
+	}
+	alone := &budget{most: math.MaxInt64}
+	return made(name, sr, o, alone.take(name, holds(name, sr, o)))
+}
+
+// Release is that the effect is done with (fx.Releaser): its room is given back, and its delay lines
+// are used for others. It is not to be asked anything after.
+func (r *reverbFX) Release()   { r.free(); r.mem.giveBack() }
+func (e *echoFX) Release()     { e.free(); e.mem.giveBack() }
+func (p *pingPongFX) Release() { p.free(); p.mem.giveBack() }
+func (s *pvShift) Release()    { s.free(); s.mem.giveBack() }
+func (f *simpleFX) Release() {
+	if s, ok := f.st.(interface{ free() }); ok {
+		s.free()
+	}
+	f.mem.giveBack()
+}
+
+func made(name string, sr float64, o map[string]float64, mem *share) FX {
 	var f FX
-	if name == "pitch_shift" && o["quality"] >= 1 && o["pitch_dis"] <= 0 && o["time_dis"] <= 0 {
+	if name == "pitch_shift" && best(o) {
 		f = newPVShift(sr, o) // pvshift.go
 	} else {
-		f = mk(sr)
+		f = fxMakers[name](sr)
 		f.Set(o)
 	}
-	if s, ok := f.(*simpleFX); ok {
-		s.mem = mem
-	}
+	f.(interface{ holding(*share) }).holding(mem)
 	f.(interface{ first(map[string]float64) }).first(o)
-	// whoever asked for an effect lets it go by forgetting it
-	runtime.SetFinalizer(f, func(FX) { mem.giveBack() })
 	return f
+}
+
+// best is whether a pitch_shift is to be the cleaner sum.
+func best(o map[string]float64) bool {
+	return o["quality"] >= 1 && o["pitch_dis"] <= 0 && o["time_dis"] <= 0
 }
 
 // FXUnits lists the effects that run as units, sorted.
@@ -212,7 +259,7 @@ type combN struct {
 }
 
 func newCombN(maxSec, sr float64) *combN {
-	return &combN{buf: make([]float64, combLen(maxSec, sr))}
+	return &combN{buf: ugens.Line(combLen(maxSec, sr))}
 }
 
 // combLen is how many samples a combN of maxSec seconds keeps.
@@ -276,10 +323,10 @@ func init() {
 		k := 1.0 // SuperCollider's FreeVerb2 does not scale its delay lengths with the sample rate
 		for ch := 0; ch < 2; ch++ {
 			for i, n := range [8]int{1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617} {
-				r.z.comb[ch][i].buf = make([]float64, int(float64(n+23*ch)*k))
+				r.z.comb[ch][i].buf = ugens.Line(int(float64(n+23*ch) * k))
 			}
 			for i, n := range [4]int{556, 441, 341, 225} {
-				r.z.allp[ch][i].buf = make([]float64, int(float64(n+23*ch)*k))
+				r.z.allp[ch][i].buf = ugens.Line(int(float64(n+23*ch) * k))
 			}
 		}
 		return r
@@ -305,6 +352,19 @@ func optionsAre(at map[string]*float64) func(string) (float64, bool) {
 			return *p, true
 		}
 		return 0, false
+	}
+}
+
+func (r *reverbFX) free() {
+	for ch := range r.z.comb {
+		for i := range r.z.comb[ch] {
+			ugens.Free(r.z.comb[ch][i].buf)
+			r.z.comb[ch][i].buf = nil
+		}
+		for i := range r.z.allp[ch] {
+			ugens.Free(r.z.allp[ch][i].buf)
+			r.z.allp[ch][i].buf = nil
+		}
 	}
 }
 
@@ -384,6 +444,14 @@ func (e *echoFX) Set(o map[string]float64) {
 func (e *echoFX) Change(options []lang.Option) {
 	e.change("echo", e.sr, options, optionsAre(map[string]*float64{"phase": &e.phase, "decay": &e.decay}), e.Set)
 }
+func (e *echoFX) free() {
+	for _, c := range e.comb {
+		if c != nil {
+			ugens.Free(c.buf)
+			c.buf = nil
+		}
+	}
+}
 func (e *echoFX) KillDelay() float64        { return e.decay }
 func (e *echoFX) Process(out, in []float32) { e.process("echo", out, in, e.Set, e.play) }
 func (e *echoFX) play(out, in []float32) {
@@ -415,12 +483,18 @@ func (p *pingPongFX) Set(o map[string]float64) {
 	if p.bufL == nil {
 		p.max = delaySeconds(p.max, p.phase)
 		n := int(p.sr*p.max) + 2
-		p.bufL, p.bufR = make([]float32, n), make([]float32, n)
+		p.bufL, p.bufR = ugens.Line32(n), ugens.Line32(n)
 	}
 }
 
 func (p *pingPongFX) Change(options []lang.Option) {
 	p.change("ping_pong", p.sr, options, optionsAre(map[string]*float64{"phase": &p.phase, "feedback": &p.fb, "pan_start": &p.start}), p.Set)
+}
+
+func (p *pingPongFX) free() {
+	ugens.Free32(p.bufL)
+	ugens.Free32(p.bufR)
+	p.bufL, p.bufR = nil, nil
 }
 
 func (p *pingPongFX) KillDelay() float64 {
