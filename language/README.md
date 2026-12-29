@@ -156,7 +156,7 @@ sample's length (`beat_stretch:`, `sample_duration`, `use_sample_bpm`) goes by t
   state no licence (`THIRD-PARTY.md`).
 - **Left out on purpose,** and each said as the set plays, most of them by `check` too: `onset:` and `onset_slices` (the whole sample plays); live sound
   (`live_audio`, `:sound_in`); `use_bpm :midi` (the set's own tempo goes on) and what comes from a gamepad; what reads a file (`run_file`, `load_example`,
-  `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `use_plugin`), which a set's
+  `load_synthdef`); and Sonic Pi's words for its mixer, its tracks and its plug-ins (`set_volume!`, `set_mixer_control!`, `with_track`, `with_send`, `tracks`, `use_plugin`), which a set's
   comment lines do in susynth.
 
 ## Held to Sonic Pi's own code
