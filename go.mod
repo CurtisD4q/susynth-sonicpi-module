@@ -5,7 +5,7 @@ go 1.26.0
 toolchain go1.26.12
 
 require (
-	github.com/CurtisD4q/susynth v1.5.3-0.20261229054706-ef5cde2bab64
+	github.com/CurtisD4q/susynth v1.5.3-0.20261229074141-55419c6d6db4
 	github.com/tetratelabs/wazero v1.12.0
 )
 
